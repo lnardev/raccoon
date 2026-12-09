@@ -163,6 +163,58 @@ EOF
 	[[ "$output" == *"$expected_version"* ]]
 }
 
+@test "ra and raccoon launchers answer --version like mole" {
+	expected="$(env HOME="$HOME" "$PROJECT_ROOT/mole" --version)"
+	for launcher in ra raccoon; do
+		[ -x "$PROJECT_ROOT/$launcher" ]
+		run env HOME="$HOME" "$PROJECT_ROOT/$launcher" --version
+		[ "$status" -eq 0 ]
+		[ "$output" = "$expected" ]
+	done
+}
+
+@test "ra launcher works through a symlink in a directory with spaces" {
+	link_dir="$HOME/path with spaces/bin"
+	mkdir -p "$link_dir"
+	ln -s "$PROJECT_ROOT/ra" "$link_dir/ra"
+	ln -s "$PROJECT_ROOT/raccoon" "$link_dir/raccoon"
+	expected="$(env HOME="$HOME" "$PROJECT_ROOT/mole" --version)"
+	for launcher in ra raccoon; do
+		run env HOME="$HOME" "$link_dir/$launcher" --version
+		[ "$status" -eq 0 ]
+		[ "$output" = "$expected" ]
+	done
+}
+
+@test "brand banner shows Raccoon and no upstream site" {
+	run env HOME="$HOME" bash -c '
+set -euo pipefail
+source "$1/lib/core/common.sh"
+source "$1/lib/manage/update.sh"
+MOLE_TAGLINE="Tagline check."
+show_brand_banner
+' _ "$PROJECT_ROOT"
+	[ "$status" -eq 0 ]
+	plain="$(printf '%s' "$output" | sed $'s/\x1b\\[[0-9;]*m//g')"
+	[[ "$plain" == *"|  _ <"* ]] || return 1
+	[[ "$plain" == *"Tagline check."* ]] || return 1
+	[[ "$plain" != *"mole.fit"* ]] || return 1
+	[[ "$plain" != *"|  \\/  | ___ |"* ]]
+}
+
+@test "ra banner has no color escapes when NO_COLOR is set" {
+	run env HOME="$HOME" NO_COLOR=1 bash -c '
+set -euo pipefail
+source "$1/lib/core/common.sh"
+source "$1/lib/manage/update.sh"
+MOLE_TAGLINE="Tagline check."
+show_brand_banner
+' _ "$PROJECT_ROOT"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"|  _ <"* ]] || return 1
+	[[ "$output" != *$'\033'* ]]
+}
+
 @test "mole --version does not hang on slow Homebrew detection" {
 	local fake_bin
 	fake_bin="$(mktemp -d "${BATS_TEST_TMPDIR}/fake-bin.XXXXXX")"

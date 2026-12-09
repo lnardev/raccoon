@@ -1125,11 +1125,12 @@ run_mole_command() {
 # UI helpers
 show_brand_banner() {
     cat << EOF
-${GREEN} __  __       _      ${NC}
-${GREEN}|  \/  | ___ | | ___ ${NC}
-${GREEN}| |\/| |/ _ \| |/ _ \\${NC}
-${GREEN}| |  | | (_) | |  __/${NC}  ${BLUE}https://mole.fit${NC}
-${GREEN}|_|  |_|\___/|_|\___|${NC}  ${GREEN}${MOLE_TAGLINE}${NC}
+${GREEN}  /\\_____/\\   ____${NC}
+${GREEN}  |▀█▄ ▄█▀|  |  _ \\   __ _   ___   ___   ___    ___   _ __${NC}
+${GREEN}   \\  ▼  /   | |_) | / _\` | / __| / __| / _ \\  / _ \\ | '_ \\${NC}
+${GREEN}    \`---'    |  _ < | (_| || (__ | (__ | (_) || (_) || | | |${NC}
+${GREEN}             |_| \\_\\ \\__,_| \\___| \\___| \\___/  \\___/ |_| |_|${NC}
+             ${GREEN}${MOLE_TAGLINE}${NC}
 
 EOF
 }

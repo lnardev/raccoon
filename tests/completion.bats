@@ -129,6 +129,22 @@ setup() {
 	[[ "$output" == *"complete -f -c mo"* ]]
 }
 
+@test "completion registers ra and raccoon beside mole and mo in every shell" {
+	run "$PROJECT_ROOT/bin/completion.sh" bash
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"complete -F _mole_completions mole mo ra raccoon"* ]] || return 1
+
+	run "$PROJECT_ROOT/bin/completion.sh" zsh
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"#compdef mole mo ra raccoon"* ]] || return 1
+	[[ "$output" == *"compdef _mole mole mo ra raccoon"* ]] || return 1
+
+	run "$PROJECT_ROOT/bin/completion.sh" fish
+	[ "$status" -eq 0 ]
+	[ "$(echo "$output" | grep -c 'complete -f -c ra ')" -gt 0 ]
+	[ "$(echo "$output" | grep -c 'complete -f -c raccoon ')" -gt 0 ]
+}
+
 @test "completion fish includes both mole and mo commands" {
 	output="$("$PROJECT_ROOT/bin/completion.sh" fish)"
 	mole_count=$(echo "$output" | grep -c "complete -f -c mole")

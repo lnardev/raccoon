@@ -391,11 +391,11 @@ _mole_completions()
     fi
 }
 
-complete -F _mole_completions mole mo
+complete -F _mole_completions mole mo ra raccoon
 EOF
         ;;
     zsh)
-        printf '#compdef mole mo\n\n'
+        printf '#compdef mole mo ra raccoon\n\n'
         printf '_mole() {\n'
         printf '    local -a subcommands\n'
         printf '    subcommands=(\n'
@@ -445,13 +445,17 @@ EOF
         printf '            ;;\n'
         printf '    esac\n'
         printf '}\n\n'
-        printf 'compdef _mole mole mo\n'
+        printf 'compdef _mole mole mo ra raccoon\n'
         ;;
     fish)
         printf '# Completions for mole\n'
         emit_fish_completions mole
         printf '\n# Completions for mo (alias)\n'
         emit_fish_completions mo
+        printf '\n# Completions for ra (Raccoon)\n'
+        emit_fish_completions ra
+        printf '\n# Completions for raccoon\n'
+        emit_fish_completions raccoon
         printf '\nfunction __fish_mole_no_subcommand\n'
         printf '    for i in (commandline -opc)\n'
         # shellcheck disable=SC2016
