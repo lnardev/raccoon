@@ -161,6 +161,90 @@ _remove_config_dir() {
     printf '%s\n' "${candidate%/}"
 }
 
+# A copy raccoon-install.sh made owns only its folder and the two links into it.
+# Mole may be installed beside it and shares config, cache and logs, so none of
+# those, no `mole` or `mo` launcher and no Homebrew formula are touched.
+remove_raccoon_install() {
+    local dry_run_mode="$1"
+    local home="$HOME/.local/share/raccoon" name link versions
+    local -a targets=()
+
+    if [[ -L "$home" ]]; then
+        log_error "$home is a symlink; Raccoon was not removed. Delete the link and its target by hand."
+        return 1
+    fi
+    versions=$(cd -P "$home/versions" 2> /dev/null && pwd) || versions=""
+    if [[ -z "$versions" || "$(cd -P "$SCRIPT_DIR" && pwd)" != "$versions"/* ]]; then
+        log_error "This copy is not under $home; Raccoon was not removed. Delete $SCRIPT_DIR by hand."
+        return 1
+    fi
+    for name in ra raccoon; do
+        link="$HOME/.local/bin/$name"
+        [[ -L "$link" && "$(readlink "$link")" == "$home/current/$name" ]] && targets+=("$link")
+    done
+    targets+=("$home")
+
+    echo -e "${YELLOW}Remove Raccoon${NC}, will delete the following:"
+    printf "  ${ICON_LIST} %s\n" "${targets[@]}"
+    if [[ "$dry_run_mode" == "true" ]]; then
+        printf '\n%s\n' "${GREEN}${ICON_SUCCESS}${NC} Dry run complete, no changes made"
+        return 0
+    fi
+    _remove_confirm || return 0
+
+    for link in "${targets[@]}"; do
+        if ! rm -rf "$link"; then # SAFE: Raccoon's own links and its install folder, checked above
+            log_error "Could not remove $link. Delete it by hand."
+            return 1
+        fi
+        _remove_log_removed "$link" "raccoon"
+    done
+    printf '\n%s\n' "${GREEN}${ICON_SUCCESS}${NC} Raccoon uninstalled."
+}
+
+# Succeeds on Enter, returns 1 on any other key, and exits when nobody can
+# answer.
+_remove_confirm() {
+    # A read from a non-terminal fails and becomes an empty key, which the
+    # case below treats as Enter: a script or background runner could confirm
+    # removal without user consent. Only a real terminal may answer; tests
+    # opt in through MOLE_TEST_MODE and drive the prompt explicitly.
+    if [[ ! -t 0 && "${MOLE_TEST_MODE:-0}" != "1" ]]; then
+        echo ""
+        log_error "Removal confirmation needs an interactive terminal; Raccoon was not removed."
+        log_info "Run ra remove from an interactive terminal, or use ra remove --dry-run to preview"
+        exit 1
+    fi
+
+    echo -ne "${PURPLE}${ICON_ARROW}${NC} Press ${GREEN}Enter${NC} to confirm, ${GRAY}ESC${NC} to cancel: "
+
+    drain_pending_input # Clean up any pending input before confirmation
+    local key="" key_rc=0
+    IFS= read -r -s -n1 key || key_rc=$?
+    if [[ $key_rc -ne 0 ]]; then
+        # Test fixtures drive the prompt through a pipe and may have
+        # already consumed it; production only reaches here on a real
+        # terminal, where EOF is not consent.
+        if [[ "${MOLE_TEST_MODE:-0}" == "1" ]]; then
+            key=""
+        else
+            echo ""
+            log_error "Could not read the removal confirmation; Raccoon was not removed."
+            log_info "Run ra remove from an interactive terminal; nothing was changed"
+            exit 1
+        fi
+    fi
+    drain_pending_input # Clean up any escape sequence remnants
+    case "$key" in
+        "" | $'\n' | $'\r')
+            printf "\r\033[K" # Clear the prompt line
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
 # Remove flow (Homebrew + manual + config/cache).
 remove_mole() {
     local dry_run_mode="${1:-false}"
@@ -170,6 +254,11 @@ remove_mole() {
         log_error "Raccoon was installed via Nix. Self-removal is disabled."
         printf '%s To remove Raccoon: nix profile remove mole or remove from your Nix configuration\n' "$review_icon"
         exit 1
+    fi
+
+    if declare -f is_raccoon_install > /dev/null 2>&1 && is_raccoon_install; then
+        remove_raccoon_install "$dry_run_mode"
+        exit
     fi
 
     local remove_config_dir
@@ -351,47 +440,7 @@ remove_mole() {
     fi
     echo "  ${ICON_LIST} ~/.cache/mole"
     [[ -d "$HOME/Library/Logs/mole" ]] && echo "  ${ICON_LIST} ~/Library/Logs/mole (kept, operation history)"
-    # A read from a non-terminal fails and becomes an empty key, which the
-    # case below treats as Enter: a script or background runner could confirm
-    # removal without user consent. Only a real terminal may answer; tests
-    # opt in through MOLE_TEST_MODE and drive the prompt explicitly.
-    if [[ ! -t 0 && "${MOLE_TEST_MODE:-0}" != "1" ]]; then
-        echo ""
-        log_error "Removal confirmation needs an interactive terminal; Raccoon was not removed."
-        log_info "Run ra remove from an interactive terminal, or use ra remove --dry-run to preview"
-        exit 1
-    fi
-
-    echo -ne "${PURPLE}${ICON_ARROW}${NC} Press ${GREEN}Enter${NC} to confirm, ${GRAY}ESC${NC} to cancel: "
-
-    drain_pending_input # Clean up any pending input before confirmation
-    local key="" key_rc=0
-    IFS= read -r -s -n1 key || key_rc=$?
-    if [[ $key_rc -ne 0 ]]; then
-        # Test fixtures drive the prompt through a pipe and may have
-        # already consumed it; production only reaches here on a real
-        # terminal, where EOF is not consent.
-        if [[ "${MOLE_TEST_MODE:-0}" == "1" ]]; then
-            key=""
-        else
-            echo ""
-            log_error "Could not read the removal confirmation; Raccoon was not removed."
-            log_info "Run ra remove from an interactive terminal; nothing was changed"
-            exit 1
-        fi
-    fi
-    drain_pending_input # Clean up any escape sequence remnants
-    case "$key" in
-        $'\e')
-            exit 0
-            ;;
-        "" | $'\n' | $'\r')
-            printf "\r\033[K" # Clear the prompt line
-            ;;
-        *)
-            exit 0
-            ;;
-    esac
+    _remove_confirm || exit 0
 
     local has_error=false
     if [[ "$is_homebrew" == "true" ]]; then

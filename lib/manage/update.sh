@@ -945,6 +945,7 @@ mole_update_message_is_stale() {
 read_update_message_cache() {
     local msg_cache="$1" message=""
     is_nix_install && return 0
+    is_raccoon_install && return 0
     if mole_update_message_cache_is_current "$msg_cache"; then
         message=$(cat "$msg_cache" 2> /dev/null) || message=""
         if mole_update_message_is_stale "$message"; then
@@ -974,6 +975,7 @@ _mole_write_update_cache() {
 check_for_updates() {
     local cache_dir="$HOME/.cache/mole" channel key now saved_key="" checked=0 interval=0
     is_nix_install && return 0
+    is_raccoon_install && return 0
     ensure_user_dir "$cache_dir" || return 0
     # The receipt probes run in the foreground now, so an unreadable receipt
     # must not print sed's diagnostic before the user's command.
@@ -1236,7 +1238,6 @@ show_help() {
     echo
 }
 
-# Update flow (Homebrew or installer).
 # A fork checkout carries scripts/rebrand.py. Downloading upstream over it would
 # replace Raccoon with Mole, so it updates by merging instead.
 is_fork_checkout() {
@@ -1253,6 +1254,42 @@ print_fork_update_steps() {
     echo "git -C $dir fetch upstream && git -C $dir merge upstream/main && python3 $dir/scripts/rebrand.py"
 }
 
+# raccoon-install.sh marks the copies it installs. They update from the fork's
+# main branch and never from upstream.
+is_raccoon_install() {
+    [[ -f "${SCRIPT_DIR:-}/.raccoon_commit" ]]
+}
+
+update_raccoon_install() {
+    local force_update="$1" installed="" latest="" installer=""
+    local repo="lnardev/raccoon"
+    IFS= read -r installed < "$SCRIPT_DIR/.raccoon_commit" || installed=""
+    latest=$(curl -fsSL --connect-timeout 10 --max-time 30 \
+        "https://api.github.com/repos/$repo/commits/main" 2> /dev/null |
+        /usr/bin/plutil -extract sha raw -o - - 2> /dev/null) || latest=""
+    if [[ ! "$latest" =~ ^[0-9a-f]{40}$ ]]; then
+        log_error "Unable to check for updates. Check that github.com is reachable, then run ra update again."
+        return 1
+    fi
+    if [[ "$installed" == "$latest" && "$force_update" != "true" ]]; then
+        echo -e "${GREEN}${ICON_SUCCESS}${NC} Already on latest version, ${latest:0:7}"
+        return 0
+    fi
+
+    installer=$(mktemp_file) || {
+        log_error "Update failed, no temporary file. Free disk space, then run ra update again."
+        return 1
+    }
+    if curl_download_with_retry "https://raw.githubusercontent.com/$repo/$latest/raccoon-install.sh" "$installer" &&
+        RACCOON_COMMIT="$latest" /bin/bash "$installer"; then
+        return 0
+    fi
+    log_error "Update failed, the installed version was not changed."
+    echo "Reinstall: curl -fsSL https://raw.githubusercontent.com/$repo/main/raccoon-install.sh | bash"
+    return 1
+}
+
+# Update flow (fork checkout, Raccoon install, Homebrew or installer).
 update_mole() (
     local force_update="${1:-false}"
     local nightly_update="${2:-false}"
@@ -1275,6 +1312,11 @@ update_mole() (
     if is_fork_checkout; then
         print_fork_update_steps
         exit 0
+    fi
+
+    if is_raccoon_install; then
+        update_raccoon_install "$force_update"
+        exit
     fi
 
     if is_nix_install; then

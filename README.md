@@ -18,33 +18,49 @@
 
 ## Quick Start
 
-Raccoon requires macOS 12 or newer and supports both Intel and Apple Silicon Macs. It runs from a git checkout of this fork, so you need Git and Go.
+Raccoon requires macOS 12 or newer and supports both Intel and Apple Silicon Macs.
 
 **Install**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/lnardev/raccoon/main/raccoon-install.sh | bash
+```
+
+It installs into your home folder, without `sudo`, and links `ra` and `raccoon` into `~/.local/bin`. The `analyze` and `status` helpers are downloaded from Mole's release and checksum-verified. If `~/.local/bin` is not on your `PATH`, the installer prints the line to add to `~/.zshrc`. A Mole you already have is left alone; both share `~/.config/mole` and the operation log.
+
+**Update**
+
+```bash
+ra update
+```
+
+It installs the latest commit of this fork's `main` branch and keeps the previous version under `~/.local/share/raccoon/versions`.
+
+**Remove**
+
+`ra remove` deletes the two links and `~/.local/share/raccoon`, and nothing else.
+
+<details>
+<summary><strong>Develop from a git checkout</strong></summary>
+
+You need Git and Go.
 
 ```bash
 git clone https://github.com/lnardev/raccoon.git "$HOME/Projects/raccoon"
 cd "$HOME/Projects/raccoon"
 make build
-mkdir -p "$HOME/.local/bin"
-ln -s "$PWD/ra" "$HOME/.local/bin/ra"
-ln -s "$PWD/raccoon" "$HOME/.local/bin/raccoon"
-export PATH="$HOME/.local/bin:$PATH"
+./ra --help
 ```
 
-Add the same `PATH` export to `~/.zshrc` for new terminals.
-
-If `make build` fails while linking against a newer macOS SDK, run `CGO_ENABLED=0 make build`.
-
-**Update**
-
-`ra update` downloads nothing in a checkout. It prints the commands that merge Mole's changes and reapply the Raccoon name:
+If `make build` fails while linking against a newer macOS SDK, run `CGO_ENABLED=0 make build`. In a checkout, `ra update` downloads nothing: it prints the commands that merge Mole's changes and reapply the Raccoon name.
 
 ```bash
 git remote add upstream https://github.com/tw93/Mole.git   # once
 git fetch upstream && git merge upstream/main && python3 scripts/rebrand.py
 make build
 ```
+
+</details>
 
 **Run**
 
@@ -61,7 +77,7 @@ ra slim                      # Remove Intel code from universal apps
 
 ra touchid                   # Configure Touch ID for sudo
 ra completion                # Set up shell tab completion
-ra update                    # Show fork update steps
+ra update                    # Update Raccoon
 ra remove                    # Remove Raccoon from system
 ra --help                    # Show help
 ra --version                 # Show installed version

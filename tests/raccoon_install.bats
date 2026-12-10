@@ -198,3 +198,154 @@ installed_commit() {
 	[[ "$output" != *'export PATH='* ]]
 }
 
+run_ra() {
+	run env PATH="$STUBS:$PATH" "$HOME/.local/bin/ra" "$@"
+}
+
+install_and_forget_downloads() {
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	rm "$TEST_ROOT/curl.log"
+}
+
+@test "ra update on the latest commit downloads no installer" {
+	install_and_forget_downloads
+	run_ra update
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[[ "$output" == *"Already on latest version, ${SHA_ONE:0:7}"* ]] || return 1
+	[ "$(cat "$TEST_ROOT/curl.log")" = "https://api.github.com/repos/lnardev/raccoon/commits/main" ]
+}
+
+@test "ra update installs the new commit from the fork only" {
+	install_and_forget_downloads
+	serve_commit "$SHA_TWO"
+	run_ra update
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(installed_commit)" = "$SHA_TWO" ]
+	run grep -E 'tw93/[Mm]ole/(main|archive)|raw\.githubusercontent\.com/tw93' "$TEST_ROOT/curl.log"
+	[ "$status" -eq 1 ]
+}
+
+@test "ra update --force and --nightly follow the fork's main" {
+	install_and_forget_downloads
+	run_ra update --force
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	grep -q "/$SHA_ONE/raccoon-install.sh" "$TEST_ROOT/curl.log"
+
+	serve_commit "$SHA_TWO"
+	run_ra update --nightly
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(installed_commit)" = "$SHA_TWO" ]
+}
+
+@test "ra update changes nothing when the latest commit cannot be read" {
+	install_and_forget_downloads
+	rm "$WEB/api.github.com/repos/lnardev/raccoon/commits/main"
+	run_ra update
+	[ "$status" -eq 1 ] || return 1
+	[[ "$output" == *"Unable to check for updates"* ]] || return 1
+	[ "$(installed_commit)" = "$SHA_ONE" ]
+}
+
+@test "a failed ra update keeps the installed copy and says how to reinstall" {
+	install_and_forget_downloads
+	serve_commit "$SHA_TWO"
+	rm "$WEB/github.com/lnardev/raccoon/archive/$SHA_TWO.tar.gz"
+	run_ra update
+	[ "$status" -eq 1 ] || return 1
+	[[ "$output" == *"curl -fsSL https://raw.githubusercontent.com/lnardev/raccoon/main/raccoon-install.sh | bash"* ]] || return 1
+	[ "$(installed_commit)" = "$SHA_ONE" ]
+}
+
+@test "an installed copy shows no upstream update notice" {
+	install_and_forget_downloads
+	mkdir -p "$HOME/.cache/mole"
+	printf 'Update 999.0.0 available, run ra update\n' > "$HOME/.cache/mole/update_message"
+	run env PATH="$STUBS:$PATH" /bin/bash -c '
+		SCRIPT_DIR="$1"
+		VERSION="$2"
+		source "$SCRIPT_DIR/lib/core/common.sh"
+		source "$SCRIPT_DIR/lib/manage/update.sh"
+		check_for_updates
+		read_update_message_cache "$HOME/.cache/mole/update_message"
+	' _ "$APP/current" "$VERSION_NUMBER"
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ -z "$output" ] || { echo "$output"; return 1; }
+	[ ! -e "$TEST_ROOT/curl.log" ]
+}
+
+# Piped Enter confirms only because test mode drives the prompt.
+run_remove() {
+	run env PATH="$STUBS:$PATH" MOLE_TEST_MODE=1 /bin/bash -c 'printf "%s" "$1" | "$HOME/.local/bin/ra" remove "${@:2}"' _ "$@"
+}
+
+install_beside_mole() {
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	mkdir -p "$HOME/.config/mole" "$HOME/Library/Logs/mole"
+	echo "keep" > "$HOME/.config/mole/whitelist"
+	echo "upstream" > "$HOME/.local/bin/mole"
+}
+
+@test "ra remove deletes only Raccoon and leaves Mole, its config and logs" {
+	install_beside_mole
+	run_remove $'\n'
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ ! -e "$APP" ]
+	[ ! -L "$HOME/.local/bin/ra" ]
+	[ ! -L "$HOME/.local/bin/raccoon" ]
+	[ "$(cat "$HOME/.local/bin/mole")" = "upstream" ]
+	[ "$(cat "$HOME/.config/mole/whitelist")" = "keep" ]
+	grep -q "REMOVED $APP" "$HOME/Library/Logs/mole/operations.log"
+	[ ! -e "$TEST_ROOT/forbidden.log" ]
+}
+
+@test "ra remove --dry-run lists the links and removes nothing" {
+	install_beside_mole
+	run_remove "" --dry-run
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[[ "$output" == *"$HOME/.local/bin/ra"* ]] || return 1
+	[ -d "$APP/current" ]
+	[ -L "$HOME/.local/bin/ra" ]
+}
+
+# A pipe cannot carry ESC past drain_pending_input, so stub the drain.
+@test "the removal confirmation accepts Enter only" {
+	run env MOLE_TEST_MODE=1 /bin/bash -c '
+		source "$1/lib/core/common.sh"
+		source "$1/lib/manage/remove.sh"
+		drain_pending_input() { :; }
+		for key in $'\''\e'\'' n; do
+			if printf "%s" "$key" | _remove_confirm > /dev/null; then exit 1; fi
+		done
+		printf "\n" | _remove_confirm > /dev/null
+	' _ "$PROJECT_ROOT"
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "ra remove keeps a launcher that no longer points at Raccoon" {
+	install_beside_mole
+	ln -sfn "$HOME/.local/bin/mole" "$HOME/.local/bin/raccoon"
+	run_remove $'\n'
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(readlink "$HOME/.local/bin/raccoon")" = "$HOME/.local/bin/mole" ]
+	[ ! -e "$APP" ]
+}
+
+@test "ra remove without a terminal removes nothing" {
+	install_beside_mole
+	run env PATH="$STUBS:$PATH" MOLE_TEST_MODE=0 "$HOME/.local/bin/ra" remove < /dev/null
+	[ "$status" -eq 1 ] || { echo "$output"; return 1; }
+	[[ "$output" == *"interactive terminal"* ]] || return 1
+	[ -d "$APP/current" ]
+}
+
+@test "ra remove refuses a Raccoon folder that is a symlink" {
+	install_beside_mole
+	mv "$APP" "$TEST_ROOT/elsewhere"
+	ln -s "$TEST_ROOT/elsewhere" "$APP"
+	run_remove $'\n'
+	[ "$status" -eq 1 ] || { echo "$output"; return 1; }
+	[[ "$output" == *"symlink"* ]] || return 1
+	[ -d "$TEST_ROOT/elsewhere/versions" ]
+}
