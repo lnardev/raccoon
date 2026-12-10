@@ -1280,11 +1280,19 @@ update_raccoon_install() {
         log_error "Update failed, no temporary file. Free disk space, then run ra update again."
         return 1
     }
-    if curl_download_with_retry "https://raw.githubusercontent.com/$repo/$latest/raccoon-install.sh" "$installer" &&
-        RACCOON_COMMIT="$latest" /bin/bash "$installer"; then
-        return 0
+    local home="$HOME/.local/share/raccoon" rc=0 active=""
+    curl_download_with_retry "https://raw.githubusercontent.com/$repo/$latest/raccoon-install.sh" "$installer" &&
+        RACCOON_COMMIT="$latest" /bin/bash "$installer" || rc=$?
+    # The installer switches versions before its last steps, so ask what is
+    # active instead of inferring it from the exit status.
+    IFS= read -r active 2> /dev/null < "$home/current/.raccoon_commit" || active=""
+    if [[ "$active" == "$latest" && ("$rc" -eq 0 || "$installed" != "$latest") ]]; then
+        log_operation "update" "REBUILT" "$home" "updated to ${latest:0:7}"
+        [[ "$rc" -ne 0 ]] || return 0
+        log_error "Raccoon ${latest:0:7} is installed, but the installer did not finish."
+    else
+        log_error "Update failed, the installed version was not changed."
     fi
-    log_error "Update failed, the installed version was not changed."
     echo "Reinstall: curl -fsSL https://raw.githubusercontent.com/$repo/main/raccoon-install.sh | bash"
     return 1
 }

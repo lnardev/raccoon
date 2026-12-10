@@ -192,10 +192,19 @@ remove_raccoon_install() {
     fi
     _remove_confirm || return 0
 
+    # Recheck after the confirmation: the prompt can wait while a link changes.
     for link in "${targets[@]}"; do
-        if ! rm -rf "$link"; then # SAFE: Raccoon's own links and its install folder, checked above
-            log_error "Could not remove $link. Delete it by hand."
-            return 1
+        if [[ "$link" == "$home" ]]; then
+            if [[ -L "$home" ]] || ! rm -rf "$home"; then # SAFE: Raccoon's install folder, checked above and not a symlink
+                log_error "Could not remove $home. Delete it by hand."
+                return 1
+            fi
+        else
+            [[ -L "$link" && "$(readlink "$link")" == "$home/current/${link##*/}" ]] || continue
+            if ! rm -f "$link"; then # SAFE: a symlink into Raccoon's folder, rechecked above
+                log_error "Could not remove $link. Delete it by hand."
+                return 1
+            fi
         fi
         _remove_log_removed "$link" "raccoon"
     done

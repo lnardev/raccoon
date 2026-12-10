@@ -102,7 +102,7 @@ raccoon_activate() {
     printf '%s\n' "$commit" > "$RACCOON_STAGING/tree/.raccoon_commit"
     mv "$RACCOON_STAGING/tree" "$target"
     ln -sfn "versions/${target##*/}" "$RACCOON_HOME/current.new"
-    mv -fh "$RACCOON_HOME/current.new" "$RACCOON_HOME/current"
+    /bin/mv -fh "$RACCOON_HOME/current.new" "$RACCOON_HOME/current"
     raccoon_prune "${target##*/}" "${previous##*/}"
 }
 
@@ -112,7 +112,7 @@ raccoon_prune() {
     for dir in "$RACCOON_HOME/versions"/*; do
         [[ -d "$dir" && "${dir##*/}" != "$keep" && "${dir##*/}" != "$previous" ]] || continue
         [[ "${dir##*/}" =~ ^[0-9a-f]{40}(\.[0-9]+)?$ ]] || continue
-        rm -rf "$dir" # SAFE: an old commit-named version under Raccoon's own versions directory
+        rm -rf "$dir" || true # SAFE: an old commit-named version under Raccoon's own versions directory
     done
 }
 

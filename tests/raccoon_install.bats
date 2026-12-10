@@ -349,3 +349,46 @@ install_beside_mole() {
 	[[ "$output" == *"symlink"* ]] || return 1
 	[ -d "$TEST_ROOT/elsewhere/versions" ]
 }
+
+@test "install works with a GNU-style mv earlier in PATH" {
+	printf '#!/bin/sh\ncase "$1" in -*h*) echo "mv: invalid option -- h" >&2; exit 1 ;; esac\nexec /bin/mv "$@"\n' > "$STUBS/mv"
+	chmod +x "$STUBS/mv"
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(installed_commit)" = "$SHA_ONE" ]
+}
+
+# The drain runs inside the confirmation, so it stands for "while the prompt waited".
+@test "ra remove keeps a launcher replaced while it waited for confirmation" {
+	install_beside_mole
+	run env MOLE_TEST_MODE=1 /bin/bash -c '
+		SCRIPT_DIR="$1"
+		source "$SCRIPT_DIR/lib/core/common.sh"
+		source "$SCRIPT_DIR/lib/manage/remove.sh"
+		drain_pending_input() { rm -f "$HOME/.local/bin/ra"; echo other > "$HOME/.local/bin/ra"; }
+		printf "\n" | remove_raccoon_install false
+	' _ "$APP/current"
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(cat "$HOME/.local/bin/ra")" = "other" ]
+	[ ! -e "$APP" ]
+}
+
+@test "ra update records the rebuild in the operation log" {
+	install_and_forget_downloads
+	serve_commit "$SHA_TWO"
+	run_ra update
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	grep -q "REBUILT $APP (updated to ${SHA_TWO:0:7})" "$HOME/Library/Logs/mole/operations.log"
+}
+
+@test "ra update does not claim nothing changed after the new version is active" {
+	install_and_forget_downloads
+	serve_commit "$SHA_TWO"
+	chmod a-w "$HOME/.local/bin"
+	run_ra update
+	chmod u+w "$HOME/.local/bin"
+	[ "$status" -eq 1 ] || { echo "$output"; return 1; }
+	[ "$(installed_commit)" = "$SHA_TWO" ]
+	[[ "$output" != *"was not changed"* ]] || return 1
+	[[ "$output" == *"${SHA_TWO:0:7} is installed, but the installer did not finish"* ]] || return 1
+}
