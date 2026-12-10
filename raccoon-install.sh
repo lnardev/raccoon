@@ -1,0 +1,159 @@
+#!/bin/bash
+# Raccoon installer: puts the fork's main branch under ~/.local, without sudo.
+#
+#   curl -fsSL https://raw.githubusercontent.com/lnardev/raccoon/main/raccoon-install.sh | bash
+#
+# Each install is its own directory under versions/ and `current` points at one,
+# so a failed run leaves the installed copy as it was. Only `ra` and `raccoon`
+# are linked; an upstream Mole install is never touched. The Go helpers come
+# from upstream's release and are verified by install.sh's own functions.
+#
+# RACCOON_COMMIT pins the commit to install (`ra update` sets it).
+
+set -euo pipefail
+
+RACCOON_REPO="lnardev/raccoon"
+RACCOON_HOME="$HOME/.local/share/raccoon"
+RACCOON_BIN="$HOME/.local/bin"
+RACCOON_STAGING=""
+RACCOON_LOCK=""
+
+raccoon_fail() {
+    printf '%s\n' "$@" >&2
+    exit 1
+}
+
+raccoon_check_platform() {
+    local uid="$1"
+    [[ "$uid" -ne 0 ]] || raccoon_fail "Raccoon installs into your home folder. Run this again without sudo."
+    [[ "$(uname -s)" == "Darwin" ]] || raccoon_fail "Raccoon runs on macOS only. Nothing was installed."
+}
+
+# A launcher path is ours when it is free or already links into RACCOON_HOME.
+raccoon_check_launchers() {
+    local name link
+    for name in ra raccoon; do
+        link="$RACCOON_BIN/$name"
+        [[ -e "$link" || -L "$link" ]] || continue
+        [[ -L "$link" && "$(readlink "$link")" == "$RACCOON_HOME/current/$name" ]] && continue
+        raccoon_fail "$link already exists and is not Raccoon's." "Move it away, then run this again."
+    done
+}
+
+raccoon_resolve_commit() {
+    local commit="${RACCOON_COMMIT:-}"
+    if [[ -z "$commit" ]]; then
+        commit=$(curl -fsSL --connect-timeout 10 --max-time 30 \
+            "https://api.github.com/repos/$RACCOON_REPO/commits/main" |
+            /usr/bin/plutil -extract sha raw -o - -) || commit=""
+    fi
+    [[ "$commit" =~ ^[0-9a-f]{40}$ ]] ||
+        raccoon_fail "Could not read the latest Raccoon commit from GitHub." "Check your connection, then run this again."
+    printf '%s\n' "$commit"
+}
+
+raccoon_cleanup() {
+    if [[ -n "$RACCOON_STAGING" && -d "$RACCOON_STAGING" ]]; then
+        rm -rf "$RACCOON_STAGING" # SAFE: staging directory this run created with mktemp
+    fi
+    if [[ -n "$RACCOON_LOCK" ]]; then
+        rmdir "$RACCOON_LOCK" 2> /dev/null || true
+    fi
+}
+
+raccoon_lock() {
+    local lock="$RACCOON_HOME/.install.lock"
+    mkdir "$lock" 2> /dev/null ||
+        raccoon_fail "Another Raccoon install is running." "If none is, remove $lock and run this again."
+    RACCOON_LOCK="$lock"
+}
+
+raccoon_download_tree() {
+    local commit="$1" archive="$RACCOON_STAGING/source.tar.gz"
+    curl -fsSL --connect-timeout 10 --max-time 120 \
+        "https://github.com/$RACCOON_REPO/archive/$commit.tar.gz" -o "$archive" ||
+        raccoon_fail "Could not download Raccoon from GitHub." "Check your connection, then run this again."
+    mkdir "$RACCOON_STAGING/tree"
+    tar -xzf "$archive" -C "$RACCOON_STAGING/tree" --strip-components 1 ||
+        raccoon_fail "The downloaded archive is damaged." "Run this again."
+    [[ -f "$RACCOON_STAGING/tree/mole" && -f "$RACCOON_STAGING/tree/install.sh" ]] ||
+        raccoon_fail "The downloaded archive is not a Raccoon tree." "Run this again."
+}
+
+# install.sh is sourceable. A subshell keeps its globals and traps out of here.
+raccoon_install_helpers() (
+    tree="$1"
+    # shellcheck source=install.sh
+    source "$tree/install.sh"
+    # shellcheck disable=SC2034 # read by download_binary
+    CONFIG_DIR="$tree" SOURCE_DIR="$tree"
+    trap cleanup_installer EXIT
+    download_binary analyze || exit 1
+    download_binary status || exit 1
+)
+
+# Move the staged tree into versions/ and point `current` at it. A reinstall of
+# the same commit gets its own directory, so a running copy is never replaced.
+raccoon_activate() {
+    local commit="$1" versions="$RACCOON_HOME/versions"
+    local target="$versions/$commit" previous
+    [[ ! -e "$target" ]] || target="$versions/$commit.$$"
+    previous=$(readlink "$RACCOON_HOME/current" 2> /dev/null) || previous=""
+    printf '%s\n' "$commit" > "$RACCOON_STAGING/tree/.raccoon_commit"
+    mv "$RACCOON_STAGING/tree" "$target"
+    ln -sfn "versions/${target##*/}" "$RACCOON_HOME/current.new"
+    mv -fh "$RACCOON_HOME/current.new" "$RACCOON_HOME/current"
+    raccoon_prune "${target##*/}" "${previous##*/}"
+}
+
+# Keep the active version and the one before it, for going back by hand.
+raccoon_prune() {
+    local keep="$1" previous="$2" dir
+    for dir in "$RACCOON_HOME/versions"/*; do
+        [[ -d "$dir" && "${dir##*/}" != "$keep" && "${dir##*/}" != "$previous" ]] || continue
+        [[ "${dir##*/}" =~ ^[0-9a-f]{40}(\.[0-9]+)?$ ]] || continue
+        rm -rf "$dir" # SAFE: an old commit-named version under Raccoon's own versions directory
+    done
+}
+
+raccoon_link_launchers() {
+    local name
+    mkdir -p "$RACCOON_BIN"
+    for name in ra raccoon; do
+        ln -sfn "$RACCOON_HOME/current/$name" "$RACCOON_BIN/$name"
+    done
+}
+
+raccoon_print_summary() {
+    local commit="$1"
+    printf 'Raccoon %s is installed. Run: ra\n' "${commit:0:7}"
+    if [[ ":$PATH:" != *":$RACCOON_BIN:"* ]]; then
+        # shellcheck disable=SC2016  # the line is printed for the user to paste
+        printf '%s\n' "Add this line to ~/.zshrc, then open a new terminal:" \
+            'export PATH="$HOME/.local/bin:$PATH"'
+    fi
+}
+
+raccoon_main() {
+    raccoon_check_platform "${EUID:-0}"
+    raccoon_check_launchers
+    local commit
+    commit=$(raccoon_resolve_commit)
+
+    mkdir -p "$RACCOON_HOME/versions"
+    trap raccoon_cleanup EXIT
+    trap 'exit 130' INT TERM
+    raccoon_lock
+    RACCOON_STAGING=$(mktemp -d "$RACCOON_HOME/versions/.staging.XXXXXX")
+
+    raccoon_download_tree "$commit"
+    raccoon_install_helpers "$RACCOON_STAGING/tree" ||
+        raccoon_fail "Could not install the analyze and status helpers. Nothing was changed."
+    raccoon_activate "$commit"
+    raccoon_link_launchers
+    raccoon_print_summary "$commit"
+}
+
+# Runs when executed or piped; sourcing only loads the functions for tests. Kept
+# last so a truncated download never reaches it.
+[[ -n "${BASH_SOURCE[0]:-}" && "${BASH_SOURCE[0]}" != "$0" ]] || raccoon_main
