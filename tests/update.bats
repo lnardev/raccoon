@@ -2736,3 +2736,42 @@ out=$(mole_print_release_highlights 9.8.7)
 SCRIPT
  [ "$status" -eq 0 ]
 }
+
+make_fork_checkout() {
+	local checkout="$1"
+	mkdir -p "$checkout/scripts" "$TEST_ROOT/stubs"
+	cp "$PROJECT_ROOT/mole" "$checkout/mole"
+	cp -R "$PROJECT_ROOT/lib" "$checkout/lib"
+	cp "$PROJECT_ROOT/scripts/rebrand.py" "$checkout/scripts/rebrand.py"
+	git -C "$checkout" init -q
+	printf '#!/bin/sh\necho "$*" >> "%s/curl.log"\nexit 1\n' "$TEST_ROOT" > "$TEST_ROOT/stubs/curl"
+	chmod +x "$checkout/mole" "$TEST_ROOT/stubs/curl"
+}
+
+@test "ra update in a fork checkout downloads nothing and prints the merge steps" {
+	local checkout="$TEST_ROOT/fork dir"
+	make_fork_checkout "$checkout"
+	git -C "$checkout" remote add upstream https://example.invalid/mole.git
+	local quoted
+	quoted=$(printf '%q' "$(cd "$checkout" && pwd)")
+
+	local flag
+	for flag in "" --nightly --force; do
+		run env HOME="$HOME" PATH="$TEST_ROOT/stubs:$PATH" "$checkout/mole" update $flag
+		[ "$status" -eq 0 ] || return 1
+		[[ "$output" == *"fork checkout"* ]] || return 1
+		[[ "$output" == *"git -C $quoted fetch upstream && git -C $quoted merge upstream/main && python3 $quoted/scripts/rebrand.py"* ]] || return 1
+		[[ "$output" != *"remote add upstream"* ]] || return 1
+	done
+	[ ! -e "$TEST_ROOT/curl.log" ]
+}
+
+@test "ra update in a fork checkout without an upstream remote says how to add it" {
+	local checkout="$TEST_ROOT/fork"
+	make_fork_checkout "$checkout"
+
+	run env HOME="$HOME" PATH="$TEST_ROOT/stubs:$PATH" "$checkout/mole" update
+	[ "$status" -eq 0 ] || return 1
+	[[ "$output" == *"remote add upstream https://github.com/tw93/Mole.git"* ]] || return 1
+	[ ! -e "$TEST_ROOT/curl.log" ]
+}

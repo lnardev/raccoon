@@ -1237,6 +1237,22 @@ show_help() {
 }
 
 # Update flow (Homebrew or installer).
+# A fork checkout carries scripts/rebrand.py. Downloading upstream over it would
+# replace Raccoon with Mole, so it updates by merging instead.
+is_fork_checkout() {
+    [[ -e "${SCRIPT_DIR:-}/.git" && -f "${SCRIPT_DIR:-}/scripts/rebrand.py" ]]
+}
+
+print_fork_update_steps() {
+    local dir
+    dir=$(printf '%q' "$SCRIPT_DIR")
+    echo "Raccoon runs from your fork checkout, so it does not download updates."
+    if mole_git_runs_quietly && ! git -C "$SCRIPT_DIR" remote get-url upstream > /dev/null 2>&1; then
+        echo "git -C $dir remote add upstream https://github.com/tw93/Mole.git"
+    fi
+    echo "git -C $dir fetch upstream && git -C $dir merge upstream/main && python3 $dir/scripts/rebrand.py"
+}
+
 update_mole() (
     local force_update="${1:-false}"
     local nightly_update="${2:-false}"
@@ -1255,6 +1271,11 @@ update_mole() (
     }
     trap '_update_cleanup; echo ""; exit 130' INT TERM
     trap '_update_cleanup' EXIT
+
+    if is_fork_checkout; then
+        print_fork_update_steps
+        exit 0
+    fi
 
     if is_nix_install; then
         local review_icon="${ICON_REVIEW:-⊙}"
