@@ -167,8 +167,8 @@ remove_mole() {
     # The router loads update.sh before remove.sh; isolated helper tests may not.
     if declare -f is_nix_install > /dev/null 2>&1 && is_nix_install; then
         local review_icon="${ICON_REVIEW:-⊙}"
-        log_error "Mole was installed via Nix. Self-removal is disabled."
-        printf '%s To remove Mole: nix profile remove mole or remove from your Nix configuration\n' "$review_icon"
+        log_error "Raccoon was installed via Nix. Self-removal is disabled."
+        printf '%s To remove Raccoon: nix profile remove mole or remove from your Nix configuration\n' "$review_icon"
         exit 1
     fi
 
@@ -179,7 +179,7 @@ remove_mole() {
     fi
 
     if [[ -t 1 ]]; then
-        start_inline_spinner "Detecting Mole installations..."
+        start_inline_spinner "Detecting Raccoon installations..."
     else
         echo "Detecting installations..."
     fi
@@ -281,7 +281,7 @@ remove_mole() {
     local manual_count=${#manual_installs[@]}
     local alias_count=${#alias_installs[@]}
     if [[ "$is_homebrew" == "false" && ${manual_count:-0} -eq 0 && ${alias_count:-0} -eq 0 ]]; then
-        printf '%s\n\n' "${YELLOW}No Mole installation detected${NC}"
+        printf '%s\n\n' "${YELLOW}No Raccoon installation detected${NC}"
         exit 0
     fi
 
@@ -289,7 +289,7 @@ remove_mole() {
     if [[ "$dry_run_mode" == "true" ]]; then
         echo -e "${YELLOW}${ICON_DRY_RUN} DRY RUN MODE${NC}, no files will be removed"
         echo ""
-        echo -e "${YELLOW}Remove Mole${NC}, would delete the following:"
+        echo -e "${YELLOW}Remove Raccoon${NC}, would delete the following:"
         if [[ "$is_homebrew" == "true" ]]; then
             echo -e "  ${GRAY}${ICON_LIST} Would run: brew uninstall --force mole${NC}"
         fi
@@ -306,7 +306,7 @@ remove_mole() {
         local completion_rc
         while IFS= read -r completion_rc; do
             [[ -n "$completion_rc" ]] || continue
-            echo -e "  ${GRAY}${ICON_LIST} Would remove: Mole shell completion from $completion_rc${NC}"
+            echo -e "  ${GRAY}${ICON_LIST} Would remove: Raccoon shell completion from $completion_rc${NC}"
         done < <(_remove_completion_rc_files)
         local completion_fish
         while IFS= read -r completion_fish; do
@@ -327,9 +327,9 @@ remove_mole() {
         exit 0
     fi
 
-    echo -e "${YELLOW}Remove Mole${NC}, will delete the following:"
+    echo -e "${YELLOW}Remove Raccoon${NC}, will delete the following:"
     if [[ "$is_homebrew" == "true" ]]; then
-        echo "  ${ICON_LIST} Mole via Homebrew"
+        echo "  ${ICON_LIST} Raccoon via Homebrew"
     fi
     for install in ${manual_installs[@]+"${manual_installs[@]}"} ${alias_installs[@]+"${alias_installs[@]}"}; do
         echo "  ${ICON_LIST} $install"
@@ -337,7 +337,7 @@ remove_mole() {
     local completion_rc
     while IFS= read -r completion_rc; do
         [[ -n "$completion_rc" ]] || continue
-        echo "  ${ICON_LIST} Mole shell completion in $completion_rc"
+        echo "  ${ICON_LIST} Raccoon shell completion in $completion_rc"
     done < <(_remove_completion_rc_files)
     local completion_fish
     while IFS= read -r completion_fish; do
@@ -357,8 +357,8 @@ remove_mole() {
     # opt in through MOLE_TEST_MODE and drive the prompt explicitly.
     if [[ ! -t 0 && "${MOLE_TEST_MODE:-0}" != "1" ]]; then
         echo ""
-        log_error "Removal confirmation needs an interactive terminal; Mole was not removed."
-        log_info "Run mo remove from an interactive terminal, or use mo remove --dry-run to preview"
+        log_error "Removal confirmation needs an interactive terminal; Raccoon was not removed."
+        log_info "Run ra remove from an interactive terminal, or use ra remove --dry-run to preview"
         exit 1
     fi
 
@@ -375,8 +375,8 @@ remove_mole() {
             key=""
         else
             echo ""
-            log_error "Could not read the removal confirmation; Mole was not removed."
-            log_info "Run mo remove from an interactive terminal; nothing was changed"
+            log_error "Could not read the removal confirmation; Raccoon was not removed."
+            log_info "Run ra remove from an interactive terminal; nothing was changed"
             exit 1
         fi
     fi
@@ -401,7 +401,7 @@ remove_mole() {
             exit 1
         fi
 
-        log_info "Attempting to uninstall Mole via Homebrew..."
+        log_info "Attempting to uninstall Raccoon via Homebrew..."
         local brew_uninstall_output
         if ! brew_uninstall_output=$("$brew_cmd" uninstall --force mole 2>&1); then
             has_error=true
@@ -410,7 +410,7 @@ remove_mole() {
             log_warning "Manual step: ${YELLOW}brew uninstall --force mole${NC}"
             echo "" # Add a blank line for readability
         else
-            log_success "Mole uninstalled via Homebrew."
+            log_success "Raccoon uninstalled via Homebrew."
         fi
     fi
     # Aliases can be links to mole, so remove them while their target can
@@ -477,9 +477,9 @@ remove_mole() {
 
     local final_message
     if [[ "$has_error" == "true" ]]; then
-        final_message="${YELLOW}${ICON_ERROR} Mole uninstalled with some errors, thank you for using Mole!${NC}"
+        final_message="${YELLOW}${ICON_ERROR} Raccoon uninstalled with some errors, thank you for using Raccoon!${NC}"
     else
-        final_message="${GREEN}${ICON_SUCCESS} Mole uninstalled successfully, thank you for using Mole!${NC}"
+        final_message="${GREEN}${ICON_SUCCESS} Raccoon uninstalled successfully, thank you for using Raccoon!${NC}"
     fi
     printf '\n%s\n\n' "$final_message"
 

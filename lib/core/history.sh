@@ -894,7 +894,7 @@ history_render_text() {
 
     # Logs from V1.58.0 and earlier can still hold raw control bytes. Every
     # field read from them is printed escaped; --json keeps the stored value.
-    printf '\n%sMole History%s\n\n' "$BLUE" "$NC"
+    printf '\n%sRaccoon History%s\n\n' "$BLUE" "$NC"
 
     if [[ "$session_count" -eq 0 ]]; then
         printf 'Recent sessions\n'

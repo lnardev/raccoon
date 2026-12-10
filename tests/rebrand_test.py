@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Tests for scripts/rebrand.py: visible Mole text becomes Raccoon, nothing else."""
+
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+from types import ModuleType
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = PROJECT_ROOT / "scripts" / "rebrand.py"
+
+
+def load_rebrand() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("rebrand", SCRIPT)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {SCRIPT}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class RebrandLineTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.rebrand = load_rebrand()
+
+    def line(self, text: str) -> str:
+        result: str = self.rebrand.rebrand_line(text)
+        return result
+
+    def test_command_hint_becomes_ra(self) -> None:
+        self.assertEqual(
+            self.line('echo "Run mo clean --dry-run first"'),
+            'echo "Run ra clean --dry-run first"',
+        )
+
+    def test_brand_word_becomes_raccoon(self) -> None:
+        self.assertEqual(
+            self.line('log_info "Mole stops so nothing is cleaned"'),
+            'log_info "Raccoon stops so nothing is cleaned"',
+        )
+
+    def test_word_boundaries_leave_lookalikes(self) -> None:
+        for text in (
+            "gizmo completion",
+            "demo clean",
+            "echo molecule",
+            "echo Molecule",
+        ):
+            self.assertEqual(self.line(text), text)
+
+    def test_mole_mac_product_is_kept(self) -> None:
+        text = 'echo "Get Mole Mac for a GUI, then mo status"'
+        self.assertEqual(
+            self.line(text), 'echo "Get Mole Mac for a GUI, then ra status"'
+        )
+
+    def test_comments_are_untouched(self) -> None:
+        text = "    # Mole runs mo clean here"
+        self.assertEqual(self.line(text), text)
+
+    def test_internal_identifiers_and_paths_are_untouched(self) -> None:
+        for text in (
+            'echo "$MOLE_DRY_RUN"',
+            "mole_delete /tmp/x",
+            'dir="$HOME/.config/mole"',
+            'log="$HOME/Library/Logs/mole/operations.log"',
+            "# Mole shell completion",
+            'echo "https://github.com/tw93/Mole/releases"',
+            'stage_root="/Library/MoleTrashStaging"',
+        ):
+            self.assertEqual(self.line(text), text)
+
+    def test_parsed_output_is_untouched(self) -> None:
+        for text in (
+            "printf '\\nMole version %s\\n' \"$VERSION\"",
+            "mo --version | awk '/Mole version/ {print $3}'",
+            "grep -q 'Mole version' out",
+            "sed -n 's/Mole //p' file",
+            "# SAFE: dedicated Mole temp root only",
+            "rm -f x # SAFE: Mole's own cache",
+        ):
+            self.assertEqual(self.line(text), text)
+
+    def test_matched_markers_are_untouched(self) -> None:
+        for text in (
+            'echo "# Mole shell completion"',
+            "PATTERN='^[[:space:]]*(# Mole shell completion|x)$'",
+            '$0 == "# Mole - Main CLI entrypoint." { main = 1 }',
+            '$0 == "# Lightweight alias to run Mole via `mo`" { alias = 1 }',
+        ):
+            self.assertEqual(self.line(text), text)
+
+    def test_words_ending_in_parser_names_do_not_block_rewrite(self) -> None:
+        self.assertEqual(
+            self.line("echo 'unreleased build: mo update'"),
+            "echo 'unreleased build: ra update'",
+        )
+        self.assertEqual(
+            self.line("echo 'refused, run mo clean'"),
+            "echo 'refused, run ra clean'",
+        )
+
+    def test_long_option_hints_become_ra(self) -> None:
+        self.assertEqual(
+            self.line('echo "mo --help; mo --version"'),
+            'echo "ra --help; ra --version"',
+        )
+
+    def test_help_rows_and_extra_hints_become_ra(self) -> None:
+        for before, after in (
+            ('local display="mo $name"', 'local display="ra $name"'),
+            ('printf "%s" "mo" "$NC" "Main menu"', 'printf "%s" "ra" "$NC" "Main menu"'),
+            ('[[ "$output" != *"mo check"* ]]', '[[ "$output" != *"ra check"* ]]'),
+            ('[[ "$output" != *"mo optimise"* ]]', '[[ "$output" != *"ra optimise"* ]]'),
+        ):
+            self.assertEqual(self.line(before), after)
+
+    def test_bats_test_names_are_untouched(self) -> None:
+        text = '@test "mo history keeps Mole sessions" {'
+        self.assertEqual(self.line(text), text)
+
+    def test_brand_after_format_escapes_is_rewritten(self) -> None:
+        self.assertEqual(
+            self.line(r"printf '\n%sMole History%s\n' a b"),
+            r"printf '\n%sRaccoon History%s\n' a b",
+        )
+        self.assertEqual(self.line(r'echo "x\nMole done"'), r'echo "x\nRaccoon done"')
+
+    def test_completion_shell_code_is_untouched(self) -> None:
+        for text in (
+            'eval "$(mo completion bash)"',
+            "mo completion fish | source",
+            "alias setup='mo completion zsh; echo keep'",
+        ):
+            self.assertEqual(self.line(text), text)
+
+    def test_case_patterns_are_untouched(self) -> None:
+        text = '        "mo --version") printf x ;;'
+        self.assertEqual(self.line(text), text)
+
+    def test_assertions_in_bats_files_are_rewritten(self) -> None:
+        text = "[[ \"$(grep -cF 'mo analyze' <<< \"$output\")\" -eq 1 ]]"
+        self.assertEqual(self.line(text), text)
+        self.assertEqual(
+            self.rebrand.rebrand_line(text, is_test=True),
+            text.replace("mo analyze", "ra analyze"),
+        )
+
+    def test_recorded_command_traces_are_untouched(self) -> None:
+        text = 'grep -qFx "$T|mo --version" "$trace"'
+        self.assertEqual(self.rebrand.rebrand_line(text, is_test=True), text)
+
+    def test_marker_assertions_in_bats_keep_the_marker(self) -> None:
+        text = """    ! grep -Fq 'Mole shell completion' "$HOME/.zshrc" || return 1"""
+        self.assertEqual(self.rebrand.rebrand_line(text, is_test=True), text)
+
+    def test_second_pass_changes_nothing(self) -> None:
+        once = self.line('echo "Mole: run mo update, not Mole Mac"')
+        self.assertEqual(self.line(once), once)
+        self.assertNotIn("Raccoonon", once)
+
+
+class RebrandFilesTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.rebrand = load_rebrand()
+
+    def test_apply_is_idempotent_and_check_reports_pending(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "lib" / "msg.sh"
+            target.parent.mkdir()
+            target.write_text('echo "Mole: run mo clean"\nMOLE_X=1\n')
+            binary = root / "lib" / "blob.bin"
+            binary.write_bytes(b"\xff\xfeMole\x00mo clean")
+
+            self.assertEqual(self.rebrand.main(["--check", "--root", str(root)]), 1)
+            self.assertEqual(self.rebrand.main(["--root", str(root)]), 0)
+            first = target.read_text()
+            self.assertEqual(first, 'echo "Raccoon: run ra clean"\nMOLE_X=1\n')
+            self.assertEqual(self.rebrand.main(["--root", str(root)]), 0)
+            self.assertEqual(target.read_text(), first)
+            self.assertEqual(self.rebrand.main(["--check", "--root", str(root)]), 0)
+            self.assertEqual(binary.read_bytes(), b"\xff\xfeMole\x00mo clean")
+
+    def test_tests_of_unbranded_sources_are_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            for name in ("scripts.bats", "install_checksum.bats"):
+                (root / "tests" / name).write_text('echo "Mole"\n')
+            self.assertEqual(self.rebrand.main(["--check", "--root", str(root)]), 0)
+
+    def test_readmes_are_left_to_hand_editing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("README.md", "README_CN.md"):
+                (root / name).write_text("mo clean\n")
+            self.assertEqual(self.rebrand.main(["--check", "--root", str(root)]), 0)
+
+    def test_internal_symbol_counts_are_preserved(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "mole").write_text(
+                'MOLE_A=1\nmole_delete x\necho "Mole $MOLE_A"\n'
+            )
+            before = (root / "mole").read_text()
+            self.rebrand.main(["--root", str(root)])
+            after = (root / "mole").read_text()
+            for token in ("MOLE_", "mole_"):
+                self.assertEqual(before.count(token), after.count(token))
+
+
+if __name__ == "__main__":
+    unittest.main()

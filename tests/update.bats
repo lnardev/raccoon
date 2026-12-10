@@ -329,7 +329,7 @@ SCRIPT
 		"$manual_bin/mo" update
 
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"Mole installation needs repair"* ]] || return 1
+	[[ "$output" == *"Raccoon installation needs repair"* ]] || return 1
 	[[ "$output" == *"missing analyze-go"* ]] || return 1
 	[ -f "$installer_args_log" ]
 	if grep -q -- "--update" "$installer_args_log"; then
@@ -708,7 +708,7 @@ INNER
 
 	[ "$status" -eq 1 ] || return 1
 	[[ "$output" == *"Unable to resolve latest nightly commit"* ]] || return 1
-	[[ "$output" == *"mo update --nightly --force"* ]] || return 1
+	[[ "$output" == *"ra update --nightly --force"* ]] || return 1
 	[ ! -e "$installer_args_log" ] || return 1
 	grep -qF 'ls-remote https://github.com/tw93/mole.git refs/heads/main' "$git_args_log" || return 1
 	if grep -q 'raw.githubusercontent.com/tw93/mole/main/install.sh' "$curl_url_log"; then
@@ -918,7 +918,7 @@ SCRIPT
 
 	[ "$status" -eq 1 ] || return 1
 	[[ "$output" == *"Admin access cannot be handed to the installer"* ]] || return 1
-	[[ "$output" == *"sudo -v && mo update"* ]] || return 1
+	[[ "$output" == *"sudo -v && ra update"* ]] || return 1
 	[ ! -e "$installer_args_log" ] || return 1
 	[ "$(cat "$sudo_count")" -ge 2 ] || return 1
 }
@@ -1250,7 +1250,7 @@ EOF
 	[[ "$output" != *"Already on latest version"* ]] || return 1
 	[[ "$output" == *"Could not refresh Homebrew"* ]] || return 1
 	[[ "$output" == *"Failed to download https://formulae.brew.sh/api/formula.jws.json"* ]] || return 1
-	[[ "$output" == *"then run mo update again"* ]] || return 1
+	[[ "$output" == *"then run ra update again"* ]] || return 1
 	# The stale-launcher repair still runs (it starts with brew --prefix).
 	grep -qx -- '--prefix' "$brew_log"
 }
@@ -2496,19 +2496,19 @@ VERSION=1.59.0
 # package manager upgrade leaves it in place with its old mtime.
 printf '\nUpdate 1.59.0 available, run %smo update%s\n\n' "$GREEN" "$NC" > "$msg"
 [[ -z "$(read_update_message_cache "$msg")" ]] || exit 1
-printf 'Update 1.58.0 available, run mo update\n' > "$msg"
+printf 'Update 1.58.0 available, run ra update\n' > "$msg"
 [[ -z "$(read_update_message_cache "$msg")" ]] || exit 1
 # Controls: newer releases and nightly notices are still shown, and versions
 # compare numerically rather than as text.
-printf 'Update 1.59.1 available, run mo update\n' > "$msg"
-[[ "$(read_update_message_cache "$msg")" == 'Update 1.59.1 available, run mo update' ]] || exit 1
-printf 'Update 1.100.0 available, run mo update\n' > "$msg"
+printf 'Update 1.59.1 available, run ra update\n' > "$msg"
+[[ "$(read_update_message_cache "$msg")" == 'Update 1.59.1 available, run ra update' ]] || exit 1
+printf 'Update 1.100.0 available, run ra update\n' > "$msg"
 [[ "$(read_update_message_cache "$msg")" == *1.100.0* ]] || exit 1
-printf 'New nightly commit abc1234 available, run mo update --nightly\n' > "$msg"
+printf 'New nightly commit abc1234 available, run ra update --nightly\n' > "$msg"
 [[ "$(read_update_message_cache "$msg")" == *abc1234* ]] || exit 1
 # The first check after the upgrade has no version_check yet and its lookup is
 # still in flight, so the stale text must already be hidden when it returns.
-printf 'Update 1.59.0 available, run mo update\n' > "$msg"
+printf 'Update 1.59.0 available, run ra update\n' > "$msg"
 get_install_channel() { echo stable; }
 is_homebrew_install() { return 1; }
 get_latest_version_from_github() {
@@ -2541,7 +2541,7 @@ msg="$HOME/.cache/mole/update_message"
 # throttle never hides a lookup.
 check_for_updates
 sleep 1
-[[ "$(cat "$msg")" == 'New nightly commit bbbbbbb available, run mo update --nightly' ]] || { echo "new commit: $(cat "$msg")"; exit 1; }
+[[ "$(cat "$msg")" == 'New nightly commit bbbbbbb available, run ra update --nightly' ]] || { echo "new commit: $(cat "$msg")"; exit 1; }
 CLOCK=190000
 LATEST=$INSTALLED
 check_for_updates
@@ -2576,7 +2576,7 @@ get_latest_version() { echo ''; }
 cache="$HOME/.cache/mole"
 msg="$cache/update_message"
 mkdir -p "$cache"
-printf 'Update 9.8.7 available, run mo update' > "$msg"
+printf 'Update 9.8.7 available, run ra update' > "$msg"
 # A throttle record from another install, version or channel: its key differs.
 printf '1 199000 86400\n' > "$cache/version_check"
 check_for_updates
@@ -2585,7 +2585,7 @@ check_for_updates
 sleep 1
 [[ ! -s "$msg" ]] || exit 1
 # Control: with an unchanged key an unknown lookup keeps a known notice.
-printf 'Update 9.8.7 available, run mo update' > "$msg"
+printf 'Update 9.8.7 available, run ra update' > "$msg"
 CLOCK=204000
 check_for_updates
 sleep 1
@@ -2650,17 +2650,17 @@ source "$PROJECT_ROOT/lib/manage/update.sh"
 VERSION=1.59.0
 mkdir -p "$HOME/.cache/mole"
 notice="$HOME/.cache/mole/update_message"
-printf '%s\n' 'Update 9.9.9 available, run mo update' > "$notice"
+printf '%s\n' 'Update 9.9.9 available, run ra update' > "$notice"
 SCRIPT_DIR=/nix/store/0123456789-mole/share/mole
 curl() { touch "$HOME/download-called"; return 97; }
 check_for_updates
 [[ -z "$(read_update_message_cache "$notice")" ]] || exit 1
-[[ "$(cat "$notice")" == 'Update 9.9.9 available, run mo update' ]] || exit 1
+[[ "$(cat "$notice")" == 'Update 9.9.9 available, run ra update' ]] || exit 1
 [[ ! -e "$HOME/download-called" ]] || exit 1
 [[ ! -e "$HOME/.cache/mole/version_check" ]] || exit 1
 SCRIPT_DIR="$PROJECT_ROOT"
 mole_update_message_cache_is_current() { return 0; }
-[[ "$(read_update_message_cache "$notice")" == 'Update 9.9.9 available, run mo update' ]] || exit 1
+[[ "$(read_update_message_cache "$notice")" == 'Update 9.9.9 available, run ra update' ]] || exit 1
 SCRIPT
     [ "$status" -eq 0 ]
 }
@@ -2716,9 +2716,9 @@ SCRIPT
  run /bin/bash <<'SCRIPT'
 set -euo pipefail
 source "$PROJECT_ROOT/lib/core/common.sh"
-body=$'Intro\r\n### Changelog\r\n\r\n1. Clearer clean output: Rows say what they hold.\r\n2. `mo slim` is safer: detail\r\n3. Plain item without a colon\r\n4. Fourth: x\r\n5. Fifth: y\r\n\r\n### 更新日志\r\n1. 中文: 不应出现'
+body=$'Intro\r\n### Changelog\r\n\r\n1. Clearer clean output: Rows say what they hold.\r\n2. `ra slim` is safer: detail\r\n3. Plain item without a colon\r\n4. Fourth: x\r\n5. Fifth: y\r\n\r\n### 更新日志\r\n1. 中文: 不应出现'
 got=$(mole_release_highlight_titles "$body" 4)
-want=$'Clearer clean output\n`mo slim` is safer\nPlain item without a colon\nFourth'
+want=$'Clearer clean output\n`ra slim` is safer\nPlain item without a colon\nFourth'
 [[ "$got" == "$want" ]] || { printf 'got: %s\n' "$got"; exit 1; }
 [[ -z "$(mole_release_highlight_titles 'no list here' 4)" ]] || exit 1
 SCRIPT

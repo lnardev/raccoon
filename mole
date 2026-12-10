@@ -8,7 +8,7 @@ set -euo pipefail
 # User state and installed tools must never run with inherited root privileges.
 # Individual maintenance operations request administrator access themselves.
 if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
+    printf '%s\n' 'Run Raccoon without sudo; it requests administrator access when needed.' >&2
     exit 1
 fi
 
@@ -25,7 +25,7 @@ if ! /bin/pwd -P > /dev/null 2>&1; then
             ;;
     esac
     if ! /bin/pwd -P > /dev/null 2>&1; then
-        printf '%s\n' 'Cannot access the current directory. Run cd ~, then retry Mole.' >&2
+        printf '%s\n' 'Cannot access the current directory. Run cd ~, then retry Raccoon.' >&2
         exit 1
     fi
 fi
@@ -186,8 +186,8 @@ _main_menu_controls_line() {
 _main_menu_update_notice() {
     local message="$1"
     case "$message" in
-        *"mo update --nightly") message="${message%mo update --nightly}${GREEN}mo update --nightly${NC}" ;;
-        *"mo update") message="${message%mo update}${GREEN}mo update${NC}" ;;
+        *"ra update --nightly") message="${message%ra update --nightly}${GREEN}ra update --nightly${NC}" ;;
+        *"ra update") message="${message%ra update}${GREEN}ra update${NC}" ;;
     esac
     printf '\n%s' "$message"
 }
@@ -357,7 +357,7 @@ interactive_main_menu() {
                 # may have written, must say nightly too.
                 local own_receipt="${MOLE_CONFIG_DIR:-${SCRIPT_DIR:-}}/install_channel"
                 local own_channel=""
-                if [[ "${MAIN_MENU_UPDATE_MESSAGE:-}" == *"mo update --nightly"* && -f "$own_receipt" ]]; then
+                if [[ "${MAIN_MENU_UPDATE_MESSAGE:-}" == *"ra update --nightly"* && -f "$own_receipt" ]]; then
                     own_channel=$(LC_ALL=C sed -n 's/^CHANNEL=\(.*\)$/\1/p' "$own_receipt" 2> /dev/null |
                         head -1) || own_channel=""
                 fi
@@ -424,9 +424,9 @@ main() {
                     --nightly) nightly_update=true ;;
                     --help | -h)
                         cat << 'EOF'
-Usage: mo update [--force] [--nightly]
+Usage: ra update [--force] [--nightly]
 
-Update Mole to the latest release.
+Update Raccoon to the latest release.
 
 Options:
   -f, --force       Force reinstall latest stable version
@@ -452,12 +452,12 @@ EOF
                     "--dry-run" | "-n") dry_run_remove=true ;;
                     "--help" | "-h")
                         cat << 'EOF'
-Usage: mo remove [--dry-run]
+Usage: ra remove [--dry-run]
 
-Remove Mole from this Mac. Operation logs in ~/Library/Logs/mole are kept.
+Remove Raccoon from this Mac. Operation logs in ~/Library/Logs/mole are kept.
 
 Options:
-  -n, --dry-run     Preview Mole removal
+  -n, --dry-run     Preview Raccoon removal
   -h, --help        Show this help message
 EOF
                         exit 0

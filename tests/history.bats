@@ -159,7 +159,7 @@ assert b"\n\\\n" in b and b"a\\b\\\\c\n" in b, "backslash must stay literal"
     printf '%s\n' "$output" | python3 -c '
 import sys
 lines = sys.stdin.buffer.read().split(b"\n")
-bad = [l for l in lines if b"\x1b" in l and b"Mole History" not in l]
+bad = [l for l in lines if b"\x1b" in l and b"Raccoon History" not in l]
 assert not bad, bad
 assert not any(b"\r" in l or b"\x07" in l for l in lines), lines
 '
@@ -181,7 +181,7 @@ assert any(s["size"] == "\x1b[2J6KB" for s in data["sessions"]), data["sessions"
 
     run env HOME="$HOME" "$PROJECT_ROOT/mole" history
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Mole History"* ]] || return 1
+    [[ "$output" == *"Raccoon History"* ]] || return 1
     [[ "$output" == *"purge"* ]] || return 1
     [[ "$output" == *"1 items, 10KB"* ]] || return 1
     [[ "$output" == *"clean"* ]] || return 1
@@ -1144,25 +1144,25 @@ echo sourced
 '
     [ "$status" -eq 0 ]
     [[ "$output" == *"sourced"* ]] || return 1
-    [[ "$output" != *"Mole History"* ]]
+    [[ "$output" != *"Raccoon History"* ]]
 }
 
 @test "mo history early dispatch keeps global debug flag behavior" {
     run env HOME="$HOME" "$PROJECT_ROOT/mole" --debug history --limit 0001
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Mole History"* ]] || return 1
+    [[ "$output" == *"Raccoon History"* ]] || return 1
     [[ "$output" != *"Unknown option"* ]] || return 1
 
     run env HOME="$HOME" "$PROJECT_ROOT/mole" history --debug --limit 0001
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Mole History"* ]] || return 1
+    [[ "$output" == *"Raccoon History"* ]] || return 1
     [[ "$output" != *"Unknown option"* ]]
 }
 
 @test "mo history rejects unknown options" {
     run env HOME="$HOME" "$PROJECT_ROOT/mole" history --bad-option
     [ "$status" -eq 1 ]
-    [[ "$output" == *"Unknown option for mo history"* ]]
+    [[ "$output" == *"Unknown option for ra history"* ]]
 }
 
 @test "mo history rejects invalid limit values" {

@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Rewrite user-visible Mole text to Raccoon, leaving every internal name alone.
+
+Flow after an upstream merge:
+    git fetch upstream && git merge upstream/main && python3 scripts/rebrand.py
+
+Only two things change, line by line: the brand word `Mole` becomes `Raccoon`
+and a command hint `mo <subcommand>` becomes `ra <subcommand>`. Comments,
+`MOLE_*` variables, `mole_*` functions, paths such as `.config/mole`, the
+`Mole Mac` product, upstream URLs, output that other code parses (`Mole
+version`, awk/grep/sed lines) and `# SAFE:` annotated lines are never
+touched, nor are Bats test names, which `docs/incidents.md` cites. A second run changes nothing; `--check` exits 1 while text is pending.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+DEFAULT_ROOT = Path(__file__).resolve().parents[1]
+
+# `%s` and `\n` end in a letter but still precede a standalone word.
+BRAND_WORD = re.compile(
+    r"(?:(?<![\w/.\-$])|(?<=%s)|(?<=\\n))Mole(?![\w/\-]| Mac\b| version\b)"
+)
+# `mo completion <shell>` is shell code that completion removal matches literally.
+COMMAND_HINT = re.compile(
+    r"(?<![\w./\-$|])mo (?!completion (?:bash|zsh|fish))"
+    r"(?=(?:clean|uninstall|optimize|analy[sz]e|status|purge|installer|history|"
+    r"update|remove|touchid|completion|slim|check|optimise|--[a-z][a-z-]*)\b"
+    r"|\$name\b)"
+)
+# The bare command in the help table's main-menu row.
+MENU_ROW = re.compile(r'(?<=")mo(?=" "\$NC")')
+# Lines left whole everywhere: upstream URLs, SAFE notes, `# Mole ...` file
+# markers matched byte for byte, and `case` patterns for a real `mo` call.
+PROTECTED_LINE = re.compile(
+    r'tw93|# SAFE|# Mole\b|# Lightweight alias|^\s*"mo [^"]*"\)'
+)
+# Production lines that parse text. In Bats the same tools assert on output.
+PARSER_LINE = re.compile(r"\b(?:awk|grep|sed)\b|=~")
+# A Bats grep for the rc marker: rewriting it would leave `! grep` unable to fail.
+MARKER_GREP = re.compile(r"\bgrep\b.*Mole shell completion")
+
+TEXT_SUFFIXES = {".sh", ".bats", ""}
+ROOT_ENTRIES = ("mole", "lib", "bin", "tests")
+# These assert on install.sh and scripts/, which keep upstream text.
+UNBRANDED_TESTS = {"install_checksum.bats", "scripts.bats"}
+
+
+def rebrand_line(line: str, is_test: bool = False) -> str:
+    """Return the line with visible brand text rewritten, or unchanged."""
+    if line.lstrip().startswith(("#", "@test ")):
+        return line
+    guard = MARKER_GREP if is_test else PARSER_LINE
+    if PROTECTED_LINE.search(line) or guard.search(line):
+        return line
+    branded = BRAND_WORD.sub("Raccoon", line)
+    return MENU_ROW.sub("ra", COMMAND_HINT.sub("ra ", branded))
+
+
+def rebrand_text(text: str, is_test: bool = False) -> str:
+    return "".join(
+        rebrand_line(line, is_test) for line in text.splitlines(keepends=True)
+    )
+
+
+def candidate_files(root: Path) -> list[Path]:
+    files: list[Path] = []
+    for entry in ROOT_ENTRIES:
+        path = root / entry
+        if path.is_file():
+            files.append(path)
+        elif path.is_dir():
+            files.extend(
+                sorted(
+                    child
+                    for child in path.rglob("*")
+                    if child.is_file()
+                    and not child.is_symlink()
+                    and child.suffix in TEXT_SUFFIXES
+                    and (
+                        path.name != "tests"
+                        or (child.suffix == ".bats" and child.name not in UNBRANDED_TESTS)
+                    )
+                )
+            )
+    return files
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="exit 1 if text is pending")
+    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
+    args = parser.parse_args(argv)
+
+    pending: list[Path] = []
+    for path in candidate_files(args.root):
+        try:
+            original = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        updated = rebrand_text(original, is_test=path.suffix == ".bats")
+        if updated == original:
+            continue
+        pending.append(path)
+        if not args.check:
+            path.write_text(updated, encoding="utf-8")
+
+    for path in pending:
+        verb = "pending" if args.check else "rebranded"
+        print(f"{verb}: {path.relative_to(args.root)}")
+    return 1 if args.check and pending else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

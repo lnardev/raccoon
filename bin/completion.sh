@@ -2,7 +2,7 @@
 # User state and installed tools must never run with inherited root privileges.
 # Individual maintenance operations request administrator access themselves.
 if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
+    printf '%s\n' 'Run Raccoon without sudo; it requests administrator access when needed.' >&2
     exit 1
 fi
 
@@ -66,7 +66,7 @@ emit_fish_completions() {
 # leaves the config untouched and says what to fix.
 _completion_rc_target() {
     mole_resolve_link_chain "$1" && return 0
-    log_error "Could not follow the shell config link $1, so it was left unchanged. Fix or remove that link, then rerun mo completion"
+    log_error "Could not follow the shell config link $1, so it was left unchanged. Fix or remove that link, then rerun ra completion"
     return 1
 }
 
@@ -170,7 +170,7 @@ if [[ $# -eq 0 ]]; then
             if [[ "${MOLE_DRY_RUN:-0}" != "1" ]]; then
                 remove_stale_completion_entries "$config_fish" "Removed stale completion entries from config.fish" || true
             fi
-            log_error "mole not found in PATH, install Mole before enabling completion"
+            log_error "mole not found in PATH, install Raccoon before enabling completion"
             exit 1
         fi
 
@@ -261,7 +261,7 @@ if [[ $# -eq 0 ]]; then
                 echo ""
             fi
         fi
-        log_error "mole not found in PATH, install Mole before enabling completion"
+        log_error "mole not found in PATH, install Raccoon before enabling completion"
         exit 1
     fi
 
@@ -470,7 +470,7 @@ EOF
         cat << 'EOF'
 Usage: mole completion [bash|zsh|fish]
 
-Setup shell tab completion for mole and mo commands.
+Setup shell tab completion for ra and raccoon commands.
 
 Auto-install:
   mole completion              # Auto-detect shell and install

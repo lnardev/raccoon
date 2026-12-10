@@ -4585,15 +4585,15 @@ diagnose_removal_failure() {
             suggestion="Check if disk needs repair"
             ;;
         "$MOLE_ERR_PROTECTED_PATH")
-            reason="protected by Mole safety rules"
+            reason="protected by Raccoon safety rules"
             ;;
         "$MOLE_ERR_PRIVACY_DENIED")
             reason="macOS denied Trash access"
             suggestion="Try moving the item to Trash in Finder. Run with --debug for details"
             ;;
         "$MOLE_ERR_MUTABLE_PARENT")
-            reason="Mole cannot safely use elevated deletion below a user-writable parent"
-            suggestion="Move the app to Trash in Finder; Mole will leave protected containers and app data untouched"
+            reason="Raccoon cannot safely use elevated deletion below a user-writable parent"
+            suggestion="Move the app to Trash in Finder; Raccoon will leave protected containers and app data untouched"
             ;;
         *)
             reason="permission denied"

@@ -1531,7 +1531,7 @@ create_playcover_fixture() {
     <key>CFBundleIdentifier</key>
     <string>fit.mole.probe</string>
     <key>CFBundleDisplayName</key>
-    <string>Mole Probe</string>
+    <string>Raccoon Probe</string>
 </dict>
 </plist>
 PLIST
@@ -1571,7 +1571,7 @@ EOF
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
 	[[ "$output" == *"ROOT=yes"* ]] || return 1
 	[[ "$output" == *"ID=fit.mole.probe"* ]] || return 1
-	[[ "$output" == *"NAME=Mole Probe"* ]] || return 1
+	[[ "$output" == *"NAME=Raccoon Probe"* ]] || return 1
 	[[ "$output" == *"ALIAS=skipped"* ]] || return 1
 	[[ "$output" == *"FOREIGN=listed"* ]] || return 1
 	[[ "$output" == *"FLAT=unknown"* ]]

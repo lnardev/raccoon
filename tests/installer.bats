@@ -86,7 +86,7 @@ EOF
 
 	[ "$status" -eq 0 ] || return 1
 	[[ "$output" == *"Foo-1.2.dmg"* ]] || return 1
-	[[ "$output" == *"Run mo installer in a terminal to choose files."* ]] || return 1
+	[[ "$output" == *"Run ra installer in a terminal to choose files."* ]] || return 1
 	[[ "$output" != *"Select Installers"* ]] || return 1
 	[[ -f "$HOME/Downloads/Foo-1.2.dmg" ]]
 }

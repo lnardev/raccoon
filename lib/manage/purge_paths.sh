@@ -136,7 +136,7 @@ manage_purge_paths() {
 
     echo ""
     echo -e "${GREEN}${ICON_SUCCESS}${NC} Configuration updated"
-    echo -e "${GRAY}Run 'mo purge' to clean with new paths${NC}"
+    echo -e "${GRAY}Run 'ra purge' to clean with new paths${NC}"
     echo ""
 }
 

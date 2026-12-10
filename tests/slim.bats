@@ -316,9 +316,9 @@ slim_env() {
 	run env HOME="$HOME" "$PROJECT_ROOT/mole" slim --help
 
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"Usage: mo slim"* ]] || return 1
+	[[ "$output" == *"Usage: ra slim"* ]] || return 1
 	run env HOME="$HOME" "$PROJECT_ROOT/mole" --help
-	[[ "$output" == *"mo slim"* ]]
+	[[ "$output" == *"ra slim"* ]]
 }
 
 @test "slim refuses on an Intel host and says why" {

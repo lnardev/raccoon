@@ -483,19 +483,19 @@ mole_report_unreadable_whitelist() {
     case "$reason" in
         directory)
             printf 'Cannot access your %s directory: %s\n' "$label" "${file//[[:cntrl:]]/?}" >&2
-            printf '  Mole stops so nothing you protected is cleaned by mistake. Run: chmod u+rx %q\n' "$file" >&2
+            printf '  Raccoon stops so nothing you protected is cleaned by mistake. Run: chmod u+rx %q\n' "$file" >&2
             ;;
         invalid)
             printf 'Cannot read your %s: invalid path or broken link: %s\n' "$label" "${file//[[:cntrl:]]/?}" >&2
-            printf '  Mole stops so nothing you protected is cleaned by mistake. Restore this path or its link target before retrying.\n' >&2
+            printf '  Raccoon stops so nothing you protected is cleaned by mistake. Restore this path or its link target before retrying.\n' >&2
             ;;
         unknown)
             printf 'Cannot inspect your %s path: %s\n' "$label" "${file//[[:cntrl:]]/?}" >&2
-            printf '  Mole stops because absence could not be verified. Check access to this path before retrying.\n' >&2
+            printf '  Raccoon stops because absence could not be verified. Check access to this path before retrying.\n' >&2
             ;;
         *)
             printf 'Cannot read your %s: %s\n' "$label" "${file//[[:cntrl:]]/?}" >&2
-            printf '  Mole stops so nothing you protected is cleaned by mistake. Run: chmod u+r %q\n' "$file" >&2
+            printf '  Raccoon stops so nothing you protected is cleaned by mistake. Run: chmod u+r %q\n' "$file" >&2
             ;;
     esac
 }
@@ -509,7 +509,7 @@ mole_whitelist_file_state() {
     local file="$1" label="${2:-whitelist}" problem="" probe_rc=0
     if [[ ! -x /usr/bin/perl ]]; then
         printf 'Cannot inspect your %s: the system Perl runtime is unavailable.\n' "$label" >&2
-        printf '  Mole stops so nothing you protected is cleaned by mistake. Restore /usr/bin/perl before retrying.\n' >&2
+        printf '  Raccoon stops so nothing you protected is cleaned by mistake. Restore /usr/bin/perl before retrying.\n' >&2
         return 2
     fi
     problem=$(/usr/bin/perl -e '

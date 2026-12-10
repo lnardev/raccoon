@@ -362,7 +362,7 @@ SH
     local fish_dir="$HOME/.config/fish/completions"
     mkdir -p "$fish_dir"
     printf 'stale mole completion\n' > "$fish_dir/mole.fish"
-    printf 'stale mo completion\n' > "$fish_dir/mo.fish"
+    printf 'stale ra completion\n' > "$fish_dir/mo.fish"
 
     run env SHELL=/bin/fish SHELLOPTS=noclobber "$PROJECT_ROOT/bin/completion.sh"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }

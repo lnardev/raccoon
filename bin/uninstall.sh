@@ -8,7 +8,7 @@ set -euo pipefail
 # User state and installed tools must never run with inherited root privileges.
 # Individual maintenance operations request administrator access themselves.
 if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
+    printf '%s\n' 'Run Raccoon without sudo; it requests administrator access when needed.' >&2
     exit 1
 fi
 
@@ -1938,7 +1938,7 @@ uninstall_warn_ambiguous_name() {
         IFS='|' read -r _ ambiguous_path _ <<< "${apps_data[$ambiguous_idx]}"
         echo "  $(mole_terminal_safe_text "$ambiguous_path")"
     done
-    echo "Run mo uninstall without a name to choose one."
+    echo "Run ra uninstall without a name to choose one."
 }
 
 match_apps_by_name() {
@@ -2284,8 +2284,8 @@ uninstall_list_apps() {
             "$size_display"
     done
 
-    printf '\n%d application(s)  |  Remove with: mo uninstall <UNINSTALL NAME>\n' "$total"
-    printf 'For a name several apps share, run mo uninstall without a name and choose one.\n\n'
+    printf '\n%d application(s)  |  Remove with: ra uninstall <UNINSTALL NAME>\n' "$total"
+    printf 'For a name several apps share, run ra uninstall without a name and choose one.\n\n'
     [[ -z "$brew_inventory_dir" ]] || rm -rf -- "$brew_inventory_dir" # SAFE: private read-only Homebrew inventory directory created above
     return 0
 }
@@ -2333,13 +2333,13 @@ main() {
                 ;;
             "--whitelist")
                 echo "Unknown uninstall option: $arg" >&2
-                echo "Whitelist management is currently supported by: mo clean --whitelist / mo optimize --whitelist" >&2
-                echo "Use 'mo uninstall --help' for supported options." >&2
+                echo "Whitelist management is currently supported by: ra clean --whitelist / ra optimize --whitelist" >&2
+                echo "Use 'ra uninstall --help' for supported options." >&2
                 exit 1
                 ;;
             -*)
                 echo "Unknown uninstall option: $arg" >&2
-                echo "Use 'mo uninstall --help' for supported options." >&2
+                echo "Use 'ra uninstall --help' for supported options." >&2
                 exit 1
                 ;;
             *)

@@ -512,7 +512,7 @@ find_app_files 'invalid_bundle' ''"
         > "$HOME/Applications/PlayCover/Forged.app/Info.plist"
     ln -s "$bundle/MoleProbe" "$HOME/Applications/PlayCover/Forged.app/MoleProbe"
 
-    result=$(find_app_files "fit.mole.probe" "Mole Probe" "$bundle")
+    result=$(find_app_files "fit.mole.probe" "Raccoon Probe" "$bundle")
 
     [[ "$result" == *"$root/Keymapping/fit.mole.probe"$'\n'* || "$result" == *"$root/Keymapping/fit.mole.probe" ]] || return 1
     [[ "$result" != *"fit.mole.probex"* ]] || return 1
@@ -527,7 +527,7 @@ find_app_files 'invalid_bundle' ''"
     [[ "$result" != *"Other.app"* ]] || return 1
 
     # The same bundle id from any other app path gets none of these.
-    result=$(find_app_files "fit.mole.probe" "Mole Probe" "$HOME/Applications/Mole Probe.app")
+    result=$(find_app_files "fit.mole.probe" "Raccoon Probe" "$HOME/Applications/Mole Probe.app")
     [[ "$result" != *"io.playcover.PlayCover"* ]] || return 1
     [[ "$result" != *"Applications/PlayCover"* ]]
 }
@@ -544,13 +544,13 @@ source "$PROJECT_ROOT/lib/core/log.sh"
 source "$PROJECT_ROOT/lib/core/app_protection.sh"
 # force_kill_app silences pgrep, so the stub records its arguments in a file.
 pgrep() { echo "PGREP:$*" >> "$HOME/pgrep.log"; return 1; }
-force_kill_app "Mole Probe" "$HOME/Library/Containers/io.playcover.PlayCover/Applications/fit.mole.probe.app"
+force_kill_app "Raccoon Probe" "$HOME/Library/Containers/io.playcover.PlayCover/Applications/fit.mole.probe.app"
 cat "$HOME/pgrep.log"
 EOF
 
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ "$output" == *"PGREP:-x MoleProbe"* ]] || return 1
-    [[ "$output" != *"PGREP:-x Mole Probe"* ]]
+    [[ "$output" != *"PGREP:-x Raccoon Probe"* ]]
 }
 
 @test "find_app_files finds the crash reporter and Darwin cache folders named by the exact bundle id (#1736)" {

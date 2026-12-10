@@ -210,7 +210,7 @@ _mole_print_brew_refresh_failure() {
     else
         printf 'brew update exited with status %s\n' "$status"
     fi
-    printf 'Fix what brew update reports, then run mo update again.\n'
+    printf 'Fix what brew update reports, then run ra update again.\n'
 }
 
 # Update via Homebrew
@@ -244,9 +244,9 @@ update_via_homebrew() {
 
     # Upgrade Mole
     if [[ -t 1 ]]; then
-        start_inline_spinner "Upgrading Mole..."
+        start_inline_spinner "Upgrading Raccoon..."
     else
-        echo "Upgrading Mole..."
+        echo "Upgrading Raccoon..."
     fi
 
     local brew_upgrade_timeout=120
@@ -292,7 +292,7 @@ update_via_homebrew() {
         # A failed refresh is reported but does not fail the update: brew
         # update also exits non-zero when an unrelated tap cannot be fetched.
         if [[ "$update_status" -ne 0 ]]; then
-            log_warning "Could not refresh Homebrew, so Mole could not check for a version newer than ${installed_version:-$current_version}"
+            log_warning "Could not refresh Homebrew, so Raccoon could not check for a version newer than ${installed_version:-$current_version}"
             _mole_print_brew_refresh_failure "$update_output" "$update_status"
         else
             echo ""

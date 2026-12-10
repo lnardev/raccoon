@@ -2028,9 +2028,9 @@ SCRIPT
     # The final check printed "final removal check failed" for an artifact a
     # LaunchAgent started to reference between review and removal.
     local count
-    count=$(grep -c 'referenced by a LaunchAgent; unload or update the plist, then run mo purge again' "$PROJECT_ROOT/lib/clean/project.sh")
+    count=$(grep -c 'referenced by a LaunchAgent; unload or update the plist, then run ra purge again' "$PROJECT_ROOT/lib/clean/project.sh")
     [ "$count" -eq 2 ] || { echo "sites: $count"; return 1; }
-    run grep -B2 'final removal check failed; re-run mo purge to review it again' "$PROJECT_ROOT/lib/clean/project.sh"
+    run grep -B2 'final removal check failed; re-run ra purge to review it again' "$PROJECT_ROOT/lib/clean/project.sh"
     [ "$status" -eq 0 ] || return 1
     [[ "$output" == *"referenced by a LaunchAgent"* ]] || { echo "$output"; return 1; }
 }

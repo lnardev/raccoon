@@ -114,10 +114,10 @@ setup() {
 @test "mole --help prints command overview" {
 	run env HOME="$HOME" "$PROJECT_ROOT/mole" --help
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"mo clean"* ]] || return 1
-	[[ "$output" == *"mo optimize"* ]] || return 1
-	[[ "$output" == *"mo analyze"* ]] || return 1
-	[[ "$output" != *"mo optimise"* ]]
+	[[ "$output" == *"ra clean"* ]] || return 1
+	[[ "$output" == *"ra optimize"* ]] || return 1
+	[[ "$output" == *"ra analyze"* ]] || return 1
+	[[ "$output" != *"ra optimise"* ]]
 }
 
 @test "mole refuses a deleted cwd before loading user state (#1679)" {
@@ -187,6 +187,7 @@ EOF
 }
 
 @test "brand banner shows Raccoon and no upstream site" {
+	# shellcheck disable=SC2016  # the inner shell expands these
 	run env HOME="$HOME" bash -c '
 set -euo pipefail
 source "$1/lib/core/common.sh"
@@ -203,6 +204,7 @@ show_brand_banner
 }
 
 @test "ra banner has no color escapes when NO_COLOR is set" {
+	# shellcheck disable=SC2016  # the inner shell expands these
 	run env HOME="$HOME" NO_COLOR=1 bash -c '
 set -euo pipefail
 source "$1/lib/core/common.sh"
@@ -259,7 +261,7 @@ SCRIPT
 	ln -s "$PROJECT_ROOT/mole" "$link_dir/mole"
 	run env HOME="$HOME" "$link_dir/mole" --help
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
-	[[ "$output" == *"mo clean"* ]] || return 1
+	[[ "$output" == *"ra clean"* ]] || return 1
 }
 
 @test "mole invoked through a Homebrew-style prefix symlink still sources lib" {
@@ -273,7 +275,7 @@ SCRIPT
 	ln -s "$cellar/mole" "$prefix/bin/mole"
 	run env HOME="$HOME" "$prefix/bin/mole" --help
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
-	[[ "$output" == *"mo clean"* ]] || return 1
+	[[ "$output" == *"ra clean"* ]] || return 1
 }
 
 @test "mole --version shows nightly channel metadata" {
@@ -344,13 +346,13 @@ EOF
 @test "mole --help does not list check command" {
 	run env HOME="$HOME" "$PROJECT_ROOT/mole" --help
 	[ "$status" -eq 0 ]
-	[[ "$output" != *"mo check"* ]]
+	[[ "$output" != *"ra check"* ]]
 }
 
 @test "mole --help documents history command" {
 	run env HOME="$HOME" "$PROJECT_ROOT/mole" --help
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"mo history"* ]]
+	[[ "$output" == *"ra history"* ]]
 }
 
 @test "mole check is not a public command" {
@@ -446,10 +448,10 @@ tagline="${GREEN}${MOLE_TAGLINE}${NC}"$'\n'
 
 # The real banner is used: command substitution strips its trailing blank line,
 # so the separator has to come from the notice itself.
-out="$(render 'Update 9.8.7 available, run mo update')"
-[[ "$out" == *"${tagline}${line}"$'\n'"${line}Update 9.8.7 available, run ${GREEN}mo update${NC}"$'\n'"${line}"$'\n'"${line}Clean"* ]] || { printf '%q\n' "$out"; exit 1; }
-out="$(render 'New nightly commit abc1234 available, run mo update --nightly')"
-[[ "$out" == *"${tagline}${line}"$'\n'"${line}New nightly commit abc1234 available, run ${GREEN}mo update --nightly${NC}"$'\n'"${line}"$'\n'"${line}Clean"* ]] || { printf '%q\n' "$out"; exit 1; }
+out="$(render 'Update 9.8.7 available, run ra update')"
+[[ "$out" == *"${tagline}${line}"$'\n'"${line}Update 9.8.7 available, run ${GREEN}ra update${NC}"$'\n'"${line}"$'\n'"${line}Clean"* ]] || { printf '%q\n' "$out"; exit 1; }
+out="$(render 'New nightly commit abc1234 available, run ra update --nightly')"
+[[ "$out" == *"${tagline}${line}"$'\n'"${line}New nightly commit abc1234 available, run ${GREEN}ra update --nightly${NC}"$'\n'"${line}"$'\n'"${line}Clean"* ]] || { printf '%q\n' "$out"; exit 1; }
 
 # Control: without a notice no extra rows appear between banner and options.
 out="$(render '')"
@@ -458,9 +460,9 @@ out="$(render '')"
 # Rendering must not rewrite the stored text: the idle refresh compares it
 # against the plain cache contents on every tick.
 MAIN_MENU_BANNER=""
-MAIN_MENU_UPDATE_MESSAGE='Update 9.8.7 available, run mo update'
+MAIN_MENU_UPDATE_MESSAGE='Update 9.8.7 available, run ra update'
 show_main_menu 1 true > /dev/null
-[[ "$MAIN_MENU_UPDATE_MESSAGE" == 'Update 9.8.7 available, run mo update' ]] || exit 1
+[[ "$MAIN_MENU_UPDATE_MESSAGE" == 'Update 9.8.7 available, run ra update' ]] || exit 1
 EOF
 
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
@@ -501,7 +503,7 @@ HOME="$(mktemp -d)"
 export HOME MOLE_TEST_MODE=1 MOLE_SKIP_MAIN=1
 mkdir -p "$HOME/.cache/mole"
 msg_cache="$HOME/.cache/mole/update_message"
-printf 'Update 1.43.0 available, run mo update\n' > "$msg_cache"
+printf 'Update 1.43.0 available, run ra update\n' > "$msg_cache"
 touch -t 200001010000 "$msg_cache"
 source "$PROJECT_ROOT/mole"
 message="$(read_update_message_cache "$msg_cache")"
@@ -548,7 +550,7 @@ export MOLE_CONFIG_DIR="$HOME/config"
 mkdir -p "$HOME/.cache/mole" "$MOLE_CONFIG_DIR"
 msg_cache="$HOME/.cache/mole/update_message"
 receipt="$MOLE_CONFIG_DIR/install_channel"
-nightly_notice='New nightly commit bbbbbbb available, run mo update --nightly'
+nightly_notice='New nightly commit bbbbbbb available, run ra update --nightly'
 source "$PROJECT_ROOT/mole"
 show_brand_banner() { :; }
 show_main_menu() { :; }
@@ -564,7 +566,7 @@ press_u() {
 }
 is_homebrew_install() { return 1; }
 press_u nightly "$nightly_notice"
-press_u nightly 'Update 9.8.7 available, run mo update'
+press_u nightly 'Update 9.8.7 available, run ra update'
 press_u stable "$nightly_notice"
 # No receipt of its own: the default one belongs to another install.
 mkdir -p "$HOME/.config/mole"
@@ -702,7 +704,7 @@ EOF
 	DEBUG_LOG="$HOME/Library/Logs/mole/mole_debug_session.log"
 	[ -f "$DEBUG_LOG" ]
 
-	run grep "Mole Debug Session" "$DEBUG_LOG"
+	run grep "Raccoon Debug Session" "$DEBUG_LOG"
 	[ "$status" -eq 0 ]
 
 	[[ "$MOLE_OUTPUT" =~ "Debug session log saved to" ]]
@@ -740,7 +742,7 @@ EOF
 @test "mo uninstall --help directs leftover-only cleanup to clean" {
 	run env HOME="$HOME" "$PROJECT_ROOT/mole" uninstall --help
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"already gone, use mo clean"* ]]
+	[[ "$output" == *"already gone, use ra clean"* ]]
 }
 
 @test "mo clean --external accepts canonicalized custom root" {
@@ -1579,7 +1581,7 @@ PY
         # so the test never requests root or runs a maintenance command.
         run /bin/bash -c "${prefix//\$EUID/0}"
         [ "$status" -eq 1 ] || return 1
-        [[ "$output" == *"Run Mole without sudo"* ]] || return 1
+        [[ "$output" == *"Run Raccoon without sudo"* ]] || return 1
         run /bin/bash -c "${prefix//\$EUID/501}"
         [ "$status" -eq 0 ] || return 1
     done

@@ -1756,7 +1756,7 @@ EOF
 
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"Likely bottleneck: CloudShell / AliEntSafe"* ]] || return 1
-	[[ "$output" == *"Mole will not terminate enterprise security processes"* ]]
+	[[ "$output" == *"Raccoon will not terminate enterprise security processes"* ]]
 }
 
 @test "run_optimize_diagnostics never headlines WindowServer" {

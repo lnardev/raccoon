@@ -1003,7 +1003,7 @@ check_for_updates() {
                 latest=$(get_latest_commit_from_github api-only)
                 [[ -n "$installed" && -n "$latest" ]] || exit 0
                 if [[ "${installed:0:7}" != "${latest:0:7}" ]]; then
-                    message="New nightly commit ${latest:0:7} available, run mo update --nightly"
+                    message="New nightly commit ${latest:0:7} available, run ra update --nightly"
                 fi
             else
                 if is_homebrew_install; then
@@ -1014,7 +1014,7 @@ check_for_updates() {
                 fi
                 [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
                 if [[ "$installed" != "$latest" && "$(printf '%s\n' "$installed" "$latest" | sort -V | head -1)" == "$installed" ]]; then
-                    message="Update $latest available, run mo update"
+                    message="Update $latest available, run ra update"
                 fi
             fi
             _mole_write_update_cache "$cache_dir/update_message" "$message" || exit 0
@@ -1203,33 +1203,33 @@ show_help() {
     show_brand_banner
     echo
     printf "%s%s%s\n" "$BLUE" "COMMANDS" "$NC"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo" "$NC" "Main menu"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra" "$NC" "Main menu"
     for entry in "${MOLE_COMMANDS[@]}"; do
         local name="${entry%%:*}"
         local desc="${entry#*:}"
-        local display="mo $name"
-        [[ "$name" == "help" ]] && display="mo --help"
-        [[ "$name" == "version" ]] && display="mo --version"
+        local display="ra $name"
+        [[ "$name" == "help" ]] && display="ra --help"
+        [[ "$name" == "version" ]] && display="ra --version"
         printf "  %s%-28s%s %s\n" "$GREEN" "$display" "$NC" "$desc"
     done
     echo
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo clean --dry-run" "$NC" "Preview cleanup"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo clean --whitelist" "$NC" "Manage protected caches"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra clean --dry-run" "$NC" "Preview cleanup"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra clean --whitelist" "$NC" "Manage protected caches"
 
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo optimize --dry-run" "$NC" "Preview optimization"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo optimize --whitelist" "$NC" "Manage protected items"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo uninstall --dry-run" "$NC" "Preview app uninstall"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo history --json" "$NC" "Export cleanup history"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo purge --dry-run" "$NC" "Preview project purge"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo installer --dry-run" "$NC" "Preview installer cleanup"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo slim --dry-run" "$NC" "Preview Intel code removal"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo touchid enable --dry-run" "$NC" "Preview Touch ID setup"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo completion --dry-run" "$NC" "Preview shell completion edits"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo purge --paths" "$NC" "Configure scan directories"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo analyze /Volumes" "$NC" "Analyze external drives only"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo update --force" "$NC" "Force reinstall latest stable version"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo update --nightly" "$NC" "Install latest unreleased main branch build"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo remove --dry-run" "$NC" "Preview Mole removal"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra optimize --dry-run" "$NC" "Preview optimization"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra optimize --whitelist" "$NC" "Manage protected items"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra uninstall --dry-run" "$NC" "Preview app uninstall"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra history --json" "$NC" "Export cleanup history"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra purge --dry-run" "$NC" "Preview project purge"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra installer --dry-run" "$NC" "Preview installer cleanup"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra slim --dry-run" "$NC" "Preview Intel code removal"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra touchid enable --dry-run" "$NC" "Preview Touch ID setup"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra completion --dry-run" "$NC" "Preview shell completion edits"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra purge --paths" "$NC" "Configure scan directories"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra analyze /Volumes" "$NC" "Analyze external drives only"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra update --force" "$NC" "Force reinstall latest stable version"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra update --nightly" "$NC" "Install latest unreleased main branch build"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra remove --dry-run" "$NC" "Preview Raccoon removal"
     echo
     printf "%s%s%s\n" "$BLUE" "OPTIONS" "$NC"
     printf "  %s%-28s%s %s\n" "$GREEN" "--debug" "$NC" "Show detailed operation logs"
@@ -1258,8 +1258,8 @@ update_mole() (
 
     if is_nix_install; then
         local review_icon="${ICON_REVIEW:-⊙}"
-        log_error "Mole was installed via Nix. Self-update is disabled."
-        printf '%s To update Mole: nix profile upgrade mole, or update the Mole input in your Nix configuration\n' "$review_icon"
+        log_error "Raccoon was installed via Nix. Self-update is disabled."
+        printf '%s To update Raccoon: nix profile upgrade mole, or update the Raccoon input in your Nix configuration\n' "$review_icon"
         exit 1
     fi
 
@@ -1280,12 +1280,12 @@ update_mole() (
     # install, not another mole earlier in PATH. Fail before any download.
     local mole_path
     if ! mole_path=$(resolve_mole_source_path); then
-        log_error "Unable to resolve current Mole path"
+        log_error "Unable to resolve current Raccoon path"
         exit 1
     fi
     local install_dir
     if ! install_dir="$(cd "$(dirname "$mole_path")" && pwd)"; then
-        log_error "Unable to resolve current Mole install directory"
+        log_error "Unable to resolve current Raccoon install directory"
         exit 1
     fi
     local latest=""
@@ -1308,7 +1308,7 @@ update_mole() (
             if [[ ! "$latest_commit" =~ ^[0-9a-f]{40}$ ]]; then
                 log_error "Unable to resolve latest nightly commit. No update was installed."
                 echo -e "${ICON_REVIEW} Check GitHub access and try again."
-                echo -e "${ICON_REVIEW} To explicitly reinstall anyway: ${GRAY}mo update --nightly --force${NC}"
+                echo -e "${ICON_REVIEW} To explicitly reinstall anyway: ${GRAY}ra update --nightly --force${NC}"
                 exit 1
             fi
 
@@ -1344,12 +1344,12 @@ update_mole() (
         if [[ -z "$latest" ]]; then
             log_error "Unable to check for updates. Check network connection."
             echo -e "${ICON_REVIEW} Check if you can access GitHub, https://github.com"
-            echo -e "${ICON_REVIEW} Try again with: ${GRAY}mo update${NC}"
+            echo -e "${ICON_REVIEW} Try again with: ${GRAY}ra update${NC}"
             exit 1
         fi
         if [[ ! "$latest" =~ ^[Vv]?[0-9]+(\.[0-9]+)*$ ]]; then
             log_error "Invalid version response: $latest"
-            echo -e "${ICON_REVIEW} Try again later or use: ${GRAY}mo update --nightly${NC}"
+            echo -e "${ICON_REVIEW} Try again later or use: ${GRAY}ra update --nightly${NC}"
             exit 1
         fi
 
@@ -1376,8 +1376,8 @@ update_mole() (
 
     if [[ "$repair_install" == "true" ]]; then
         download_label="Downloading repair installer..."
-        install_label="Repairing Mole installation..."
-        log_warning "Mole installation needs repair: $repair_reason"
+        install_label="Repairing Raccoon installation..."
+        log_warning "Raccoon installation needs repair: $repair_reason"
     fi
 
     if [[ -t 1 ]]; then
@@ -1442,7 +1442,7 @@ update_mole() (
     fi
 
     if [[ "$requires_sudo" == "true" ]]; then
-        if ! request_sudo_access "Mole update requires admin access"; then
+        if ! request_sudo_access "Raccoon update requires admin access"; then
             log_error "Update aborted, admin access denied"
             rm -f "$tmp_installer"
             exit 1
@@ -1461,7 +1461,7 @@ update_mole() (
             _update_cleanup
             rm -f "$tmp_installer"
             log_error "Admin access cannot be handed to the installer in this environment"
-            echo -e "${ICON_REVIEW} Run ${GRAY}mo update${NC} from a terminal, or cache credentials first: ${GRAY}sudo -v && mo update${NC}"
+            echo -e "${ICON_REVIEW} Run ${GRAY}ra update${NC} from a terminal, or cache credentials first: ${GRAY}sudo -v && ra update${NC}"
             exit 1
         fi
     fi
