@@ -5,7 +5,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL_v3-blue.svg?style=flat-square" alt="License"></a>
 </div>
 
-> Raccoon is a modified fork of [Mole](https://github.com/tw93/Mole) by [tw93](https://github.com/tw93), changed since December 2026. It is not affiliated with or endorsed by Mole. The sections below Quick Start come from Mole: where they say `mo`, run `ra`.
+> Raccoon is a modified fork of [Mole](https://github.com/tw93/Mole) by [tw93](https://github.com/tw93), changed since December 2026. It is not affiliated with or endorsed by Mole.
 
 ## Features
 
@@ -26,7 +26,7 @@ Raccoon requires macOS 12 or newer and supports both Intel and Apple Silicon Mac
 curl -fsSL https://raw.githubusercontent.com/lnardev/raccoon/main/raccoon-install.sh | bash
 ```
 
-It installs into your home folder, without `sudo`, and links `ra` and `raccoon` into `~/.local/bin`. The `analyze` and `status` helpers are downloaded from Mole's release and checksum-verified. If `~/.local/bin` is not on your `PATH`, the installer prints the line to add to `~/.zshrc`. A Mole you already have is left alone; both share `~/.config/mole` and the operation log.
+It installs into your home folder, without `sudo`, and links `ra` and `raccoon` into `~/.local/bin`. The `analyze` and `status` helpers are downloaded from this repository's releases and checksum-verified. If `~/.local/bin` is not on your `PATH`, the installer prints the line to add to `~/.zshrc`. A Mole you already have is left alone; both share `~/.config/mole` and the operation log.
 
 **Update**
 
@@ -38,7 +38,7 @@ It installs the latest commit of this fork's `main` branch and keeps the previou
 
 **Remove**
 
-`ra remove` deletes the two links and `~/.local/share/raccoon`, and nothing else.
+`ra remove` deletes the two links, `~/.local/share/raccoon`, and the shell completion Raccoon added. A Mole you also have, its settings and the logs stay.
 
 <details>
 <summary><strong>Develop from a git checkout</strong></summary>
@@ -105,20 +105,20 @@ ra analyze /private/tmp      # Review user-owned temporary directories
 
 ## Safety
 
-Mole can remove files, so it validates paths, protects shared and system-owned locations, and asks for confirmation when an action needs it. When Mole cannot prove an item is safe to change, it skips or refuses it.
+Raccoon can remove files, so it validates paths, protects shared and system-owned locations, and asks for confirmation when an action needs it. When Raccoon cannot prove an item is safe to change, it skips or refuses it.
 
 - `clean`, `uninstall`, `purge`, `installer`, `slim`, and `remove` can delete files, so review them with `--dry-run` first and add `--debug` when needed
-- Run Mole without `sudo`; it requests administrator access only when needed
-- `mo uninstall`, `mo analyze`, and `mo slim` route deletions to Trash by default after confirmation; `clean`, `purge`, and `installer` delete permanently. `mo uninstall --permanent` skips Trash
-- Cleanup activity is recorded in `~/Library/Logs/mole/operations.log`; review it with `mo history` or disable it with `MO_NO_OPLOG=1`
-- Protect caches with `mo clean --whitelist`, or maintenance items with `mo optimize --whitelist`
+- Run Raccoon without `sudo`; it requests administrator access only when needed
+- `ra uninstall`, `ra analyze`, and `ra slim` route deletions to Trash by default after confirmation; `clean`, `purge`, and `installer` delete permanently. `ra uninstall --permanent` skips Trash
+- Cleanup activity is recorded in `~/Library/Logs/mole/operations.log`; review it with `ra history` or disable it with `MO_NO_OPLOG=1`
+- Protect caches with `ra clean --whitelist`, or maintenance items with `ra optimize --whitelist`
 - If the whitelist file cannot be read, `clean`, `purge`, and `optimize` stop instead of running without it
 
-Review [SECURITY.md](SECURITY.md) and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) for reporting guidance, safety boundaries, and current limitations.
+Review [SECURITY.md](SECURITY.md) for how to report a problem and [SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md) for safety boundaries and current limitations.
 
 ## Configuration
 
-Mole runs without configuration. These environment variables adapt it to slow disks, stalled network or cloud mounts; raise a timeout only when Mole reports that a step timed out.
+Raccoon runs without configuration. These environment variables adapt it to slow disks, stalled network or cloud mounts; raise a timeout only when Raccoon reports that a step timed out.
 
 - `MOLE_TIMEOUT_QUICK_DETECT_SEC` (2): command-availability probes
 - `MOLE_TIMEOUT_SHORT_QUERY_SEC` (3): lightweight queries such as `df` and `tmutil status`
@@ -132,7 +132,7 @@ Mole runs without configuration. These environment variables adapt it to slow di
 The number in parentheses is the default in seconds. For example, give the scans more time on a slow disk:
 
 ```bash
-MOLE_TIMEOUT_HINT_SCAN_SEC=60 MOLE_TIMEOUT_MEDIUM_PROBE_SEC=15 mo clean
+MOLE_TIMEOUT_HINT_SCAN_SEC=60 MOLE_TIMEOUT_MEDIUM_PROBE_SEC=15 ra clean
 ```
 
 ## Features in Detail
@@ -141,10 +141,10 @@ The examples below are shortened. Available items, sizes, and skip reasons depen
 
 ### Clean
 
-`mo clean` reviews known-safe caches, logs, temporary files, developer artifacts, and leftovers from apps that are no longer installed. It empties `~/.Trash` by default; to keep it, select Trash in `mo clean --whitelist`, the same menu that protects caches you want to keep. Volume Trashes such as `/Volumes/*/.Trashes` are not emptied with it. Selections persist in `~/.config/mole/whitelist`. Before adding custom paths, open the menu and press Enter to save the selections, then append one path per line. An existing file replaces the optional defaults; built-in safety protections still apply.
+`ra clean` reviews known-safe caches, logs, temporary files, developer artifacts, and leftovers from apps that are no longer installed. It empties `~/.Trash` by default; to keep it, select Trash in `ra clean --whitelist`, the same menu that protects caches you want to keep. Volume Trashes such as `/Volumes/*/.Trashes` are not emptied with it. Selections persist in `~/.config/mole/whitelist`. Before adding custom paths, open the menu and press Enter to save the selections, then append one path per line. An existing file replaces the optional defaults; built-in safety protections still apply.
 
 ```text
-$ mo clean
+$ ra clean
 
 Clean Your Mac
 
@@ -175,12 +175,12 @@ Free space: 223.5GB (+4.5GB)
 
 ### Uninstall
 
-`mo uninstall` removes an installed app together with related files that Mole can tie back to that app. It keeps shared data when another installed copy still uses it. If the app is already gone, use `mo clean` to look for leftovers.
+`ra uninstall` removes an installed app together with related files that Raccoon can tie back to that app. It keeps shared data when another installed copy still uses it. If the app is already gone, use `ra clean` to look for leftovers.
 
-Data stored under the app's own identifier, such as its container, settings and web storage, is removed with the app; other personal data found by name is kept by default, and `mo uninstall --keep-data` keeps all of it. Press `D` in the removal preview to select individual data paths. `mo uninstall --with-data` starts with that data selected, except browser profiles and App Group containers; the preview lists it separately and `D` still lets you keep any path. After removal, references in shell, Hook, or MCP configuration are listed by file and line only; Mole does not edit those configurations.
+Data stored under the app's own identifier, such as its container, settings and web storage, is removed with the app; other personal data found by name is kept by default, and `ra uninstall --keep-data` keeps all of it. Press `D` in the removal preview to select individual data paths. `ra uninstall --with-data` starts with that data selected, except browser profiles and App Group containers; the preview lists it separately and `D` still lets you keep any path. After removal, references in shell, Hook, or MCP configuration are listed by file and line only; Raccoon does not edit those configurations.
 
 ```text
-$ mo uninstall
+$ ra uninstall
 
 Select Apps to Remove  1/3 selected
 
@@ -209,10 +209,10 @@ Removed 1 app · 4.20GB: Photoshop 2024
 
 ### Optimize
 
-`mo optimize` runs bounded maintenance for supported Finder, network, database, and macOS services. Tasks that are unnecessary, unsafe at the moment, or unavailable are skipped with a reason. Use `mo optimize --whitelist` to exclude tasks or path patterns, such as a long-lived mounted disk image at `/Volumes/mail` that should not show up as a detach candidate.
+`ra optimize` runs bounded maintenance for supported Finder, network, database, and macOS services. Tasks that are unnecessary, unsafe at the moment, or unavailable are skipped with a reason. Use `ra optimize --whitelist` to exclude tasks or path patterns, such as a long-lived mounted disk image at `/Volumes/mail` that should not show up as a detach candidate.
 
 ```text
-$ mo optimize
+$ ra optimize
 
 Optimize
 
@@ -243,14 +243,14 @@ Applied 2 optimizations
 
 ### Analyze
 
-`mo analyze` opens a terminal disk explorer. It supports arrow keys and Vim navigation, filtering, multi-selection, Finder preview, and confirmed moves to Trash. External drives are skipped from the default overview; inspect them with `mo analyze /Volumes` or a specific mount path. Use `mo analyze /private/tmp` to review user-owned temporary files without turning them into automatic cleanup targets. File-by-file scans count APFS clones that share all blocks once; fast folder estimates can still count shared blocks more than once.
+`ra analyze` opens a terminal disk explorer. It supports arrow keys and Vim navigation, filtering, multi-selection, Finder preview, and confirmed moves to Trash. External drives are skipped from the default overview; inspect them with `ra analyze /Volumes` or a specific mount path. Use `ra analyze /private/tmp` to review user-owned temporary files without turning them into automatic cleanup targets. File-by-file scans count APFS clones that share all blocks once; fast folder estimates can still count shared blocks more than once.
 
 A size ending in `+` contains measured bytes from a partial scan; `unknown` means the size could not be measured. Results cut short by temporary failures such as timeouts do not replace complete cached measurements, and a later refresh can recover the missing data. Folders macOS will not let the terminal read stay partial until access changes. The terminal list keeps the 30 largest entries, so an unreadable entry may fall outside that list; the total still indicates a partial scan. Directory JSON output includes all scanned entries.
 
-`mo analyze --json /path` includes `scan_status` on the result and each entry: `complete`, `partial`, or `unavailable`. Numeric sizes contain measured bytes; a zero with `unavailable` does not mean an empty directory. Partial scans still exit successfully, so automation should inspect `scan_status`. Completeness applies within Mole's existing scan exclusions and does not promise an atomic filesystem snapshot.
+`ra analyze --json /path` includes `scan_status` on the result and each entry: `complete`, `partial`, or `unavailable`. Numeric sizes contain measured bytes; a zero with `unavailable` does not mean an empty directory. Partial scans still exit successfully, so automation should inspect `scan_status`. Completeness applies within Raccoon's existing scan exclusions and does not promise an atomic filesystem snapshot.
 
 ```text
-$ mo analyze
+$ ra analyze
 
 Analyze Disk  (302.1GB free)
 Select a location to explore:
@@ -264,14 +264,14 @@ Select a location to explore:
 
 ### Status
 
-`mo status` is a read-only dashboard for hardware, system pressure, disk activity, network traffic, power, and processes.
+`ra status` is a read-only dashboard for hardware, system pressure, disk activity, network traffic, power, and processes.
 
 When the IPv4 default route uses a tunnel, network graphs use that interface’s rates to avoid counting the same traffic again on its physical carrier. JSON retains per-interface rates, including the routed tunnel; idle non-default tunnels stay hidden.
 
 ```text
-$ mo status
+$ ra status
 
-Mole Status  Health ● 92  MacBook Pro · M4 Pro · 32GB · macOS 26
+Status  Health ● 92  MacBook Pro · M4 Pro · 32GB · macOS 26
 
 ⚙ CPU                                    ▦ Memory
 Total   ████████████░░░░░░░  45.2%       Used    ███████████░░░░░░░  58.4%
@@ -291,20 +291,20 @@ Up      ▄▄▄▃▃▃▄▆▆▇█▁▁▁▁▁  0.02 MB/s      Code   
 Proxy   HTTP · 192.168.1.100             Chrome     ▮▮▮▯▯  28.3%
 ```
 
-The health score combines CPU, memory, disk capacity, SMART status, I/O, thermals, battery state, and uptime, with color-coded ranges. Press `k` to toggle the cat, `c` to cycle the number of CPU cores shown, or `q` to quit; display preferences are saved.
+The health score combines CPU, memory, disk capacity, SMART status, I/O, thermals, battery state, and uptime, with color-coded ranges. Press `k` to toggle the raccoon, `c` to cycle the number of CPU cores shown, or `q` to quit; display preferences are saved.
 
 <details>
 <summary><strong>JSON, NDJSON, and process alerts</strong></summary>
 
-- `mo analyze --json ~/Documents` returns a one-time disk report as JSON
-- `mo status --json` returns a one-time status snapshot as JSON
-- `mo status | jq '.health_score'` switches to JSON automatically when output is piped
-- `mo status --watch --interval 2s` streams newline-delimited JSON from a warm collector
-- `mo history --json` returns cleanup activity as JSON. Sessions include `run_id` (an opaque string, empty when no identity was logged) and `attribution`: `run` for identified runs, `command` for legacy command-based grouping, or `ambiguous` when legacy markers cannot distinguish interruption from overlapping runs. Recorded actions remain available; ambiguous counts cannot be assigned reliably to individual runs. An empty `ended_at` means no end marker was recorded
-- `mo uninstall --list` returns installed apps as JSON with `name`, `bundle_id`, `source`, `uninstall_name`, `path` and `size`
+- `ra analyze --json ~/Documents` returns a one-time disk report as JSON
+- `ra status --json` returns a one-time status snapshot as JSON
+- `ra status | jq '.health_score'` switches to JSON automatically when output is piped
+- `ra status --watch --interval 2s` streams newline-delimited JSON from a warm collector
+- `ra history --json` returns cleanup activity as JSON. Sessions include `run_id` (an opaque string, empty when no identity was logged) and `attribution`: `run` for identified runs, `command` for legacy command-based grouping, or `ambiguous` when legacy markers cannot distinguish interruption from overlapping runs. Recorded actions remain available; ambiguous counts cannot be assigned reliably to individual runs. An empty `ended_at` means no end marker was recorded
+- `ra uninstall --list` returns installed apps as JSON with `name`, `bundle_id`, `source`, `uninstall_name`, `path` and `size`
 
 ```text
-$ mo analyze --json ~/Documents
+$ ra analyze --json ~/Documents
 {
   "path": "/Users/you/Documents",
   "overview": false,
@@ -318,7 +318,7 @@ $ mo analyze --json ~/Documents
   "total_files": 42187
 }
 
-$ mo status --json
+$ ra status --json
 {
   "host": "MacBook-Pro",
   "health_score": 92,
@@ -337,14 +337,14 @@ $ mo status --json
 ```
 
 Zombie diagnostics are read-only and do not affect the health score or terminate processes. Before
-Mole has a successful process sample, `process_collected_at`, `process_stale`, `zombie_count`, and
+Raccoon has a successful process sample, `process_collected_at`, `process_stale`, `zombie_count`, and
 `zombie_parents_complete` are omitted and `zombie_parents` is `null`. Later fast/watch snapshots
 reuse the latest successful sample with its original `process_collected_at` and set
-`process_stale: true`; a live process sample sets it to `false`. A count of `0` means Mole measured
+`process_stale: true`; a live process sample sets it to `false`. A count of `0` means Raccoon measured
 no zombies. Parent summaries contain at most three known owners;
 `zombie_parents_complete: false` means attribution was unavailable, incomplete, or truncated.
 
-If one collector fails, `mo status --json` still prints the metrics that were collected, reports the
+If one collector fails, `ra status --json` still prints the metrics that were collected, reports the
 failure on stderr, and exits successfully, the same way `--watch` keeps streaming. It exits 1
 when none of CPU, memory, disk, or process metrics are available, or when JSON output fails.
 
@@ -354,7 +354,7 @@ Status also supports read-only alerts for processes that stay above a CPU thresh
 
 ### Purge
 
-`mo purge` finds rebuildable project artifacts such as `node_modules`, `target`, `.build`, `build`, and `dist`. It groups artifacts by project and permanently deletes only the items you confirm. Artifacts with file activity in the last 7 days, or activity Mole cannot verify, are unselected by default. Mole uses `fd` when available and falls back to `find`, and protects directories containing deployment keypair files, nested Git repositories, or Git-tracked files. Non-interactive runs require `mo purge --yes`; use `mo purge --dry-run` to review the candidates first.
+`ra purge` finds rebuildable project artifacts such as `node_modules`, `target`, `.build`, `build`, and `dist`. It groups artifacts by project and permanently deletes only the items you confirm. Artifacts with file activity in the last 7 days, or activity Raccoon cannot verify, are unselected by default. Raccoon uses `fd` when available and falls back to `find`, and protects directories containing deployment keypair files, nested Git repositories, or Git-tracked files. Non-interactive runs require `ra purge --yes`; use `ra purge --dry-run` to review the candidates first.
 
 Use Page Up/Down or `h`/`l` to move a page, `[`/`]` to jump between projects, and `X` to skip a project and advance. `/` searches project paths and artifact names, `n` finds the next match without changing selections, and Enter opens the final path review. Reported space is an estimate; unmeasured artifacts and incomplete scans are identified explicitly.
 
@@ -362,7 +362,7 @@ Use Page Up/Down or `h`/`l` to move a page, `[`/`]` to jump between projects, an
 <summary><strong>Purge example output</strong></summary>
 
 ```text
-$ mo purge
+$ ra purge
 
 Purge Project Artifacts
 
@@ -385,7 +385,7 @@ Estimated space freed: 6.00GB | Items: 2 | Free: 223.5GB
 <details>
 <summary><strong>Custom Scan Paths</strong></summary>
 
-Run `mo purge --paths` to configure scan directories, or edit `~/.config/mole/purge_paths` directly:
+Run `ra purge --paths` to configure scan directories, or edit `~/.config/mole/purge_paths` directly:
 
 ```shell
 ~/Documents/MyProjects
@@ -393,19 +393,19 @@ Run `mo purge --paths` to configure scan directories, or edit `~/.config/mole/pu
 ~/Work/ClientB
 ```
 
-When custom paths are configured, Mole scans only those directories. Otherwise, it uses defaults like `~/Projects`, `~/GitHub`, `~/dev`, and supported agent worktree containers. Discovery does not save an incomplete result. Artifact scans reach six levels below each configured root; add a nearer root for deeper projects. Purge removes rebuildable artifacts inside worktrees, never the worktrees themselves.
+When custom paths are configured, Raccoon scans only those directories. Otherwise, it uses defaults like `~/Projects`, `~/GitHub`, `~/dev`, and supported agent worktree containers. Discovery does not save an incomplete result. Artifact scans reach six levels below each configured root; add a nearer root for deeper projects. Purge removes rebuildable artifacts inside worktrees, never the worktrees themselves.
 
 </details>
 
 ### Installer
 
-`mo installer` finds DMG, PKG, MPKG, ISO, XIP, and installer ZIP files in Downloads, Desktop, Homebrew caches, iCloud, Mail, Telegram, and other supported locations, and shows each item's size and source before removal. Discovery has a cumulative time limit: if a scan or metadata probe fails or times out, Mole discards the list and exits without selecting files. Corrupt and unreadable ZIP archives are skipped, symlinked scan roots are supported but symlinks beneath them are not followed, and selected files are checked again against their confirmed identity at the deletion boundary.
+`ra installer` finds DMG, PKG, MPKG, ISO, XIP, and installer ZIP files in Downloads, Desktop, Homebrew caches, iCloud, Mail, Telegram, and other supported locations, and shows each item's size and source before removal. Discovery has a cumulative time limit: if a scan or metadata probe fails or times out, Raccoon discards the list and exits without selecting files. Corrupt and unreadable ZIP archives are skipped, symlinked scan roots are supported but symlinks beneath them are not followed, and selected files are checked again against their confirmed identity at the deletion boundary.
 
 <details>
 <summary><strong>Installer example output</strong></summary>
 
 ```text
-$ mo installer
+$ ra installer
 
 Select Installers to Remove, 3.83GB, 5 selected
 
@@ -426,17 +426,16 @@ Removed 5 installers, freed 3.83GB
 
 ### Slim
 
-`mo slim` removes the Intel code that universal apps carry on Apple Silicon Macs. It lists the apps you own that are signed with a Developer ID, with the size of each app's Intel code, and changes only the apps you select. Each app is slimmed on a copy, touching only main executables and nested code that carries its own signature; the copy replaces the app only after it keeps its Apple Silicon code and passes code signing and Gatekeeper checks, and the original moves to the Trash. App Store apps, Apple apps, apps set to open using Rosetta, apps owned by another user, and running apps are left alone. It needs no developer tools, and an app update brings the Intel code back.
+`ra slim` removes the Intel code that universal apps carry on Apple Silicon Macs. It lists the apps you own that are signed with a Developer ID, with the size of each app's Intel code, and changes only the apps you select. Each app is slimmed on a copy, touching only main executables and nested code that carries its own signature; the copy replaces the app only after it keeps its Apple Silicon code and passes code signing and Gatekeeper checks, and the original moves to the Trash. App Store apps, Apple apps, apps set to open using Rosetta, apps owned by another user, and running apps are left alone. It needs no developer tools, and an app update brings the Intel code back.
 
 ## Quick Launchers
 
 <details>
 <summary><strong>Raycast and Alfred setup</strong></summary>
 
-From the checkout, install five launchers for Clean, Uninstall, Optimize, Analyze, and Status:
+With `ra` installed, run this from a checkout to add five launchers for Clean, Uninstall, Optimize, Analyze, and Status:
 
 ```bash
-ln -s "$PWD/mole" "$HOME/.local/bin/mole"   # the script looks for `mole`
 ./scripts/setup-quick-launchers.sh
 ```
 
@@ -448,7 +447,7 @@ Raycast needs one manual setup:
 2. Add `~/Library/Application Support/Raycast/script-commands` as a script directory.
 3. Run **Reload Script Directories** in Raycast.
 
-The launchers auto-detect Terminal, iTerm2, Alacritty, kitty, WezTerm, Ghostty, Hyper, WindTerm, and Warp. Set `MO_LAUNCHER_APP=<name>` to choose one; you can also run Mole directly in [Kaku](https://github.com/tw93/Kaku).
+The launchers auto-detect Terminal, iTerm2, Alacritty, kitty, WezTerm, Ghostty, Hyper, WindTerm, and Warp. Set `MO_LAUNCHER_APP=<name>` to choose one; you can also run Raccoon directly in [Kaku](https://github.com/tw93/Kaku).
 
 </details>
 

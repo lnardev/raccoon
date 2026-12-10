@@ -4577,7 +4577,7 @@ diagnose_removal_failure() {
             if declare -F check_touchid_support > /dev/null 2>&1 && check_touchid_support > /dev/null 2>&1; then
                 suggestion="Check your credentials or restart Terminal"
             else
-                suggestion="Try 'mole touchid' to enable fingerprint auth"
+                suggestion="Try 'ra touchid' to enable fingerprint auth"
             fi
             ;;
         "$MOLE_ERR_READONLY_FS")
@@ -4600,7 +4600,7 @@ diagnose_removal_failure() {
             if declare -F check_touchid_support > /dev/null 2>&1 && check_touchid_support > /dev/null 2>&1; then
                 suggestion="Try running again or check file ownership"
             else
-                suggestion="Try 'mole touchid' or check with 'ls -l'"
+                suggestion="Try 'ra touchid' or check with 'ls -l'"
             fi
             ;;
     esac

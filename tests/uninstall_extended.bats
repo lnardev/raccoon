@@ -3897,7 +3897,7 @@ ensure_sudo_session() { touch "$HOME/auth-called"; return 97; }
 remove_mole "$DRY_RUN"
 SCRIPT
         [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-        [[ "$output" == *'nix profile remove mole'* ]] || return 1
+        [[ "$output" == *'remove it from your Nix profile'* ]] || return 1
         [ ! -e "$HOME/discovery-called" ] || return 1
         [ ! -e "$HOME/auth-called" ] || return 1
     done

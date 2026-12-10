@@ -165,7 +165,7 @@ fi
 
 echo -e "${YELLOW}4. Running ShellCheck...${NC}"
 if command -v shellcheck > /dev/null 2>&1; then
-    if shellcheck mole install.sh bin/*.sh lib/*/*.sh scripts/*.sh; then
+    if shellcheck mole install.sh raccoon-install.sh bin/*.sh lib/*/*.sh scripts/*.sh; then
         echo -e "${GREEN}${ICON_SUCCESS} ShellCheck passed${NC}\n"
     else
         echo -e "${RED}${ICON_ERROR} ShellCheck failed${NC}\n"
@@ -178,6 +178,10 @@ fi
 echo -e "${YELLOW}5. Running syntax check...${NC}"
 if ! bash -n mole; then
     echo -e "${RED}${ICON_ERROR} Syntax check failed, mole${NC}\n"
+    exit 1
+fi
+if ! bash -n raccoon-install.sh; then
+    echo -e "${RED}${ICON_ERROR} Syntax check failed, raccoon-install.sh${NC}\n"
     exit 1
 fi
 if ! bash -n install.sh; then
@@ -204,10 +208,13 @@ find lib -name "*.sh" | while read -r script; do
 done
 echo -e "${GREEN}${ICON_SUCCESS} Syntax check passed${NC}\n"
 
+# A warning, not a failure: Go changes are committed before they can be published.
+scripts/publish_helpers.sh --check || echo -e "${YELLOW}${ICON_WARNING} Installed copies would get old Go helpers${NC}\n"
+
 # /bin/bash 3.2 leaves $'\u200d' as the six characters \u200d, so a code point
 # written that way never matches anything (get_display_width carried a dead
 # ZWJ adjustment this way). Write the UTF-8 bytes instead: $'\xe2\x80\x8d'.
-unicode_escape_files=(mole install.sh bin/*.sh lib/*/*.sh scripts/*.sh)
+unicode_escape_files=(mole install.sh raccoon-install.sh bin/*.sh lib/*/*.sh scripts/*.sh)
 while IFS= read -r test_file; do unicode_escape_files+=("$test_file"); done < <(find tests -type f \( -name '*.bats' -o -name '*.bash' -o -name '*.sh' \))
 unicode_escape_status=0
 unicode_escape_hits=$(grep -nE "\\\$'(\\\\[^uU]|[^'\\\\])*\\\\[uU][0-9A-Fa-f]" "${unicode_escape_files[@]}") || unicode_escape_status=$?
@@ -286,20 +293,7 @@ fi
 printf '%s\n' "$guidance_output"
 echo -e "${GREEN}${ICON_SUCCESS} Agent guidance check passed${NC}\n"
 
-# The published agent skill names commands and flags for both CLIs; a stale one
-# sends other people's agents into rejected commands. CI fetches the windows
-# branch and sets MOLE_SKILL_AUDIT_REQUIRE_WINDOWS so that side cannot be skipped.
-skill_audit_args=()
-[[ "${MOLE_SKILL_AUDIT_REQUIRE_WINDOWS:-0}" == "1" ]] && skill_audit_args+=(--require-windows)
-if ! skill_audit_output=$(python3 "$SCRIPT_DIR/audit_skill_commands.py" "${skill_audit_args[@]+"${skill_audit_args[@]}"}" 2>&1); then
-    printf '%s\n' "$skill_audit_output"
-    echo -e "${RED}${ICON_ERROR} The published agent skill failed its audit, see the lines above${NC}\n"
-    exit 1
-fi
-printf '%s\n' "$skill_audit_output"
-echo -e "${GREEN}${ICON_SUCCESS} Agent skill command check passed${NC}\n"
-
-diagnostic_public_files=(README.md CONTRIBUTING.md docs/*.md .github/ISSUE_TEMPLATE/*)
+diagnostic_public_files=(README.md CONTRIBUTING.md docs/*.md)
 if ! diagnostic_placement_output=$(check_diagnostic_placement "${diagnostic_public_files[@]}"); then
     [[ -n "$diagnostic_placement_output" ]] && printf '%s\n' "$diagnostic_placement_output"
     echo -e "${RED}${ICON_ERROR} The diagnostic script must stay off public pages and issue templates${NC}\n"
