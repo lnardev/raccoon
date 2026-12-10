@@ -298,7 +298,7 @@ install_beside_mole() {
 	[ ! -L "$HOME/.local/bin/raccoon" ]
 	[ "$(cat "$HOME/.local/bin/mole")" = "upstream" ]
 	[ "$(cat "$HOME/.config/mole/whitelist")" = "keep" ]
-	grep -q "REMOVED $APP" "$HOME/Library/Logs/mole/operations.log"
+	grep -q "REMOVED $APP" "$HOME/Library/Logs/raccoon/operations.log"
 	[ ! -e "$TEST_ROOT/forbidden.log" ]
 }
 
@@ -403,7 +403,7 @@ install_beside_mole() {
 	serve_commit "$SHA_TWO"
 	run_ra update
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
-	grep -q "REBUILT $APP (updated to ${SHA_TWO:0:7})" "$HOME/Library/Logs/mole/operations.log"
+	grep -q "REBUILT $APP (updated to ${SHA_TWO:0:7})" "$HOME/Library/Logs/raccoon/operations.log"
 }
 
 @test "ra update does not claim nothing changed after the new version is active" {
@@ -517,4 +517,82 @@ publish() {
 	[[ "$output" == *"already exists"* ]] || return 1
 	run grep "release create" "$TEST_ROOT/gh.log"
 	[ "$status" -eq 1 ]
+}
+
+@test "installing copies Mole's protections once and leaves Mole's own" {
+	mkdir -p "$HOME/.config/mole"
+	echo "$HOME/keep-me" > "$HOME/.config/mole/whitelist"
+	echo "/Users/x/Work" > "$HOME/.config/mole/purge_paths"
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(cat "$HOME/.config/raccoon/whitelist")" = "$HOME/keep-me" ]
+	[ "$(cat "$HOME/.config/raccoon/purge_paths")" = "/Users/x/Work" ]
+	[ "$(cat "$HOME/.config/mole/whitelist")" = "$HOME/keep-me" ]
+
+	echo "mine" > "$HOME/.config/raccoon/whitelist"
+	serve_commit "$SHA_TWO"
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(cat "$HOME/.config/raccoon/whitelist")" = "mine" ]
+}
+
+@test "settings that cannot be copied stop the install and leave nothing half copied" {
+	mkdir -p "$HOME/.config/mole"
+	echo "x" > "$HOME/.config/mole/whitelist"
+	chmod 000 "$HOME/.config/mole/whitelist"
+	run_installer
+	chmod 600 "$HOME/.config/mole/whitelist"
+	[ "$status" -ne 0 ] || return 1
+	[ ! -e "$HOME/.config/raccoon" ]
+	[ ! -e "$APP/current" ]
+}
+
+@test "a broken whitelist link stops the install instead of dropping the protections" {
+	mkdir -p "$HOME/.config/mole"
+	ln -s "$HOME/unmounted/whitelist" "$HOME/.config/mole/whitelist"
+	run_installer
+	[ "$status" -ne 0 ] || { echo "$output"; return 1; }
+	[[ "$output" == *"whitelist"* ]] || return 1
+	[ ! -e "$HOME/.config/raccoon" ]
+	[ ! -e "$APP/current" ]
+}
+
+@test "a Mole settings folder that cannot be opened stops the install" {
+	mkdir -p "$HOME/.config"
+	rm -rf "$HOME/.config/mole"
+	ln -s "$HOME/unmounted/mole" "$HOME/.config/mole"
+	run_installer
+	[ "$status" -ne 0 ] || { echo "$output"; return 1; }
+	[ ! -e "$HOME/.config/raccoon" ]
+	[ ! -e "$APP/current" ]
+}
+
+@test "an existing Raccoon folder still receives the missing settings, once" {
+	mkdir -p "$HOME/.config/mole" "$HOME/.config/raccoon"
+	echo "/keep" > "$HOME/.config/mole/whitelist"
+	echo "/mole-work" > "$HOME/.config/mole/purge_paths"
+	echo "/my-work" > "$HOME/.config/raccoon/purge_paths"
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(cat "$HOME/.config/raccoon/whitelist")" = "/keep" ]
+	[ "$(cat "$HOME/.config/raccoon/purge_paths")" = "/my-work" ]
+
+	rm "$HOME/.config/raccoon/whitelist"
+	serve_commit "$SHA_TWO"
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ ! -e "$HOME/.config/raccoon/whitelist" ]
+}
+
+@test "a linked Raccoon settings folder still receives the protections" {
+	mkdir -p "$HOME/.config/mole" "$HOME/dotfiles/raccoon"
+	echo "/keep" > "$HOME/.config/mole/whitelist"
+	echo "/mole-work" > "$HOME/.config/mole/purge_paths"
+	echo "/my-work" > "$HOME/dotfiles/raccoon/purge_paths"
+	ln -s "$HOME/dotfiles/raccoon" "$HOME/.config/raccoon"
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ -L "$HOME/.config/raccoon" ]
+	[ "$(cat "$HOME/dotfiles/raccoon/whitelist")" = "/keep" ]
+	[ "$(cat "$HOME/dotfiles/raccoon/purge_paths")" = "/my-work" ]
 }

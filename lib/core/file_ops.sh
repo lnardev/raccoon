@@ -2632,7 +2632,7 @@ _mole_report_unverified_delete() {
 #                         or MOLE_TEST_NO_AUTH=1; Trash moves go here via `mv`
 #                         instead of Finder/trash CLI. Required for bats.
 #   MOLE_DELETE_LOG       Override the log file path (default:
-#                         ~/Library/Logs/mole/deletions.log)
+#                         ~/Library/Logs/raccoon/deletions.log)
 #
 # Returns 0 on success and a nonzero MOLE_ERR_* code on failure. Always appends a tab-separated line to
 # the deletions log: <iso_ts>\t<mode>\t<size_kb>\t<status>\t<path>.
@@ -3676,7 +3676,7 @@ _mole_delete_log() {
     local status="$3"
     local target="$4"
 
-    local log_file="${MOLE_DELETE_LOG:-$HOME/Library/Logs/mole/deletions.log}"
+    local log_file="${MOLE_DELETE_LOG:-$HOME/Library/Logs/raccoon/deletions.log}"
     if [[ -L "$log_file" ]]; then
         _mole_warn_log_broken "symlink: $log_file"
         return 0

@@ -66,7 +66,7 @@ readonly MOLE_PURGE_DEFAULT_SEARCH_PATHS=(
     # default discovery: provider trees materialize directory inodes while
     # keeping inner files such as .git/index dataless, so automatic walks stall
     # hydrating cloud metadata and risk cross-device cleanup. Users who want a
-    # cloud project scanned can still list it in ~/.config/mole/purge_paths,
+    # cloud project scanned can still list it in ~/.config/raccoon/purge_paths,
     # where [cloud] guards remain active.
     # AI agent worktree containers. These sit under dot directories, which
     # discover_project_dirs cannot reach: it globs "$HOME"/*/ and
@@ -392,7 +392,7 @@ mole_find_knows_dataless() {
 }
 
 mole_purge_read_paths_config() {
-    local config_file="${1:-$HOME/.config/mole/purge_paths}"
+    local config_file="${1:-$HOME/.config/raccoon/purge_paths}"
     local path_mode="${2:-resolved}"
     [[ -f "$config_file" ]] || return 0
 

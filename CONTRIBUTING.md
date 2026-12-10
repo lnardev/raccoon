@@ -185,7 +185,9 @@ GitHub Actions is turned off in this repository, so say in the PR what you ran.
 
 ## Names
 
-Raccoon is a fork of [Mole](https://github.com/tw93/Mole). Internal names (`mole_*`, `MOLE_*`, `~/.config/mole`) stay as upstream has them so its changes keep merging. Only what a user reads says Raccoon; `python3 scripts/rebrand.py` reapplies that after a merge. After changing the Go sources, publish new helpers with `scripts/publish_helpers.sh`.
+Raccoon is a fork of [Mole](https://github.com/tw93/Mole). Internal names (`mole_*`, `MOLE_*`) stay as upstream has them so its changes keep merging. The data folders are the exception: `~/.config/raccoon`, `~/.cache/raccoon` and `~/Library/Logs/raccoon`. Only the installer copies Mole's `whitelist*` and `purge_paths` there, so copy them by hand before running `clean`, `purge` or `optimize` from a checkout.
+
+Only what a user reads says Raccoon; `python3 scripts/rebrand.py` reapplies that after a merge. After changing the Go sources, publish new helpers with `scripts/publish_helpers.sh`.
 
 ## Licensing
 

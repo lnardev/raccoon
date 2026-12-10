@@ -249,7 +249,7 @@ interactive_main_menu() {
     local current_option=1
     local first_draw=true
     local brand_banner=""
-    local msg_cache="$HOME/.cache/mole/update_message"
+    local msg_cache="$HOME/.cache/raccoon/update_message"
     local update_message=""
 
     brand_banner="$(show_brand_banner)"
@@ -454,7 +454,7 @@ EOF
                         cat << 'EOF'
 Usage: ra remove [--dry-run]
 
-Remove Raccoon from this Mac. Operation logs in ~/Library/Logs/mole are kept.
+Remove Raccoon from this Mac. Operation logs in ~/Library/Logs/raccoon are kept.
 
 Options:
   -n, --dry-run     Preview Raccoon removal

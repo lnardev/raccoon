@@ -106,7 +106,7 @@ show_slim_help() {
     echo "Each app is slimmed on a copy that must pass code signing and Gatekeeper"
     echo "checks before it replaces the original, which moves to the Trash."
     echo "App updates bring the Intel code back."
-    echo "Apps protected by ~/.config/mole/whitelist are skipped."
+    echo "Apps protected by ~/.config/raccoon/whitelist are skipped."
     echo ""
     echo "Options:"
     echo "  --dry-run, -n     List apps and reclaimable space without changes"

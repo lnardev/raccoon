@@ -345,6 +345,6 @@ EOF
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ -f "$root/EDIT/notes.pages" ]] || { echo "$output"; return 1; }
     [[ ! -e "$root/IDLE/old.pdf" ]] || { echo "$output"; return 1; }
-    local oplog="$HOME/Library/Logs/mole/operations.log"
+    local oplog="$HOME/Library/Logs/raccoon/operations.log"
     grep -Fq "SKIPPED $root/EDIT/notes.pages (sink guard denied)" "$oplog" || { cat "$oplog"; return 1; }
 }

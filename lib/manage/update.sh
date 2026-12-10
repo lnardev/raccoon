@@ -811,7 +811,7 @@ get_install_channel() {
     # which channel a relocated install updates from (tw93/Mole#1589).
     local channel_file="${MOLE_CONFIG_DIR:-${SCRIPT_DIR:-}}/install_channel"
     if [[ ! -f "$channel_file" ]]; then
-        channel_file="$HOME/.config/mole/install_channel"
+        channel_file="$HOME/.config/raccoon/install_channel"
     fi
     local channel="stable"
     if [[ -f "$channel_file" ]]; then
@@ -829,7 +829,7 @@ _read_install_channel_field() {
     local key="$1"
     local channel_file="${MOLE_CONFIG_DIR:-${SCRIPT_DIR:-}}/install_channel"
     if [[ ! -f "$channel_file" ]]; then
-        channel_file="$HOME/.config/mole/install_channel"
+        channel_file="$HOME/.config/raccoon/install_channel"
     fi
     if [[ -f "$channel_file" ]]; then
         sed -n "s/^${key}=\(.*\)$/\1/p" "$channel_file" | head -1
@@ -973,7 +973,7 @@ _mole_write_update_cache() {
 # directory. The invoked name (mo, mole, a symlink) is not part of the key, so
 # every way of starting one install shares a single lookup and notice.
 check_for_updates() {
-    local cache_dir="$HOME/.cache/mole" channel key now saved_key="" checked=0 interval=0
+    local cache_dir="$HOME/.cache/raccoon" channel key now saved_key="" checked=0 interval=0
     is_nix_install && return 0
     is_raccoon_install && return 0
     ensure_user_dir "$cache_dir" || return 0
@@ -1118,7 +1118,7 @@ run_mole_command() {
     trap - HUP INT TERM USR1
     if [[ "$rc" -lt 128 ]]; then
         local notice
-        notice=$(read_update_message_cache "$HOME/.cache/mole/update_message")
+        notice=$(read_update_message_cache "$HOME/.cache/raccoon/update_message")
         [[ -z "$notice" ]] || printf '\n%s\n' "$notice" >&2
     fi
     exit "$rc"
@@ -1593,7 +1593,7 @@ update_mole() (
     local update_tag="V${latest#V}"
     local config_dir="${MOLE_CONFIG_DIR:-$SCRIPT_DIR}"
     if [[ ! -f "$config_dir/lib/core/common.sh" ]]; then
-        config_dir="$HOME/.config/mole"
+        config_dir="$HOME/.config/raccoon"
     fi
 
     _run_staged_installer() {
@@ -1670,7 +1670,7 @@ update_mole() (
     fi
 
     rm -f "$tmp_installer"
-    rm -f "$HOME/.cache/mole/update_message"
+    rm -f "$HOME/.cache/raccoon/update_message"
 
     # Cleanup and reset trap
     _update_cleanup

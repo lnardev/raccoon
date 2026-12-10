@@ -838,15 +838,15 @@ EOF
 set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
 save_discovered_paths "$HOME/Projects"
-grep -q "^~/" "$HOME/.config/mole/purge_paths"
+grep -q "^~/" "$HOME/.config/raccoon/purge_paths"
 EOF
 
 	[ "$status" -eq 0 ]
 }
 
 @test "write_purge_config rewrites the config when noclobber is inherited" {
-	mkdir -p "$HOME/.config/mole"
-	printf '%s\n' "$HOME/Old" > "$HOME/.config/mole/purge_paths"
+	mkdir -p "$HOME/.config/raccoon"
+	printf '%s\n' "$HOME/Old" > "$HOME/.config/raccoon/purge_paths"
 	run env HOME="$HOME" PROJECT_ROOT="$PROJECT_ROOT" SHELLOPTS=noclobber /bin/bash --noprofile --norc <<'EOF'
 set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
@@ -855,8 +855,8 @@ EOF
 
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
 	# shellcheck disable=SC2088  # the config stores a literal ~ path
-	grep -Fxq '~/Projects' "$HOME/.config/mole/purge_paths" || { cat "$HOME/.config/mole/purge_paths"; return 1; }
-	! grep -Fq "$HOME/Old" "$HOME/.config/mole/purge_paths" || { cat "$HOME/.config/mole/purge_paths"; return 1; }
+	grep -Fxq '~/Projects' "$HOME/.config/raccoon/purge_paths" || { cat "$HOME/.config/raccoon/purge_paths"; return 1; }
+	! grep -Fq "$HOME/Old" "$HOME/.config/raccoon/purge_paths" || { cat "$HOME/.config/raccoon/purge_paths"; return 1; }
 }
 
 @test "purge terminal preserves focus across resize and supports project navigation" {
@@ -1450,8 +1450,8 @@ purge_node_modules_is_protected() { return 1; }
 }
 
 @test "scan_purge_targets: trusts empty fd result without falling back to find" {
-	mkdir -p "$HOME/.config/mole" "$HOME/www/empty-project"
-	printf '%s\n' "$HOME/www" > "$HOME/.config/mole/purge_paths"
+	mkdir -p "$HOME/.config/raccoon" "$HOME/www/empty-project"
+	printf '%s\n' "$HOME/www" > "$HOME/.config/raccoon/purge_paths"
 
 	local mock_bin="$HOME/mock-bin"
 	mkdir -p "$mock_bin"
@@ -1485,8 +1485,8 @@ EOF
 }
 
 @test "scan_purge_targets: prunes matched artifacts from target and tag scans" {
-	mkdir -p "$HOME/.config/mole" "$HOME/www/test-project/node_modules"
-	printf '%s\n' "$HOME/www" > "$HOME/.config/mole/purge_paths"
+	mkdir -p "$HOME/.config/raccoon" "$HOME/www/test-project/node_modules"
+	printf '%s\n' "$HOME/www" > "$HOME/.config/raccoon/purge_paths"
 
 	local mock_bin="$HOME/mock-pruned-fd"
 	mkdir -p "$mock_bin"
@@ -1531,8 +1531,8 @@ EOF
 }
 
 @test "scan_purge_targets: removes nested candidates before physical safety checks" {
-	mkdir -p "$HOME/.config/mole" "$HOME/www/test-project/node_modules/nested/dist"
-	printf '%s\n' "$HOME/www" > "$HOME/.config/mole/purge_paths"
+	mkdir -p "$HOME/.config/raccoon" "$HOME/www/test-project/node_modules/nested/dist"
+	printf '%s\n' "$HOME/www" > "$HOME/.config/raccoon/purge_paths"
 
 	local mock_bin="$HOME/mock-nested-fd"
 	mkdir -p "$mock_bin"
@@ -1570,8 +1570,8 @@ EOF
 }
 
 @test "scan_purge_targets: discards a failed find target scan prefix" {
-	mkdir -p "$HOME/.config/mole" "$HOME/www/test-project/node_modules"
-	printf '%s\n' "$HOME/www" > "$HOME/.config/mole/purge_paths"
+	mkdir -p "$HOME/.config/raccoon" "$HOME/www/test-project/node_modules"
+	printf '%s\n' "$HOME/www" > "$HOME/.config/raccoon/purge_paths"
 
 	local mock_bin="$HOME/mock-find-target-failure"
 	mkdir -p "$mock_bin"
@@ -1603,8 +1603,8 @@ EOF
 }
 
 @test "scan_purge_targets: discards target results when the tag scan fails" {
-	mkdir -p "$HOME/.config/mole" "$HOME/www/test-project/node_modules"
-	printf '%s\n' "$HOME/www" > "$HOME/.config/mole/purge_paths"
+	mkdir -p "$HOME/.config/raccoon" "$HOME/www/test-project/node_modules"
+	printf '%s\n' "$HOME/www" > "$HOME/.config/raccoon/purge_paths"
 
 	local mock_bin="$HOME/mock-find-tag-failure"
 	mkdir -p "$mock_bin"
@@ -1640,8 +1640,8 @@ EOF
 }
 
 @test "scan_purge_targets: shares one deadline across fd stages and fallback" {
-	mkdir -p "$HOME/.config/mole" "$HOME/www/test-project/node_modules"
-	printf '%s\n' "$HOME/www" > "$HOME/.config/mole/purge_paths"
+	mkdir -p "$HOME/.config/raccoon" "$HOME/www/test-project/node_modules"
+	printf '%s\n' "$HOME/www" > "$HOME/.config/raccoon/purge_paths"
 
 	local mock_bin="$HOME/mock-shared-scan-deadline"
 	mkdir -p "$mock_bin"
@@ -1746,8 +1746,8 @@ EOF
 }
 
 @test "scan_purge_targets: bounds nested filtering within the shared deadline" {
-	mkdir -p "$HOME/.config/mole" "$HOME/www/test-project/node_modules"
-	printf '%s\n' "$HOME/www" > "$HOME/.config/mole/purge_paths"
+	mkdir -p "$HOME/.config/raccoon" "$HOME/www/test-project/node_modules"
+	printf '%s\n' "$HOME/www" > "$HOME/.config/raccoon/purge_paths"
 
 	local mock_bin="$HOME/mock-slow-nested-filter"
 	mkdir -p "$mock_bin"
@@ -2020,7 +2020,7 @@ EOF
 set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
 _MOLE_PURGE_FIND=find  # route the purge walk through the stub
-mkdir -p "$HOME/probe/project/node_modules" "$HOME/.cache/mole"
+mkdir -p "$HOME/probe/project/node_modules" "$HOME/.cache/raccoon"
 touch "$HOME/probe/project/package.json"
 fd() { :; }
 export MO_USE_FIND=0
@@ -2083,7 +2083,7 @@ EOF
 @test "purge size pass kills active workers when its parent receives TERM" {
 	local purge_home="$HOME/terminated-purge-sizes"
 	local artifact="$purge_home/www/app/node_modules"
-	mkdir -p "$artifact" "$purge_home/.cache/mole"
+	mkdir -p "$artifact" "$purge_home/.cache/raccoon"
 	touch "$purge_home/www/app/package.json"
 	local driver="$purge_home/driver.sh"
 
@@ -2214,7 +2214,7 @@ good_root="$HOME/www"
 failed_root="$HOME/dev"
 good_artifact="$good_root/good-project/node_modules"
 failed_artifact="$failed_root/failed-project/node_modules"
-mkdir -p "$good_artifact" "$failed_artifact" "$HOME/.cache/mole"
+mkdir -p "$good_artifact" "$failed_artifact" "$HOME/.cache/raccoon"
 touch "$good_root/good-project/package.json" "$failed_root/failed-project/package.json"
 
 PURGE_SEARCH_PATHS=("$good_root" "$failed_root")
@@ -2296,7 +2296,7 @@ source "$PROJECT_ROOT/lib/clean/project.sh"
 first_root="$HOME/root-1"
 second_root="$HOME/root-2"
 third_root="$HOME/root-3"
-mkdir -p "$first_root" "$second_root" "$third_root" "$HOME/.cache/mole"
+mkdir -p "$first_root" "$second_root" "$third_root" "$HOME/.cache/raccoon"
 PURGE_SEARCH_PATHS=("$first_root" "$second_root" "$third_root")
 get_optimal_parallel_jobs() { printf '1\n'; }
 scan_purge_targets() {
@@ -2325,7 +2325,7 @@ outer_root="$HOME/projects"
 inner_root="$outer_root/app"
 parent_artifact="$inner_root/node_modules"
 nested_artifact="$parent_artifact/package/.cache"
-mkdir -p "$nested_artifact" "$HOME/.cache/mole"
+mkdir -p "$nested_artifact" "$HOME/.cache/raccoon"
 touch "$inner_root/package.json"
 PURGE_SEARCH_PATHS=("$outer_root" "$inner_root")
 get_optimal_parallel_jobs() { echo 1; }
@@ -2362,7 +2362,7 @@ source "$PROJECT_ROOT/lib/clean/project.sh"
 unrelated_root="$HOME/unrelated"
 owner_root="$HOME/projects"
 artifact="$owner_root/app/node_modules"
-mkdir -p "$unrelated_root" "$artifact" "$HOME/.cache/mole"
+mkdir -p "$unrelated_root" "$artifact" "$HOME/.cache/raccoon"
 touch "$owner_root/app/package.json"
 PURGE_SEARCH_PATHS=("$unrelated_root" "$owner_root")
 get_optimal_parallel_jobs() { echo 1; }
@@ -2412,7 +2412,7 @@ second_root="$HOME/dev"
 first_artifact="$first_root/first-project/node_modules"
 second_artifact="$second_root/second-project/node_modules"
 scan_lock="$HOME/scan-active"
-mkdir -p "$first_artifact" "$second_artifact" "$HOME/.cache/mole"
+mkdir -p "$first_artifact" "$second_artifact" "$HOME/.cache/raccoon"
 touch "$first_root/first-project/package.json" "$second_root/second-project/package.json"
 
 PURGE_SEARCH_PATHS=("$first_root" "$second_root")
@@ -2455,7 +2455,7 @@ source "$PROJECT_ROOT/lib/clean/project.sh"
 
 failed_root="$HOME/www"
 failed_artifact="$failed_root/failed-project/node_modules"
-mkdir -p "$failed_artifact" "$HOME/.cache/mole"
+mkdir -p "$failed_artifact" "$HOME/.cache/raccoon"
 touch "$failed_root/failed-project/package.json"
 
 PURGE_SEARCH_PATHS=("$failed_root")
@@ -2525,8 +2525,8 @@ set -euo pipefail
 source "$PROJECT_ROOT/bin/purge.sh"
 clean_project_artifacts() {
     PURGE_RUN_OUTCOME=incomplete
-    printf '0\n' > "$HOME/.cache/mole/purge_stats"
-    printf '0\n' > "$HOME/.cache/mole/purge_count"
+    printf '0\n' > "$HOME/.cache/raccoon/purge_stats"
+    printf '0\n' > "$HOME/.cache/raccoon/purge_count"
 }
 perform_purge </dev/null
 EOF
@@ -2543,8 +2543,8 @@ source "$PROJECT_ROOT/bin/purge.sh"
 clean_project_artifacts() {
     PURGE_RUN_OUTCOME=completed
     PURGE_UNKNOWN_SIZE_COUNT=1
-    printf '0\n' > "$HOME/.cache/mole/purge_stats"
-    printf '1\n' > "$HOME/.cache/mole/purge_count"
+    printf '0\n' > "$HOME/.cache/raccoon/purge_stats"
+    printf '1\n' > "$HOME/.cache/raccoon/purge_count"
 }
 perform_purge </dev/null
 EOF
@@ -2598,8 +2598,8 @@ source "$PROJECT_ROOT/bin/purge.sh"
 export MOLE_DRY_RUN="$DRY"
 clean_project_artifacts() {
     PURGE_RUN_OUTCOME=completed
-    printf '5000\n' > "$HOME/.cache/mole/purge_stats"
-    printf '1\n' > "$HOME/.cache/mole/purge_count"
+    printf '5000\n' > "$HOME/.cache/raccoon/purge_stats"
+    printf '1\n' > "$HOME/.cache/raccoon/purge_count"
 }
 perform_purge < /dev/null
 EOF
@@ -2639,8 +2639,8 @@ source "$PROJECT_ROOT/lib/core/common.sh"
 source "$PROJECT_ROOT/lib/clean/project.sh"
 purge_node_modules_is_protected() { return 1; }
 
-mkdir -p "$HOME/.cache/mole"
-echo "0" > "$HOME/.cache/mole/purge_stats"
+mkdir -p "$HOME/.cache/raccoon"
+echo "0" > "$HOME/.cache/raccoon/purge_stats"
 
 mkdir -p "$HOME/www/test-project/node_modules"
 touch "$HOME/www/test-project/package.json"
@@ -2653,7 +2653,7 @@ export MOLE_PURGE_INCLUDE_EMPTY=1
 export MOLE_DRY_RUN=1
 clean_project_artifacts </dev/null
 
-stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mole"
+stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"
 echo "COUNT=$(cat "$stats_dir/purge_count" 2> /dev/null || echo missing)"
 echo "SIZE=$(cat "$stats_dir/purge_stats" 2> /dev/null || echo missing)"
 [[ -d "$HOME/www/test-project/node_modules" ]]
@@ -2793,7 +2793,7 @@ set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
 purge_node_modules_is_protected() { return 1; }
 artifact="$HOME/www/uncertain-project/node_modules"
-mkdir -p "$artifact" "$HOME/.cache/mole"
+mkdir -p "$artifact" "$HOME/.cache/raccoon"
 printf 'payload\n' > "$artifact/file"
 touch "$HOME/www/uncertain-project/package.json"
 touch -t 202001010101 "$artifact" "$artifact/file"
@@ -2834,11 +2834,11 @@ source "$PROJECT_ROOT/lib/core/common.sh"
 source "$PROJECT_ROOT/lib/clean/project.sh"
 purge_node_modules_is_protected() { return 1; }
 
-mkdir -p "$HOME/.cache/mole"
-echo "0" > "$HOME/.cache/mole/purge_stats"
+mkdir -p "$HOME/.cache/raccoon"
+echo "0" > "$HOME/.cache/raccoon/purge_stats"
 # purge_count must be seeded too: without it this reads a previous test's file
 # through the shared HOME, or reports "missing" when run alone.
-echo "0" > "$HOME/.cache/mole/purge_count"
+echo "0" > "$HOME/.cache/raccoon/purge_count"
 
 mkdir -p "$HOME/www/test-project/node_modules"
 echo "test data" > "$HOME/www/test-project/node_modules/file.js"
@@ -2856,7 +2856,7 @@ safe_remove() { return 1; }
 export MOLE_DRY_RUN=1
 clean_project_artifacts
 
-stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mole"
+stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"
 echo "COUNT=$(cat "$stats_dir/purge_count" 2> /dev/null || echo missing)"
 echo "SIZE=$(cat "$stats_dir/purge_stats" 2> /dev/null || echo missing)"
 [[ -d "$HOME/www/test-project/node_modules" ]]
@@ -2877,7 +2877,7 @@ purge_node_modules_is_protected() { return 1; }
 
 external_root="$BATS_TEST_TMPDIR/var-www"
 artifact="$external_root/site/node_modules"
-mkdir -p "$artifact" "$HOME/.cache/mole"
+mkdir -p "$artifact" "$HOME/.cache/raccoon"
 touch "$external_root/site/package.json"
 
 PURGE_SEARCH_PATHS=("$external_root")
@@ -2909,7 +2909,7 @@ original_root="$HOME/www-original"
 redirected_root="$HOME/redirected"
 artifact="$configured_root/project/node_modules"
 redirected_artifact="$redirected_root/project/node_modules"
-mkdir -p "$artifact" "$redirected_artifact" "$HOME/.cache/mole"
+mkdir -p "$artifact" "$redirected_artifact" "$HOME/.cache/raccoon"
 touch "$configured_root/project/package.json" "$redirected_root/project/package.json"
 
 PURGE_SEARCH_PATHS=("$configured_root")
@@ -2951,7 +2951,7 @@ configured_root="$HOME/www"
 physical_root="$HOME/www-target"
 original_root="$HOME/www-original"
 artifact="$configured_root/project/node_modules"
-mkdir -p "$physical_root/project/node_modules" "$HOME/.cache/mole"
+mkdir -p "$physical_root/project/node_modules" "$HOME/.cache/raccoon"
 touch "$physical_root/project/package.json"
 /bin/rmdir "$configured_root"
 ln -s "$physical_root" "$configured_root"
@@ -2994,7 +2994,7 @@ configured_root="$HOME/www"
 artifact="$configured_root/project/node_modules"
 original_artifact="$configured_root/project/node_modules-original"
 replacement="$HOME/replacement-node-modules"
-mkdir -p "$artifact" "$replacement" "$HOME/.cache/mole"
+mkdir -p "$artifact" "$replacement" "$HOME/.cache/raccoon"
 touch "$configured_root/project/package.json"
 
 PURGE_SEARCH_PATHS=("$configured_root")
@@ -3030,7 +3030,7 @@ configured_root="$HOME/www"
 artifact="$configured_root/project/node_modules"
 original_artifact="$configured_root/project/node_modules-original"
 replacement="$HOME/replacement-node-modules"
-mkdir -p "$artifact" "$replacement" "$HOME/.cache/mole"
+mkdir -p "$artifact" "$replacement" "$HOME/.cache/raccoon"
 touch "$configured_root/project/package.json"
 
 PURGE_SEARCH_PATHS=("$configured_root")
@@ -3078,7 +3078,7 @@ source "$PROJECT_ROOT/lib/clean/project.sh"
 
 cloud_root="$HOME/Library/CloudStorage"
 cloud_artifact="$cloud_root/TestProvider/SampleProject/target"
-mkdir -p "$cloud_artifact" "$HOME/.cache/mole"
+mkdir -p "$cloud_artifact" "$HOME/.cache/raccoon"
 touch "$cloud_root/TestProvider/SampleProject/Cargo.toml"
 
 PURGE_SEARCH_PATHS=("$cloud_root")
@@ -3117,7 +3117,7 @@ cloud_root="$HOME/Library/CloudStorage"
 cloud_artifact="$cloud_root/TestProvider/CloudProject/target"
 local_root="$HOME/www"
 local_artifact="$local_root/LocalProject/node_modules"
-mkdir -p "$cloud_artifact" "$local_artifact" "$HOME/.cache/mole"
+mkdir -p "$cloud_artifact" "$local_artifact" "$HOME/.cache/raccoon"
 touch "$cloud_root/TestProvider/CloudProject/Cargo.toml"
 touch "$local_root/LocalProject/package.json"
 
@@ -3266,7 +3266,7 @@ EOF
         $timeout_cmd 10 '$PROJECT_ROOT/mole' purge < /dev/null 2>&1 || true
     "
 
-	[ -d "$HOME/.cache/mole" ] || [ -d "${XDG_CACHE_HOME:-$HOME/.cache}/mole" ]
+	[ -d "$HOME/.cache/raccoon" ] || [ -d "${XDG_CACHE_HOME:-$HOME/.cache}/raccoon" ]
 }
 
 @test "mo purge skips whitelisted project artifacts (#1427)" {
@@ -3275,14 +3275,14 @@ set -euo pipefail
 
 protected="$HOME/www/protected/node_modules"
 unprotected="$HOME/www/unprotected/node_modules"
-mkdir -p "$protected" "$unprotected" "$HOME/.config/mole" "$HOME/.cache/mole"
+mkdir -p "$protected" "$unprotected" "$HOME/.config/raccoon" "$HOME/.cache/raccoon"
 printf 'keep\n' > "$protected/keep.js"
 printf 'remove\n' > "$unprotected/remove.js"
 touch "$HOME/www/protected/package.json" "$HOME/www/unprotected/package.json"
 touch -t 202001010101 \
     "$protected/keep.js" "$protected" "$HOME/www/protected/package.json" "$HOME/www/protected" \
     "$unprotected/remove.js" "$unprotected" "$HOME/www/unprotected/package.json" "$HOME/www/unprotected"
-printf '%s\n' "$protected" > "$HOME/.config/mole/whitelist"
+printf '%s\n' "$protected" > "$HOME/.config/raccoon/whitelist"
 
 export MOLE_SKIP_MAIN=1
 export MOLE_TEST_NO_AUTH=1

@@ -33,7 +33,7 @@ setup() {
     export TERM="xterm-256color"
     rm -rf "${HOME:?}"/*
     rm -rf "$HOME/Library" "$HOME/.config"
-    mkdir -p "$HOME/Library/Caches" "$HOME/.config/mole"
+    mkdir -p "$HOME/Library/Caches" "$HOME/.config/raccoon"
     unset TEST_MOCK_BIN MOCK_TOOLCHAIN_BIN
 }
 
@@ -214,7 +214,7 @@ EOF
     head -c 40000 /dev/zero > "$cache/rake-13.gem"
     printf 'x' > "$cache/sub/file"
     chmod 555 "$cache"
-    rm -f "$HOME/Library/Logs/mole/operations.log"
+    rm -f "$HOME/Library/Logs/raccoon/operations.log"
 
     local mode
     for mode in dry real; do
@@ -244,7 +244,7 @@ EOF
     done
     chmod 755 "$cache"
 
-    local log="$HOME/Library/Logs/mole/operations.log"
+    local log="$HOME/Library/Logs/raccoon/operations.log"
     [ "$(grep -c 'SKIPPED .*\.bundle/cache/.*(owned by another user)' "$log")" -eq 2 ] || { cat "$log"; return 1; }
     ! grep -q 'FAILED' "$log" || { cat "$log"; return 1; }
     [[ -f "$cache/rake-13.gem" && -f "$cache/sub/file" ]] || return 1
@@ -295,7 +295,7 @@ EOF
     mkdir -p "$logs"
     printf 'x' > "$logs/old.log"
     chmod 555 "$logs"
-    rm -f "$HOME/Library/Logs/mole/operations.log"
+    rm -f "$HOME/Library/Logs/raccoon/operations.log"
 
     local mode
     for mode in dry real; do
@@ -320,7 +320,7 @@ EOF
     chmod 755 "$logs"
 
     [[ -f "$logs/old.log" ]] || return 1
-    ! grep -q 'FAILED' "$HOME/Library/Logs/mole/operations.log" 2> /dev/null || { cat "$HOME/Library/Logs/mole/operations.log"; return 1; }
+    ! grep -q 'FAILED' "$HOME/Library/Logs/raccoon/operations.log" 2> /dev/null || { cat "$HOME/Library/Logs/raccoon/operations.log"; return 1; }
     rm -rf "$logs"
 }
 
@@ -1393,7 +1393,7 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" != *"mktemp:"* ]] || return 1
     [[ "$output" != *"Failed to create temporary file"* ]] || return 1
-    [ -d "$HOME/.cache/mole/tmp" ]
+    [ -d "$HOME/.cache/raccoon/tmp" ]
 }
 
 @test "mo clean --dry-run reports user cache without deleting it" {
@@ -1448,7 +1448,7 @@ PLIST
         PATH="$MOCK_TOOLCHAIN_BIN:$PATH" "$PROJECT_ROOT/mole" clean --dry-run
     [ "$status" -eq 0 ]
 
-    run grep -c "Application Support/Code/CachedData" "$HOME/.config/mole/clean-list.txt"
+    run grep -c "Application Support/Code/CachedData" "$HOME/.config/raccoon/clean-list.txt"
     [ "$status" -eq 0 ]
     [ "$output" -eq 1 ]
 }
@@ -1458,7 +1458,7 @@ PLIST
     # hidden directories left by earlier cases cannot add cleanup candidates.
     local test_home
     test_home="$(mktemp -d "${BATS_TEST_TMPDIR}/clean-1282-home.XXXXXX")"
-    mkdir -p "$test_home/.config/mole"
+    mkdir -p "$test_home/.config/raccoon"
 
     local explicit_cache="$test_home/Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches"
     local generic_cache="$test_home/Library/Containers/com.example.generic/Data/Library/Caches"
@@ -1471,7 +1471,7 @@ PLIST
     dd if=/dev/zero of="$compiled_cache/model.bin" bs=1024 count=1024 2> /dev/null
     dd if=/dev/zero of="$whitelisted_cache/keep.bin" bs=1024 count=1024 2> /dev/null
     dd if=/dev/zero of="$protected_cache/protected.bin" bs=1024 count=1024 2> /dev/null
-    printf '%s\n' "$whitelisted_cache/keep.bin" > "$test_home/.config/mole/whitelist"
+    printf '%s\n' "$whitelisted_cache/keep.bin" > "$test_home/.config/raccoon/whitelist"
     set_mock_sudo_uncached "$test_home"
     set_mock_host_toolchains "$test_home"
     run env HOME="$test_home" MOLE_TEST_MODE=0 MOLE_TEST_NO_AUTH=1 \
@@ -1480,7 +1480,7 @@ PLIST
         "$PROJECT_ROOT/mole" clean --dry-run
 
     [ "$status" -eq 0 ] || return 1
-    local preview="$test_home/.config/mole/clean-list.txt"
+    local preview="$test_home/.config/raccoon/clean-list.txt"
     [[ -f "$preview" ]] || return 1
     [[ "$(grep -cF "$explicit_cache/explicit.bin" "$preview")" -eq 1 ]] || return 1
     [[ "$(grep -cF "$generic_cache/generic.bin" "$preview")" -eq 1 ]] || return 1
@@ -1791,7 +1791,7 @@ EOF
 @test "mo clean --dry-run never previews a live SQLite database family (#1390)" {
     local test_home
     test_home="$(mktemp -d "${BATS_TEST_TMPDIR}/clean-1390-home.XXXXXX")"
-    mkdir -p "$test_home/.config/mole" \
+    mkdir -p "$test_home/.config/raccoon" \
         "$test_home/Library/Caches/com.autodesk.AcCoreConsole" \
         "$test_home/toolchain-bin"
 
@@ -1819,7 +1819,7 @@ MOCK
     run env HOME="$test_home" MOLE_TEST_MODE=0 MOLE_TEST_NO_AUTH=1 \
         PATH="$test_home/toolchain-bin:$MOCK_TOOLCHAIN_BIN:$PATH" "$PROJECT_ROOT/mole" clean --dry-run
     [ "$status" -eq 0 ] || return 1
-    [[ "$(grep -cF "Cache.db" "$test_home/.config/mole/clean-list.txt")" -eq 0 ]] || return 1
+    [[ "$(grep -cF "Cache.db" "$test_home/.config/raccoon/clean-list.txt")" -eq 0 ]] || return 1
     [[ -f "$db" && -f "$db-wal" && -f "$db-shm" ]] || return 1
 }
 
@@ -1827,7 +1827,7 @@ MOCK
     mkdir -p "$HOME/Library/Caches/WhitelistedApp"
     echo "keep me" > "$HOME/Library/Caches/WhitelistedApp/data.tmp"
 
-    cat > "$HOME/.config/mole/whitelist" << EOF
+    cat > "$HOME/.config/raccoon/whitelist" << EOF
 $HOME/Library/Caches/WhitelistedApp*
 EOF
 
@@ -1841,7 +1841,7 @@ EOF
     mkdir -p "$HOME/Library/Caches/WhitelistedApp"
     echo "keep me" > "$HOME/Library/Caches/WhitelistedApp/data.tmp"
 
-    cat > "$HOME/.config/mole/whitelist" << 'EOF'
+    cat > "$HOME/.config/raccoon/whitelist" << 'EOF'
 $HOME/Library/Caches/WhitelistedApp*
 EOF
 
@@ -1859,8 +1859,8 @@ EOF
     # the old default row stopped protecting Maven for exactly the users most
     # likely to have one. The repository is the store Maven resolves from, so
     # the delete path is gone instead: there is nothing left to whitelist.
-    mkdir -p "$HOME/.config/mole"
-    printf '%s\n' "$HOME/.cache/unrelated-entry/*" > "$HOME/.config/mole/whitelist"
+    mkdir -p "$HOME/.config/raccoon"
+    printf '%s\n' "$HOME/.cache/unrelated-entry/*" > "$HOME/.config/raccoon/whitelist"
 
     run env HOME="$HOME" MOLE_TEST_MODE=1 "$PROJECT_ROOT/mole" clean --dry-run
     [ "$status" -eq 0 ] || return 1
@@ -1889,7 +1889,7 @@ EOF
     touch "$HOME/Documents/.DS_Store"
 
     # Format 2: DS_STORE and FINDER_METADATA are independently optional.
-    cat > "$HOME/.config/mole/whitelist" << EOF
+    cat > "$HOME/.config/raccoon/whitelist" << EOF
 # mole_whitelist_format=2
 FINDER_METADATA
 DS_STORE
@@ -1932,10 +1932,10 @@ SCRIPT
 }
 
 @test "custom pre-split whitelist still protects both .DS_Store and metadata via migration (#1396, #2214)" {
-    mkdir -p "$HOME/Documents" "$HOME/.config/mole"
+    mkdir -p "$HOME/Documents" "$HOME/.config/raccoon"
     touch "$HOME/Documents/.DS_Store"
     # Pre-split user file: custom path only, no sentinel and no format header.
-    printf '%s\n' "$HOME/.cache/custom-keep/*" > "$HOME/.config/mole/whitelist"
+    printf '%s\n' "$HOME/.cache/custom-keep/*" > "$HOME/.config/raccoon/whitelist"
 
     run env HOME="$HOME" PROJECT_ROOT="$PROJECT_ROOT" /bin/bash --noprofile --norc << 'SCRIPT'
 set -euo pipefail
@@ -1967,9 +1967,9 @@ SCRIPT
 }
 
 @test "post-split whitelist without DS_STORE cleans .DS_Store but keeps metadata protection" {
-    mkdir -p "$HOME/Documents" "$HOME/.config/mole"
+    mkdir -p "$HOME/Documents" "$HOME/.config/raccoon"
     touch "$HOME/Documents/.DS_Store"
-    cat > "$HOME/.config/mole/whitelist" << EOF
+    cat > "$HOME/.config/raccoon/whitelist" << EOF
 # mole_whitelist_format=2
 FINDER_METADATA
 $HOME/.cache/custom-keep/*

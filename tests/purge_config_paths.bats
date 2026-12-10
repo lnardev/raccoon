@@ -18,7 +18,7 @@ setup() {
         return 1
     fi
     rm -rf "$HOME/.config"
-    mkdir -p "$HOME/.config/mole"
+    mkdir -p "$HOME/.config/raccoon"
 }
 
 @test "load_purge_config loads default paths when config file is missing" {
@@ -32,7 +32,7 @@ setup() {
 }
 
 @test "load_purge_config loads custom paths from config file" {
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
     
     cat > "$config_file" << EOF
 $HOME/custom/projects
@@ -49,7 +49,7 @@ EOF
 }
 
 @test "load_purge_config can exclude default cloud storage roots" {
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
 
     cat > "$config_file" << EOF
 $HOME/custom/projects
@@ -64,7 +64,7 @@ EOF
 }
 
 @test "purge paths preserves a single custom path without a final newline" {
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
     local expected_file="$BATS_TEST_TMPDIR/expected-purge-paths"
     mkdir -p "$HOME/Projects" "$HOME/custom projects"
     printf '%s' "$HOME/custom projects" > "$config_file"
@@ -78,7 +78,7 @@ EOF
 }
 
 @test "load_purge_config includes the final custom path without a newline" {
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
     printf '%s\n%s' "$HOME/first" "$HOME/second project" > "$config_file"
 
     run env HOME="$HOME" /bin/bash -c "source '$PROJECT_ROOT/lib/clean/project.sh'; printf '%s\\n' \"\${PURGE_SEARCH_PATHS[@]}\""
@@ -91,9 +91,9 @@ EOF
     local option
     for option in --paths --dry-run; do
         local fixture_home="$BATS_TEST_TMPDIR/home-$option"
-        local config_file="$fixture_home/.config/mole/purge_paths"
+        local config_file="$fixture_home/.config/raccoon/purge_paths"
         local expected_file="$BATS_TEST_TMPDIR/expected-$option"
-        mkdir -p "$fixture_home/.config/mole" "$fixture_home/custom projects" "$fixture_home/Projects/demo"
+        mkdir -p "$fixture_home/.config/raccoon" "$fixture_home/custom projects" "$fixture_home/Projects/demo"
         touch "$fixture_home/Projects/demo/package.json"
         printf '%s\n' "$fixture_home/custom projects" > "$config_file"
         cp "$config_file" "$expected_file"
@@ -117,9 +117,9 @@ EOF
 
 @test "purge paths preserves custom paths when the editor makes the configuration unreadable" {
     local fixture_home="$BATS_TEST_TMPDIR/editor-home"
-    local config_file="$fixture_home/.config/mole/purge_paths"
+    local config_file="$fixture_home/.config/raccoon/purge_paths"
     local expected_file="$BATS_TEST_TMPDIR/expected-editor-paths"
-    mkdir -p "$fixture_home/.config/mole" "$fixture_home/custom projects" "$fixture_home/Projects/demo"
+    mkdir -p "$fixture_home/.config/raccoon" "$fixture_home/custom projects" "$fixture_home/Projects/demo"
     touch "$fixture_home/Projects/demo/package.json"
     printf '%s\n' "$fixture_home/custom projects" > "$config_file"
     cp "$config_file" "$expected_file"
@@ -145,8 +145,8 @@ EOF
     local kind
     for kind in broken-link link-loop directory unsearchable-parent; do
         local fixture_home="$BATS_TEST_TMPDIR/home-$kind"
-        local config_file="$fixture_home/.config/mole/purge_paths"
-        mkdir -p "$fixture_home/.config/mole" "$fixture_home/Projects/demo"
+        local config_file="$fixture_home/.config/raccoon/purge_paths"
+        mkdir -p "$fixture_home/.config/raccoon" "$fixture_home/Projects/demo"
         touch "$fixture_home/Projects/demo/package.json"
         case "$kind" in
             broken-link) ln -s "$fixture_home/unmounted/purge_paths" "$config_file" ;;
@@ -154,9 +154,9 @@ EOF
             directory) mkdir "$config_file" ;;
             unsearchable-parent)
                 printf '%s\n' "$fixture_home/custom" > "$config_file"
-                chmod 000 "$fixture_home/.config/mole"
-                if [[ -x "$fixture_home/.config/mole" ]]; then
-                    chmod 700 "$fixture_home/.config/mole"
+                chmod 000 "$fixture_home/.config/raccoon"
+                if [[ -x "$fixture_home/.config/raccoon" ]]; then
+                    chmod 700 "$fixture_home/.config/raccoon"
                     skip "requires a user that cannot search mode-000 directories"
                 fi
                 ;;
@@ -164,7 +164,7 @@ EOF
 
         run env HOME="$fixture_home" MOLE_TEST_NO_AUTH=1 "$PROJECT_ROOT/mole" purge --dry-run
 
-        [[ "$kind" != "unsearchable-parent" ]] || chmod 700 "$fixture_home/.config/mole"
+        [[ "$kind" != "unsearchable-parent" ]] || chmod 700 "$fixture_home/.config/raccoon"
         [ "$status" -ne 0 ] || return 1
         case "$kind" in
             broken-link | directory)
@@ -212,8 +212,8 @@ EOF
 }
 
 @test "mo clean readers of an unreadable purge config print no shell error" {
-    local config_file="$HOME/.config/mole/purge_paths"
-    mkdir -p "$HOME/.config/mole"
+    local config_file="$HOME/.config/raccoon/purge_paths"
+    mkdir -p "$HOME/.config/raccoon"
     printf '%s\n' "$HOME/custom" > "$config_file"
     chmod 000 "$config_file"
     if [[ -r "$config_file" ]]; then
@@ -236,7 +236,7 @@ EOF
 }
 
 @test "load_purge_config expands tilde in paths" {
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
     
     cat > "$config_file" << EOF
 ~/tilde/expanded
@@ -253,7 +253,7 @@ EOF
 }
 
 @test "load_purge_config ignores comments and empty lines" {
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
     
     cat > "$config_file" << EOF
 $HOME/valid/path
@@ -276,7 +276,7 @@ EOF
 }
 
 @test "load_purge_config falls back to defaults if config file is empty" {
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
     touch "$config_file"
 
     run env HOME="$HOME" /bin/bash -c "source '$PROJECT_ROOT/lib/clean/project.sh'; echo \"\${PURGE_SEARCH_PATHS[*]}\""
@@ -287,7 +287,7 @@ EOF
 }
 
 @test "load_purge_config falls back to defaults if config file has only comments" {
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
     echo "# Just a comment" > "$config_file"
 
     run env HOME="$HOME" /bin/bash -c "source '$PROJECT_ROOT/lib/clean/project.sh'; echo \"\${PURGE_SEARCH_PATHS[*]}\""
@@ -298,7 +298,7 @@ EOF
 }
 
 @test "a config with no active paths uses defaults without discovering or rewriting (#1953)" {
-    local config_file="$HOME/.config/mole/purge_paths" content
+    local config_file="$HOME/.config/raccoon/purge_paths" content
     mkdir -p "$HOME/demo-1953"
     touch "$HOME/demo-1953/package.json"
 
@@ -319,7 +319,7 @@ EOF
     # Create a real directory so mole_purge_resolve_path_case can cd into it
     mkdir -p "$HOME/code"
 
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
     cat > "$config_file" << EOF
 $HOME/code
 $HOME/Code
@@ -414,9 +414,9 @@ EOF
 }
 
 @test "discover_project_cache_roots fails closed on unreadable or broken purge_paths instead of scanning HOME" {
-    mkdir -p "$HOME/Projects/app" "$HOME/.config/mole"
+    mkdir -p "$HOME/Projects/app" "$HOME/.config/raccoon"
     touch "$HOME/Projects/app/package.json"
-    local config_file="$HOME/.config/mole/purge_paths"
+    local config_file="$HOME/.config/raccoon/purge_paths"
 
     # Case 1: broken symlink at purge_paths must return 0 roots, not HOME/Projects
     ln -s "$HOME/does-not-exist" "$config_file"

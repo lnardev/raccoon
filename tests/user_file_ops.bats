@@ -56,8 +56,8 @@ setup() {
     chmod 500 "$blocked_tmp"
 
     result=$(env HOME="$HOME" TMPDIR="$blocked_tmp" /bin/bash -c "source '$PROJECT_ROOT/lib/core/base.sh'; prepare_mole_tmpdir")
-    [ "$result" = "$HOME/.cache/mole/tmp" ]
-    [ -d "$HOME/.cache/mole/tmp" ]
+    [ "$result" = "$HOME/.cache/raccoon/tmp" ]
+    [ -d "$HOME/.cache/raccoon/tmp" ]
 }
 
 @test "ensure_mole_temp_root caches the first resolved directory" {
@@ -83,7 +83,7 @@ setup() {
 set -euo pipefail
 source "$PROJECT_ROOT/lib/core/base.sh"
 
-MOLE_RESOLVED_TMPDIR="$HOME/.cache/mole/tmp"
+MOLE_RESOLVED_TMPDIR="$HOME/.cache/raccoon/tmp"
 MOLE_TEMP_REGISTRY_FILE=""
 export MOLE_RESOLVED_TMPDIR MOLE_TEMP_REGISTRY_FILE
 mkdir -p "$MOLE_RESOLVED_TMPDIR"
@@ -104,7 +104,7 @@ EOF
 set -uo pipefail
 source "$PROJECT_ROOT/lib/core/base.sh"
 
-MOLE_RESOLVED_TMPDIR="$HOME/.cache/mole/tmp"
+MOLE_RESOLVED_TMPDIR="$HOME/.cache/raccoon/tmp"
 MOLE_TEMP_REGISTRY_FILE=""
 export MOLE_RESOLVED_TMPDIR MOLE_TEMP_REGISTRY_FILE
 mkdir -p "$MOLE_RESOLVED_TMPDIR"
@@ -143,19 +143,19 @@ EOF
 set -euo pipefail
 source "$PROJECT_ROOT/lib/core/base.sh"
 
-MOLE_RESOLVED_TMPDIR="$HOME/.cache/mole/tmp"
+MOLE_RESOLVED_TMPDIR="$HOME/.cache/raccoon/tmp"
 MOLE_TEMP_REGISTRY_FILE="$MOLE_RESOLVED_TMPDIR/mole.registry.$$"
 export MOLE_RESOLVED_TMPDIR MOLE_TEMP_REGISTRY_FILE
 mkdir -p "$MOLE_RESOLVED_TMPDIR"
 
-persistent_file="$HOME/.cache/mole/installed_apps_cache"
+persistent_file="$HOME/.cache/raccoon/installed_apps_cache"
 touch "$persistent_file"
 printf '%s\n' "$persistent_file" > "$MOLE_TEMP_REGISTRY_FILE"
 
 cleanup_temp_files
 [[ -e "$persistent_file" ]] || exit 1
 
-invalid_registry="$HOME/.cache/mole/not-a-temp-registry"
+invalid_registry="$HOME/.cache/raccoon/not-a-temp-registry"
 printf '%s\n' "$persistent_file" > "$invalid_registry"
 MOLE_TEMP_REGISTRY_FILE="$invalid_registry"
 cleanup_temp_files
@@ -170,12 +170,12 @@ EOF
 set -euo pipefail
 source "$PROJECT_ROOT/lib/core/base.sh"
 
-temp_root="$HOME/.cache/mole/tmp"
+temp_root="$HOME/.cache/raccoon/tmp"
 old_temp="$temp_root/old-scan"
 fresh_temp="$temp_root/current-scan"
 old_spinner="$temp_root/.mole-spinner.old"
 fresh_spinner="$temp_root/.mole-spinner.fresh"
-persistent_cache="$HOME/.cache/mole/installed_apps_cache"
+persistent_cache="$HOME/.cache/raccoon/installed_apps_cache"
 mkdir -p "$old_spinner" "$fresh_spinner"
 touch "$old_temp" "$fresh_temp" "$persistent_cache"
 touch "$old_spinner/message" "$fresh_spinner/message"
@@ -406,7 +406,7 @@ EOF
     chmod 500 "$blocked_tmp"
 
     result=$(env HOME="$HOME" TMPDIR="$blocked_tmp" /bin/bash -c "source '$PROJECT_ROOT/lib/core/common.sh'; printf '%s\n' \"\$TMPDIR\"")
-    [ "$result" = "$HOME/.cache/mole/tmp" ]
+    [ "$result" = "$HOME/.cache/raccoon/tmp" ]
 }
 
 @test "get_user_home returns home for valid user" {
@@ -428,7 +428,7 @@ EOF
 }
 
 @test "ensure_user_dir creates nested directory" {
-    test_dir="$HOME/.config/mole/deep/nested/path"
+    test_dir="$HOME/.config/raccoon/deep/nested/path"
     /bin/bash -c "source '$PROJECT_ROOT/lib/core/base.sh'; ensure_user_dir '$test_dir'"
     [ -d "$test_dir" ]
 }
@@ -461,7 +461,7 @@ EOF
 
 
 @test "ensure_user_file creates file and parent directories" {
-    test_file="$HOME/.config/mole/test.log"
+    test_file="$HOME/.config/raccoon/test.log"
     /bin/bash -c "source '$PROJECT_ROOT/lib/core/base.sh'; ensure_user_file '$test_file'"
     [ -f "$test_file" ]
     [ -d "$(dirname "$test_file")" ]
@@ -514,7 +514,7 @@ EOF
 }
 
 @test "ensure_user_dir and ensure_user_file work together" {
-    cache_dir="$HOME/.cache/mole"
+    cache_dir="$HOME/.cache/raccoon"
     cache_file="$cache_dir/integration_test.log"
 
     /bin/bash -c "source '$PROJECT_ROOT/lib/core/base.sh'; ensure_user_dir '$cache_dir'"
@@ -526,14 +526,14 @@ EOF
 
 @test "multiple ensure_user_file calls in same directory" {
     /bin/bash -c "source '$PROJECT_ROOT/lib/core/base.sh'
-        ensure_user_file '$HOME/.config/mole/file1.txt'
-        ensure_user_file '$HOME/.config/mole/file2.txt'
-        ensure_user_file '$HOME/.config/mole/file3.txt'
+        ensure_user_file '$HOME/.config/raccoon/file1.txt'
+        ensure_user_file '$HOME/.config/raccoon/file2.txt'
+        ensure_user_file '$HOME/.config/raccoon/file3.txt'
     "
 
-    [ -f "$HOME/.config/mole/file1.txt" ]
-    [ -f "$HOME/.config/mole/file2.txt" ]
-    [ -f "$HOME/.config/mole/file3.txt" ]
+    [ -f "$HOME/.config/raccoon/file1.txt" ]
+    [ -f "$HOME/.config/raccoon/file2.txt" ]
+    [ -f "$HOME/.config/raccoon/file3.txt" ]
 }
 
 @test "ensure functions handle concurrent calls safely" {

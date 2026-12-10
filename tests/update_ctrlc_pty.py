@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Ctrl-C in a terminal stops a Homebrew `mo update` at once (#2121).
+"""Ctrl-C in a terminal stops a Homebrew `ra update` at once (#2121).
 
 gtimeout and /usr/bin/timeout run brew in a process group of their own, so a
-terminal Ctrl-C reached neither and Mole waited out the 120 s budget. In a
+terminal Ctrl-C reached neither and Raccoon waited out the 120 s budget. In a
 terminal the fix hands brew the terminal: brew gets the SIGINT and the shell
 sees only its 130, so this drives a real pty rather than a signal to a group.
 """

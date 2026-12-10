@@ -571,7 +571,7 @@ load_mole_whitelist() {
     WHITELIST_PATTERNS=()
     WHITELIST_WARNINGS=()
 
-    local whitelist_file="$MOLE_USER_HOME/.config/mole/whitelist"
+    local whitelist_file="$MOLE_USER_HOME/.config/raccoon/whitelist"
     local whitelist_state=0
     mole_whitelist_file_state "$whitelist_file" || whitelist_state=$?
     [[ $whitelist_state -ne 2 ]] || return 1
@@ -1548,11 +1548,11 @@ prune_stale_mole_temp_files() {
     [[ -n "$root" && -d "$root" && ! -L "$root" ]] || return 0
 
     if is_root_user; then
-        [[ "$root" == "/private/var/root/.cache/mole/tmp" ]] || return 0
+        [[ "$root" == "/private/var/root/.cache/raccoon/tmp" ]] || return 0
     else
         invoking_home=$(get_invoking_home)
         [[ -n "$invoking_home" ]] || return 0
-        [[ "$root" == "${invoking_home%/}/.cache/mole/tmp" ]] || return 0
+        [[ "$root" == "${invoking_home%/}/.cache/raccoon/tmp" ]] || return 0
     fi
 
     find "$root" -mindepth 1 -maxdepth 1 \( -type f -o -type l \) \
@@ -1755,11 +1755,11 @@ ensure_mole_temp_root() {
         [[ -d "$root_home" && ! -L "$root_home" && -O "$root_home" ]] || root_home="/var/root"
         [[ -d "$root_home" && ! -L "$root_home" && -O "$root_home" ]] || return 1
 
-        local root_temp="$root_home/.cache/mole/tmp"
+        local root_temp="$root_home/.cache/raccoon/tmp"
         mkdir -p "$root_temp" 2> /dev/null || return 1
-        chmod 700 "$root_home/.cache" "$root_home/.cache/mole" "$root_temp" 2> /dev/null || true
+        chmod 700 "$root_home/.cache" "$root_home/.cache/raccoon" "$root_temp" 2> /dev/null || true
         root_temp=$(cd -P "$root_temp" 2> /dev/null && pwd) || return 1
-        [[ "$root_temp" == "$root_home/.cache/mole/tmp" && -d "$root_temp" && ! -L "$root_temp" && -O "$root_temp" ]] || return 1
+        [[ "$root_temp" == "$root_home/.cache/raccoon/tmp" && -d "$root_temp" && ! -L "$root_temp" && -O "$root_temp" ]] || return 1
 
         MOLE_RESOLVED_TMPDIR="$root_temp"
         export MOLE_RESOLVED_TMPDIR
@@ -1788,7 +1788,7 @@ ensure_mole_temp_root() {
     if [[ -z "$resolved" ]]; then
         invoking_home=$(get_invoking_home)
         if [[ -n "$invoking_home" ]]; then
-            resolved=$(probe_temp_root "$invoking_home/.cache/mole/tmp" true || true)
+            resolved=$(probe_temp_root "$invoking_home/.cache/raccoon/tmp" true || true)
         fi
     fi
 

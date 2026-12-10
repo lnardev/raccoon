@@ -18,7 +18,7 @@ pkg_receipt_nonstandard_app_paths() {
     [[ "${1:-}" == "--require-complete" ]] && require_complete=1
     # v2: a build whose seen-set leaked across calls in one shell could write
     # a fingerprinted v1 list that omitted apps an earlier call had seen.
-    local cache_file="${MOLE_PKG_RECEIPT_CACHE_FILE:-$HOME/.cache/mole/pkg_receipt_apps_v2}"
+    local cache_file="${MOLE_PKG_RECEIPT_CACHE_FILE:-$HOME/.cache/raccoon/pkg_receipt_apps_v2}"
     local cache_ttl=3600
     local now_epoch=0
     if declare -f get_epoch_seconds > /dev/null 2>&1; then

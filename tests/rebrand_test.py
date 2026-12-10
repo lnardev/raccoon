@@ -73,6 +73,18 @@ class RebrandLineTest(unittest.TestCase):
         brew = 'echo "brew uninstall mole && brew install mole --HEAD"'
         self.assertEqual(self.line(brew), brew)
 
+    def test_data_folders_become_raccoon_on_every_line(self) -> None:
+        for old, new in (
+            ('rm -rf "$HOME/.cache/mole" # SAFE: x', 'rm -rf "$HOME/.cache/raccoon" # SAFE: x'),
+            ('grep -q x "$HOME/Library/Logs/mole/operations.log"', 'grep -q x "$HOME/Library/Logs/raccoon/operations.log"'),
+            ('d="${XDG_CACHE_HOME:-$HOME/.cache}/mole"', 'd="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"'),
+            ('return filepath.Join(home, ".config", "mole", "x")', 'return filepath.Join(home, ".config", "raccoon", "x")'),
+            ("# kept in ~/.config/mole.", "# kept in ~/.config/raccoon."),
+        ):
+            self.assertEqual(self.line(old), new)
+        for text in ('@test "sweeps ~/.cache/mole" {', '"$HOME/Library/Logs/mole-e2e"', "*/library/logs/mole)", "brew --prefix/mole"):
+            self.assertEqual(self.line(text), text)
+
     def test_go_sources_are_candidates(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "cmd" / "status" / "main.go"
@@ -88,8 +100,6 @@ class RebrandLineTest(unittest.TestCase):
         for text in (
             'echo "$MOLE_DRY_RUN"',
             "mole_delete /tmp/x",
-            'dir="$HOME/.config/mole"',
-            'log="$HOME/Library/Logs/mole/operations.log"',
             "# Mole shell completion",
             'echo "https://github.com/tw93/Mole/releases"',
             'stage_root="/Library/MoleTrashStaging"',

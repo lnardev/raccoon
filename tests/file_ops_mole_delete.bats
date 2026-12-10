@@ -1127,16 +1127,16 @@ EOF
 
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ -L "$victim" ]] || return 1
-    local oplog="$oplog_home/Library/Logs/mole/operations.log"
+    local oplog="$oplog_home/Library/Logs/raccoon/operations.log"
     grep -Fq "] [uninstall] SKIPPED $victim (protected)" "$oplog" || { cat "$oplog"; return 1; }
     grep -Fq "] [clean] SKIPPED $victim (protected)" "$oplog" || { cat "$oplog"; return 1; }
 }
 
 @test "an unwritable operations.log warns once instead of failing silently" {
     local oplog_home="$SANDBOX/readonly-oplog-home"
-    mkdir -p "$oplog_home/Library/Logs/mole"
-    : > "$oplog_home/Library/Logs/mole/operations.log"
-    chmod 0444 "$oplog_home/Library/Logs/mole/operations.log"
+    mkdir -p "$oplog_home/Library/Logs/raccoon"
+    : > "$oplog_home/Library/Logs/raccoon/operations.log"
+    chmod 0444 "$oplog_home/Library/Logs/raccoon/operations.log"
 
     run env HOME="$oplog_home" /bin/bash --noprofile --norc <<EOF
 $(prelude)
@@ -1146,12 +1146,12 @@ log_operation_session_start clean
 log_operation_session_end clean 2 2
 EOF
 
-    chmod 0644 "$oplog_home/Library/Logs/mole/operations.log"
+    chmod 0644 "$oplog_home/Library/Logs/raccoon/operations.log"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     local warn_count
     warn_count=$(printf '%s\n' "$output" | grep -c "audit log unavailable" || true)
     [ "$warn_count" = "1" ] || { echo "$output"; return 1; }
-    [[ ! -s "$oplog_home/Library/Logs/mole/operations.log" ]] || return 1
+    [[ ! -s "$oplog_home/Library/Logs/raccoon/operations.log" ]] || return 1
 }
 
 @test "rotate_log_once rotates deletions.log over 5MB without eagerly creating it" {
@@ -1167,8 +1167,8 @@ set -euo pipefail
 source "$PROJECT_ROOT/lib/core/common.sh"
 EOF
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [[ ! -e "$rot_home/Library/Logs/mole/deletions.log" ]] || return 1
-    [[ ! -e "$rot_home/Library/Logs/mole/operations.log" ]] || return 1
+    [[ ! -e "$rot_home/Library/Logs/raccoon/deletions.log" ]] || return 1
+    [[ ! -e "$rot_home/Library/Logs/raccoon/operations.log" ]] || return 1
 
     run env -u MOLE_LOG_ROTATED -u _MOLE_DELETE_LOG_ROTATED_PATH -u MOLE_DELETE_LOG \
         HOME="$rot_home" PROJECT_ROOT="$PROJECT_ROOT" \
@@ -1178,7 +1178,7 @@ source "$PROJECT_ROOT/lib/core/common.sh"
 log_operation clean REMOVED /tmp/first-op 1KB
 EOF
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [ "$(/usr/bin/stat -f%Lp "$rot_home/Library/Logs/mole/operations.log")" = "600" ] || return 1
+    [ "$(/usr/bin/stat -f%Lp "$rot_home/Library/Logs/raccoon/operations.log")" = "600" ] || return 1
 
     # Oversized MOLE_DELETE_LOG (> 5MB) rotates to .old on load with 0600 perms
     # and does not eagerly recreate a 0-byte active file before the next write.
@@ -1231,7 +1231,7 @@ EOF
 
 @test "audit logs keep 0600 permissions without making read-only logs writable" {
     local perm_home="$SANDBOX/perm-home"
-    local log_dir="$perm_home/Library/Logs/mole"
+    local log_dir="$perm_home/Library/Logs/raccoon"
     mkdir -p "$log_dir"
 
     # Pre-existing 0644 logs and .old copies lose group/other bits on load.
@@ -1309,7 +1309,7 @@ EOF
 
 @test "audit log appends avoid subshell forks once log files exist" {
     local perf_home="$SANDBOX/hot-log-home"
-    local log_dir="$perf_home/Library/Logs/mole"
+    local log_dir="$perf_home/Library/Logs/raccoon"
     local del_log="$log_dir/deletions.log"
     local trace="$SANDBOX/hot-log-subshell.trace"
     mkdir -p "$log_dir"
@@ -1368,7 +1368,7 @@ EOF
 
 @test "audit log rotation skips directory or symlink .old targets and oversized read-only logs" {
     local guard_home="$SANDBOX/guard-home"
-    mkdir -p "$guard_home/Library/Logs/mole"
+    mkdir -p "$guard_home/Library/Logs/raccoon"
 
     # Directory at .old must not swallow the rotated log via mv into dir.
     local dir_old_log="$SANDBOX/dir-old/deletions.log"
@@ -1414,10 +1414,10 @@ EOF
 
     # Oversized 0444 logs must not rotate into a fresh writable 0600 file.
     local ro_home="$SANDBOX/oversized-ro-home"
-    local ro_oplog="$ro_home/Library/Logs/mole/operations.log"
-    local ro_dellog="$ro_home/Library/Logs/mole/deletions.log"
+    local ro_oplog="$ro_home/Library/Logs/raccoon/operations.log"
+    local ro_dellog="$ro_home/Library/Logs/raccoon/deletions.log"
     local ro_victim="$SANDBOX/oversized-ro-victim"
-    mkdir -p "$ro_home/Library/Logs/mole"
+    mkdir -p "$ro_home/Library/Logs/raccoon"
     : > "$ro_victim"
     if command -v mkfile > /dev/null 2>&1; then
         mkfile -n 5300k "$ro_oplog"
@@ -1461,7 +1461,7 @@ EOF
 
 @test "audit log writers refuse symlinked deletions.log and operations.log" {
     local sym_home="$SANDBOX/sym-log-home"
-    local log_dir="$sym_home/Library/Logs/mole"
+    local log_dir="$sym_home/Library/Logs/raccoon"
     mkdir -p "$log_dir"
 
     local op_target="$SANDBOX/op-decoy.txt"
@@ -1511,7 +1511,7 @@ EOF
 
 @test "audit log rotation replaces a read-only 0400 .old archive on a PTY without hanging" {
     local pty_home="$SANDBOX/pty-rot-home"
-    local log_dir="$pty_home/Library/Logs/mole"
+    local log_dir="$pty_home/Library/Logs/raccoon"
     mkdir -p "$log_dir"
     local del_log="$log_dir/deletions.log"
     printf 'older\n' > "${del_log}.old"
@@ -1559,7 +1559,7 @@ PY
 
 @test "concurrent audit log rotation preserves the rotated .old archive" {
     local conc_home="$SANDBOX/conc-rot-home"
-    local log_dir="$conc_home/Library/Logs/mole"
+    local log_dir="$conc_home/Library/Logs/raccoon"
     mkdir -p "$log_dir"
     local op_log="$log_dir/operations.log"
     local del_log="$log_dir/deletions.log"

@@ -109,7 +109,7 @@ def check_notice(script, expected_status=0, wait_marker=None, keys=b'', required
         master, slave = pty.openpty()
         env = dict(os.environ, HOME=home, TERM="xterm-256color", TEST_ROOT=str(root),
                    MOLE_TEST_MODE="1", MOLE_SKIP_MAIN="1", MOLE_TEST_NO_AUTH="1")
-        child = 'source "$TEST_ROOT/mole"; mkdir -p "$HOME/.cache/mole"; ' + script
+        child = 'source "$TEST_ROOT/mole"; mkdir -p "$HOME/.cache/raccoon"; ' + script
         inherited_mask = 'signal.pthread_sigmask(signal.SIG_BLOCK,{signal.SIGTERM}); ' if block_term else ''
         keeper = ('import subprocess,time,signal; signal.signal(signal.SIGINT,lambda *a:None); '
                   + inherited_mask
@@ -176,7 +176,7 @@ interactive_main_menu
 print('PASS: idle menu refreshes a delayed update without a keypress')
 
 setup = '''
-check_for_updates(){ echo CHECK_CALLED; printf 'Update 9.8.7 available, run mo update' > "$HOME/.cache/mole/update_message"; }
+check_for_updates(){ echo CHECK_CALLED; printf 'Update 9.8.7 available, run ra update' > "$HOME/.cache/raccoon/update_message"; }
 SCRIPT_DIR="$HOME/commands"
 mkdir -p "$SCRIPT_DIR/bin"
 '''

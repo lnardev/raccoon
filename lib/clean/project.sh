@@ -26,7 +26,7 @@ readonly PURGE_MAX_DEPTH_DEFAULT=6
 readonly DEFAULT_PURGE_SEARCH_PATHS=("${MOLE_PURGE_DEFAULT_SEARCH_PATHS[@]}")
 
 # Config file for custom purge paths.
-readonly PURGE_CONFIG_FILE="$HOME/.config/mole/purge_paths"
+readonly PURGE_CONFIG_FILE="$HOME/.config/raccoon/purge_paths"
 
 # Resolved search paths.
 PURGE_SEARCH_PATHS=()
@@ -69,7 +69,7 @@ is_project_container() {
     # up to date, and recovery needs a network restore, which purge must never
     # require (#1459). Same shape for vendor/ and Pods/. A container that
     # happens to share an artifact name stays reachable through
-    # ~/.config/mole/purge_paths, which bypasses discovery.
+    # ~/.config/raccoon/purge_paths, which bypasses discovery.
     local purge_target
     for purge_target in "${PURGE_TARGETS[@]}"; do
         if [[ "$basename" == "$purge_target" ]]; then
@@ -1787,7 +1787,7 @@ scan_purge_targets() {
     local scan_stage_timeout=""
 
     # Update current scanning path
-    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mole"
+    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"
     echo "$walk_path" > "$stats_dir/purge_scanning" 2> /dev/null || true
 
     emit_valid_cachedir_tag_dirs() {
@@ -3083,7 +3083,7 @@ clean_project_artifacts() {
                 "${temp}.verified" "${temp}.verified.probes" 2> /dev/null || true
         done
         # Clean up purge scanning file
-        local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mole"
+        local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"
         rm -f "$stats_dir/purge_scanning" 2> /dev/null || true
         echo ""
         exit 130
@@ -3300,7 +3300,7 @@ clean_project_artifacts() {
             wait "$interrupted_pid" 2> /dev/null || true
         done
         scan_pids=()
-        local interrupted_stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mole"
+        local interrupted_stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"
         rm -f "$interrupted_stats_dir/purge_scanning" 2> /dev/null || true
         local interrupted_temp
         for interrupted_temp in "${scan_temps[@]+"${scan_temps[@]}"}"; do
@@ -3316,7 +3316,7 @@ clean_project_artifacts() {
     fi
 
     # Stop the scanning monitor (removes purge_scanning file to signal completion)
-    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mole"
+    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"
     rm -f "$stats_dir/purge_scanning" 2> /dev/null || true
 
     # Give monitor process time to exit and clear its output
@@ -4205,7 +4205,7 @@ clean_project_artifacts() {
 
     # Clean selected items
     echo ""
-    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mole"
+    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"
     local cleaned_count=0
     local dry_run_mode="${MOLE_DRY_RUN:-0}"
     for idx in "${selected_indices[@]}"; do

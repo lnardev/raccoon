@@ -252,7 +252,7 @@ probe_project_artifact_hints() {
     local configured_roots=true
     while IFS= read -r path; do
         [[ -n "$path" ]] && scan_roots+=("$path")
-    done < <(mole_purge_read_paths_config "$HOME/.config/mole/purge_paths" literal 2> /dev/null)
+    done < <(mole_purge_read_paths_config "$HOME/.config/raccoon/purge_paths" literal 2> /dev/null)
     if [[ ${#scan_roots[@]} -eq 0 ]]; then
         scan_roots=("${MOLE_PURGE_DEFAULT_SEARCH_PATHS[@]}")
         configured_roots=false

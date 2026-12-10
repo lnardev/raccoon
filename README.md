@@ -26,7 +26,7 @@ Raccoon requires macOS 12 or newer and supports both Intel and Apple Silicon Mac
 curl -fsSL https://raw.githubusercontent.com/lnardev/raccoon/main/raccoon-install.sh | bash
 ```
 
-It installs into your home folder, without `sudo`, and links `ra` and `raccoon` into `~/.local/bin`. The `analyze` and `status` helpers are downloaded from this repository's releases and checksum-verified. If `~/.local/bin` is not on your `PATH`, the installer prints the line to add to `~/.zshrc`. A Mole you already have is left alone; both share `~/.config/mole` and the operation log.
+It installs into your home folder, without `sudo`, and links `ra` and `raccoon` into `~/.local/bin`. The `analyze` and `status` helpers are downloaded from this repository's releases and checksum-verified. If `~/.local/bin` is not on your `PATH`, the installer prints the line to add to `~/.zshrc`. A Mole you already have is left alone. The first install copies its whitelist and purge paths into `~/.config/raccoon`. A Mole installed beside it does not know Raccoon's log folder and would clean it; to keep Raccoon's history, run `mo clean --whitelist`, press Enter to save, then add `~/Library/Logs/raccoon` and `~/Library/Logs/raccoon/*`, one per line, to `~/.config/mole/whitelist`.
 
 **Update**
 
@@ -110,7 +110,7 @@ Raccoon can remove files, so it validates paths, protects shared and system-owne
 - `clean`, `uninstall`, `purge`, `installer`, `slim`, and `remove` can delete files, so review them with `--dry-run` first and add `--debug` when needed
 - Run Raccoon without `sudo`; it requests administrator access only when needed
 - `ra uninstall`, `ra analyze`, and `ra slim` route deletions to Trash by default after confirmation; `clean`, `purge`, and `installer` delete permanently. `ra uninstall --permanent` skips Trash
-- Cleanup activity is recorded in `~/Library/Logs/mole/operations.log`; review it with `ra history` or disable it with `MO_NO_OPLOG=1`
+- Cleanup activity is recorded in `~/Library/Logs/raccoon/operations.log`; review it with `ra history` or disable it with `MO_NO_OPLOG=1`
 - Protect caches with `ra clean --whitelist`, or maintenance items with `ra optimize --whitelist`
 - If the whitelist file cannot be read, `clean`, `purge`, and `optimize` stop instead of running without it
 
@@ -141,7 +141,7 @@ The examples below are shortened. Available items, sizes, and skip reasons depen
 
 ### Clean
 
-`ra clean` reviews known-safe caches, logs, temporary files, developer artifacts, and leftovers from apps that are no longer installed. It empties `~/.Trash` by default; to keep it, select Trash in `ra clean --whitelist`, the same menu that protects caches you want to keep. Volume Trashes such as `/Volumes/*/.Trashes` are not emptied with it. Selections persist in `~/.config/mole/whitelist`. Before adding custom paths, open the menu and press Enter to save the selections, then append one path per line. An existing file replaces the optional defaults; built-in safety protections still apply.
+`ra clean` reviews known-safe caches, logs, temporary files, developer artifacts, and leftovers from apps that are no longer installed. It empties `~/.Trash` by default; to keep it, select Trash in `ra clean --whitelist`, the same menu that protects caches you want to keep. Volume Trashes such as `/Volumes/*/.Trashes` are not emptied with it. Selections persist in `~/.config/raccoon/whitelist`. Before adding custom paths, open the menu and press Enter to save the selections, then append one path per line. An existing file replaces the optional defaults; built-in safety protections still apply.
 
 ```text
 $ ra clean
@@ -385,7 +385,7 @@ Estimated space freed: 6.00GB | Items: 2 | Free: 223.5GB
 <details>
 <summary><strong>Custom Scan Paths</strong></summary>
 
-Run `ra purge --paths` to configure scan directories, or edit `~/.config/mole/purge_paths` directly:
+Run `ra purge --paths` to configure scan directories, or edit `~/.config/raccoon/purge_paths` directly:
 
 ```shell
 ~/Documents/MyProjects

@@ -3423,7 +3423,7 @@ clean_dev_mobile
 EOF
     [ "$status" -eq 143 ] || { printf '%s\n' "$output"; return 1; }
     [[ "$(cat "$fixture_home/simctl.trace")" == $'delete succeeded\nrecount interrupted' ]] || return 1
-    local op_log="$fixture_home/Library/Logs/mole/operations.log"
+    local op_log="$fixture_home/Library/Logs/raccoon/operations.log"
     [ -f "$op_log" ] || return 1
     [ "$(grep -Fc 'REMOVED simctl delete unavailable (owner command)' "$op_log")" -eq 1 ]
 }

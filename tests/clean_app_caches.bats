@@ -3901,7 +3901,7 @@ SH
 @test "legacy analyzer cache sweep removes only flat analyzer files from ~/.cache/mole" {
     run env HOME="$BATS_TEST_TMPDIR/legacy-home" PROJECT_ROOT="$PROJECT_ROOT" /bin/bash --noprofile --norc <<'SCRIPT'
 set -euo pipefail
-root="$HOME/.cache/mole"
+root="$HOME/.cache/raccoon"
 mkdir -p "$root/analyzer" "$root/tmp"
 for i in 1 2 3; do printf x > "$root/abc00$i.cache"; done
 printf x > "$root/overview_sizes.json"
@@ -3924,16 +3924,16 @@ set -euo pipefail
 real="$HOME/elsewhere"
 mkdir -p "$real" "$HOME/.cache"
 printf x > "$real/a.cache"
-ln -s "$real" "$HOME/.cache/mole"
+ln -s "$real" "$HOME/.cache/raccoon"
 source "$PROJECT_ROOT/bin/clean.sh"
 DRY_RUN=false
 start_legacy_analyzer_cache_sweep
-sweep_legacy_analyzer_cache_now "$HOME/.cache/mole"
-rm "$HOME/.cache/mole"; mkdir "$HOME/.cache/mole"; printf x > "$HOME/.cache/mole/b.cache"
+sweep_legacy_analyzer_cache_now "$HOME/.cache/raccoon"
+rm "$HOME/.cache/raccoon"; mkdir "$HOME/.cache/raccoon"; printf x > "$HOME/.cache/raccoon/b.cache"
 DRY_RUN=true
 start_legacy_analyzer_cache_sweep
 sleep 0.5
-ls -A "$real" "$HOME/.cache/mole" | tr '\n' ' '
+ls -A "$real" "$HOME/.cache/raccoon" | tr '\n' ' '
 SCRIPT
     [ "$status" -eq 0 ]
     [[ "$output" == *"a.cache"* ]] || return 1
@@ -3943,7 +3943,7 @@ SCRIPT
 @test "clean starts the legacy analyzer cache sweep in the background" {
     run env HOME="$BATS_TEST_TMPDIR/legacy-bg" PROJECT_ROOT="$PROJECT_ROOT" /bin/bash --noprofile --norc <<'SCRIPT'
 set -euo pipefail
-root="$HOME/.cache/mole"
+root="$HOME/.cache/raccoon"
 mkdir -p "$root"
 for i in $(seq 1 200); do printf x > "$root/f$i.cache"; done
 printf x > "$root/version_check"

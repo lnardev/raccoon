@@ -320,7 +320,7 @@ clean_homebrew() {
     # gives brew, interruptible so Ctrl-C need not wait that out (#2121).
     local cleanup_timeout=120
     local autoremove_preview_timeout="${MOLE_TIMEOUT_PKG_LIST_SEC:-10}"
-    local brew_cache_file="${HOME}/.cache/mole/brew_last_cleanup"
+    local brew_cache_file="${HOME}/.cache/raccoon/brew_last_cleanup"
     if [[ "${DRY_RUN:-false}" == "true" ]]; then
         # Check if Homebrew cache is whitelisted
         if is_path_whitelisted "$HOME/Library/Caches/Homebrew"; then

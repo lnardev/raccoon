@@ -10,7 +10,7 @@ setup_file() {
     mole_test_setup_home clean-summary-cancel
 
     mkdir -p "$HOME/Library/Caches"
-    mkdir -p "$HOME/.config/mole"
+    mkdir -p "$HOME/.config/raccoon"
     for i in 1 2 3 4 5; do
         mkdir -p "$HOME/Library/Caches/cachedir$i"
     done
@@ -130,7 +130,7 @@ EOF
     [ "$status" -eq 124 ] || { echo "$output"; return 1; }
     [[ "$output" == *"Cancelled: clean_user_essentials timed out (exit 124)."* ]] || return 1
     grep -qF "WARNING: Cancelled: clean_user_essentials timed out (exit 124). Section: User essentials." \
-        "$HOME/Library/Logs/mole/mole.log"
+        "$HOME/Library/Logs/raccoon/mole.log"
 }
 
 @test "the innermost cancellation label wins over the step name" {
@@ -161,7 +161,7 @@ EOF
     [[ "$output" == *"Cancelled: Slow owner cache timed out (exit 124)."* ]] || return 1
     [[ "$output" != *"clean_app_caches timed out"* ]] || return 1
     grep -qF "WARNING: Cancelled: Slow owner cache timed out (exit 124). Section: App caches." \
-        "$HOME/Library/Logs/mole/mole.log"
+        "$HOME/Library/Logs/raccoon/mole.log"
 }
 
 @test "interrupted section (>=128) prints an interrupted summary" {
@@ -621,7 +621,7 @@ EOF
 }
 
 @test "clean writes session end marker on early abort and signal without duplicating normal exit" {
-    local log="$HOME/Library/Logs/mole/operations.log"
+    local log="$HOME/Library/Logs/raccoon/operations.log"
     rm -f "$log"
 
     # 1. Abort inside start_cleanup (preview file creation failure) after session start.

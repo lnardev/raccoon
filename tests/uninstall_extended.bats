@@ -195,11 +195,11 @@ EOF
 @test "remove_mole deletes manual binaries and caches but keeps the operation logs" {
     mkdir -p "$HOME/.local/bin"
     cp "$PROJECT_ROOT/mole" "$HOME/.local/bin/mole"
-    cp "$PROJECT_ROOT/mo" "$HOME/.local/bin/mo"
-    mkdir -p "$HOME/.config/mole" "$HOME/.cache/mole" "$HOME/Library/Logs/mole"
-    echo "protected-entry" > "$HOME/.config/mole/whitelist"
-    echo "[2026-10-16 09:00:00] [clean] REMOVED /tmp/x (1KB)" > "$HOME/Library/Logs/mole/operations.log"
-    printf '2026-10-16T09:00:00+0800\ttrash\t1\tok\t/tmp/x\n' > "$HOME/Library/Logs/mole/deletions.log"
+    write_mo_alias_fixture "$HOME/.local/bin/mo"
+    mkdir -p "$HOME/.config/raccoon" "$HOME/.cache/raccoon" "$HOME/Library/Logs/raccoon"
+    echo "protected-entry" > "$HOME/.config/raccoon/whitelist"
+    echo "[2026-10-16 09:00:00] [clean] REMOVED /tmp/x (1KB)" > "$HOME/Library/Logs/raccoon/operations.log"
+    printf '2026-10-16T09:00:00+0800\ttrash\t1\tok\t/tmp/x\n' > "$HOME/Library/Logs/raccoon/deletions.log"
 
     run env HOME="$HOME" PROJECT_ROOT="$PROJECT_ROOT" PATH="/usr/bin:/bin" MOLE_TEST_MODE=1 /bin/bash --noprofile --norc << 'EOF'
 set -euo pipefail
@@ -239,13 +239,13 @@ EOF
     [ "$status" -eq 0 ]
     [ ! -f "$HOME/.local/bin/mole" ] || return 1
     [ ! -f "$HOME/.local/bin/mo" ] || return 1
-    [ ! -d "$HOME/.config/mole" ] || return 1
-    [ ! -d "$HOME/.cache/mole" ] || return 1
+    [ ! -d "$HOME/.config/raccoon" ] || return 1
+    [ ! -d "$HOME/.cache/raccoon" ] || return 1
     # The audit logs are the only record of what Mole removed, and Mole Mac
     # reads the same folder; removing the CLI must not erase them.
-    grep -Fq "REMOVED /tmp/x" "$HOME/Library/Logs/mole/operations.log" || return 1
-    grep -Fq "/tmp/x" "$HOME/Library/Logs/mole/deletions.log" || return 1
-    [[ "$output" == *"Library/Logs/mole (kept, operation history)"* ]] || return 1
+    grep -Fq "REMOVED /tmp/x" "$HOME/Library/Logs/raccoon/operations.log" || return 1
+    grep -Fq "/tmp/x" "$HOME/Library/Logs/raccoon/deletions.log" || return 1
+    [[ "$output" == *"Library/Logs/raccoon (kept, operation history)"* ]] || return 1
     # Config is user-authored state and must survive in the Trash (#1346).
     [ -f "$HOME/.Trash/mole-config/whitelist" ] || return 1
 }
@@ -278,7 +278,7 @@ EOF
     local iso="$BATS_TEST_TMPDIR/changed-remove"
     mkdir -p "$iso/.local/bin"
     cp "$PROJECT_ROOT/mole" "$iso/.local/bin/mole"
-    cp "$PROJECT_ROOT/mo" "$iso/.local/bin/mo"
+    write_mo_alias_fixture "$iso/.local/bin/mo"
     run env HOME="$iso" PROJECT_ROOT="$PROJECT_ROOT" MOLE_TEST_MODE=1 MOLE_TEST_NO_AUTH=1 \
         /bin/bash --noprofile --norc <<'EOF'
 set -euo pipefail
@@ -314,7 +314,8 @@ EOF
     for name in ascii utf8; do
         iso="$BATS_TEST_TMPDIR/pin-$name"
         mkdir -p "$iso/source" "$iso/.local/bin"
-        cp "$PROJECT_ROOT/mole" "$PROJECT_ROOT/mo" "$iso/source/"
+        cp "$PROJECT_ROOT/mole" "$iso/source/"
+        write_mo_alias_fixture "$iso/source/mo"
         if [[ "$name" == utf8 ]]; then
             config_dir="$iso/三/É"
         else
@@ -388,14 +389,14 @@ EOF
 @test "remove_mole preserves custom config and unrelated default settings (#1589)" {
     local iso="$HOME/custom-remove"
     mkdir -p "$iso/.local/bin" "$iso/.local/lib/core" "$iso/.local/lib/python3"
-    mkdir -p "$iso/.config/mole"
+    mkdir -p "$iso/.config/raccoon"
     cp "$PROJECT_ROOT/mole" "$iso/.local/bin/mole"
-    cp "$PROJECT_ROOT/mo" "$iso/.local/bin/mo"
+    write_mo_alias_fixture "$iso/.local/bin/mo"
     touch "$iso/.local/lib/core/common.sh" "$iso/.local/install_channel"
     echo foreign > "$iso/.local/bin/other-tool"
     echo foreign > "$iso/.local/lib/python3/user-data"
     echo custom > "$iso/.local/whitelist"
-    echo default > "$iso/.config/mole/whitelist"
+    echo default > "$iso/.config/raccoon/whitelist"
 
     run env HOME="$iso" PROJECT_ROOT="$PROJECT_ROOT" PATH="/usr/bin:/bin" MOLE_TEST_MODE=1 \
         MOLE_CONFIG_DIR="$iso/.local" /bin/bash --noprofile --norc << 'EOF'
@@ -407,7 +408,7 @@ EOF
     [ -f "$iso/.local/bin/other-tool" ] || return 1
     [ -f "$iso/.local/lib/python3/user-data" ] || return 1
     [ -f "$iso/.local/whitelist" ] || return 1
-    [ -f "$iso/.config/mole/whitelist" ] || return 1
+    [ -f "$iso/.config/raccoon/whitelist" ] || return 1
     [ ! -e "$iso/.local/bin/mole" ] || return 1
     [[ "$output" == *"$iso/.local (kept for manual review)"* ]]
 }
@@ -415,11 +416,11 @@ EOF
 @test "remove_mole custom config preview never promises a whole-directory move (#1589)" {
     local iso="$HOME/custom-preview"
     local custom="$iso/Library/Application Support/mole"
-    mkdir -p "$iso/.local/bin" "$custom/lib/core" "$iso/.config/mole"
+    mkdir -p "$iso/.local/bin" "$custom/lib/core" "$iso/.config/raccoon"
     cp "$PROJECT_ROOT/mole" "$iso/.local/bin/mole"
     touch "$custom/lib/core/common.sh"
     echo custom > "$custom/whitelist"
-    echo default > "$iso/.config/mole/whitelist"
+    echo default > "$iso/.config/raccoon/whitelist"
 
     run env HOME="$iso" PROJECT_ROOT="$PROJECT_ROOT" PATH="/usr/bin:/bin" MOLE_TEST_MODE=1 \
         MOLE_CONFIG_DIR="$custom" /bin/bash "$PROJECT_ROOT/mole" remove --dry-run
@@ -429,7 +430,7 @@ EOF
     [[ "$output" != *"Would move to Trash:"* ]] || return 1
     [ -f "$iso/.local/bin/mole" ] || return 1
     [ -f "$custom/whitelist" ] || return 1
-    [ -f "$iso/.config/mole/whitelist" ]
+    [ -f "$iso/.config/raccoon/whitelist" ]
 }
 
 @test "remove config resolution distinguishes pinned installs from source and Homebrew" {
@@ -450,17 +451,17 @@ is_homebrew_install() { return 0; }
 printf 'BREW=%s\n' "$(_remove_config_dir)"
 EOF
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"SOURCE=$HOME/.config/mole"* ]] || return 1
+    [[ "$output" == *"SOURCE=$HOME/.config/raccoon"* ]] || return 1
     [[ "$output" == *"CUSTOM=$HOME/custom-config"* ]] || return 1
     [[ "$output" == *"COLOCATED=$HOME/custom-config"* ]] || return 1
-    [[ "$output" == *"BREW=$HOME/.config/mole"* ]]
+    [[ "$output" == *"BREW=$HOME/.config/raccoon"* ]]
 }
 
 @test "remove_mole dry-run keeps manual binaries and caches" {
     mkdir -p "$HOME/.local/bin"
     cp "$PROJECT_ROOT/mole" "$HOME/.local/bin/mole"
-    cp "$PROJECT_ROOT/mo" "$HOME/.local/bin/mo"
-    mkdir -p "$HOME/.config/mole" "$HOME/.cache/mole" "$HOME/Library/Logs/mole"
+    write_mo_alias_fixture "$HOME/.local/bin/mo"
+    mkdir -p "$HOME/.config/raccoon" "$HOME/.cache/raccoon" "$HOME/Library/Logs/raccoon"
 
     run env HOME="$HOME" PROJECT_ROOT="$PROJECT_ROOT" PATH="/usr/bin:/bin" MOLE_TEST_MODE=1 /bin/bash --noprofile --norc << 'EOF'
 set -euo pipefail
@@ -474,24 +475,24 @@ EOF
     [[ "$output" == *"DRY RUN MODE"* ]] || return 1
     [ -f "$HOME/.local/bin/mole" ]
     [ -f "$HOME/.local/bin/mo" ]
-    [ -d "$HOME/.config/mole" ]
-    [ -d "$HOME/.cache/mole" ]
-    [ -d "$HOME/Library/Logs/mole" ]
-    [[ "$output" == *"Library/Logs/mole (kept, operation history)"* ]] || return 1
-    [[ "$output" != *"Would remove: $HOME/Library/Logs/mole"* ]] || return 1
+    [ -d "$HOME/.config/raccoon" ]
+    [ -d "$HOME/.cache/raccoon" ]
+    [ -d "$HOME/Library/Logs/raccoon" ]
+    [[ "$output" == *"Library/Logs/raccoon (kept, operation history)"* ]] || return 1
+    [[ "$output" != *"Would remove: $HOME/Library/Logs/raccoon"* ]] || return 1
 }
 
 @test "remove_mole test mode ignores PATH installs outside test HOME" {
-    mkdir -p "$HOME/.local/bin" "$HOME/.config/mole" "$HOME/.cache/mole" "$HOME/Library/Logs/mole"
+    mkdir -p "$HOME/.local/bin" "$HOME/.config/raccoon" "$HOME/.cache/raccoon" "$HOME/Library/Logs/raccoon"
     cp "$PROJECT_ROOT/mole" "$HOME/.local/bin/mole"
-    cp "$PROJECT_ROOT/mo" "$HOME/.local/bin/mo"
+    write_mo_alias_fixture "$HOME/.local/bin/mo"
 
     # Executable genuine launchers first on PATH: empty or non-executable files
     # are invisible to command -v, so they could not tell a skipped lookup from
     # a lookup whose result was ignored.
     fake_global_bin="$(mktemp -d "${BATS_TEST_DIRNAME}/tmp-remove-path.XXXXXX")"
     cp "$PROJECT_ROOT/mole" "$fake_global_bin/mole"
-    cp "$PROJECT_ROOT/mo" "$fake_global_bin/mo"
+    write_mo_alias_fixture "$fake_global_bin/mo"
     chmod +x "$fake_global_bin/mole" "$fake_global_bin/mo"
     cat > "$fake_global_bin/brew" << 'EOF'
 #!/bin/bash
@@ -529,9 +530,10 @@ EOF
         # shellcheck disable=SC2016 # The fixture script expands its own HOME.
         printf '%s\n' '#!/bin/bash' 'touch "$HOME/EXECUTED"' > "$foreign/$name"
         chmod +x "$foreign/$name"
-        cp "$PROJECT_ROOT/$name" "$genuine/$name"
-        chmod +x "$genuine/$name"
     done
+    cp "$PROJECT_ROOT/mole" "$genuine/mole"
+    write_mo_alias_fixture "$genuine/mo"
+    chmod +x "$genuine/mole" "$genuine/mo"
 
     for first_on_path in foreign genuine; do
         if [[ "$first_on_path" == foreign ]]; then
@@ -4104,7 +4106,7 @@ INNER
 @test "remove_mole clears shell completion integration and follows rc symlinks" {
     mkdir -p "$HOME/.local/bin" "$HOME/dotfiles" "$HOME/.config/fish/completions"
     cp "$PROJECT_ROOT/mole" "$HOME/.local/bin/mole"
-    cp "$PROJECT_ROOT/mo" "$HOME/.local/bin/mo"
+    write_mo_alias_fixture "$HOME/.local/bin/mo"
     cat > "$HOME/.zshrc" << 'RC'
 # user zsh setting
 # Mole shell completion
@@ -4153,10 +4155,10 @@ EOF
 }
 
 @test "remove_mole preserves multi-level rc links and unrelated completion tools" {
-    mkdir -p "$HOME/.local/bin" "$HOME/dotfiles" "$HOME/.config/fish/completions" "$HOME/.cache/mole" "$HOME/Library/Logs/mole"
+    mkdir -p "$HOME/.local/bin" "$HOME/dotfiles" "$HOME/.config/fish/completions" "$HOME/.cache/raccoon" "$HOME/Library/Logs/raccoon"
     rm -f "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.bash_profile"
     cp "$PROJECT_ROOT/mole" "$HOME/.local/bin/mole"
-    cp "$PROJECT_ROOT/mo" "$HOME/.local/bin/mo"
+    write_mo_alias_fixture "$HOME/.local/bin/mo"
     cat > "$HOME/dotfiles/real-zshrc" << 'RC'
 # user setting
 # Mole shell completion
@@ -4186,11 +4188,11 @@ EOF
     grep -Fq 'gizmo completion zsh' "$HOME/dotfiles/real-zshrc" || return 1
     ! grep -Fq 'Mole shell completion' "$HOME/.config/fish/completions/mole.fish" 2> /dev/null || return 1
     [ ! -e "$HOME/.config/fish/completions/mole.fish" ] || return 1
-    grep -Fq "REMOVED $HOME/.zshrc (shell completion)" "$HOME/Library/Logs/mole/operations.log" || return 1
-    grep -Fq "REMOVED $HOME/.config/fish/completions/mole.fish (fish completion)" "$HOME/Library/Logs/mole/operations.log" || return 1
-    grep -Fq "REMOVED $HOME/.cache/mole (cache)" "$HOME/Library/Logs/mole/operations.log" || return 1
-    grep -Fq "REMOVED $HOME/.local/bin/mole (launcher)" "$HOME/Library/Logs/mole/operations.log" || return 1
-    grep -Fq "REMOVED $HOME/.local/bin/mo (launcher)" "$HOME/Library/Logs/mole/operations.log" || return 1
+    grep -Fq "REMOVED $HOME/.zshrc (shell completion)" "$HOME/Library/Logs/raccoon/operations.log" || return 1
+    grep -Fq "REMOVED $HOME/.config/fish/completions/mole.fish (fish completion)" "$HOME/Library/Logs/raccoon/operations.log" || return 1
+    grep -Fq "REMOVED $HOME/.cache/raccoon (cache)" "$HOME/Library/Logs/raccoon/operations.log" || return 1
+    grep -Fq "REMOVED $HOME/.local/bin/mole (launcher)" "$HOME/Library/Logs/raccoon/operations.log" || return 1
+    grep -Fq "REMOVED $HOME/.local/bin/mo (launcher)" "$HOME/Library/Logs/raccoon/operations.log" || return 1
 }
 
 @test "remove_mole dry run lists shell completion without deleting it" {
@@ -4509,9 +4511,9 @@ EOF
 
 @test "remove_mole without a terminal exits nonzero and removes nothing" {
     local iso="$BATS_TEST_TMPDIR/no-tty-remove"
-    mkdir -p "$iso/.local/bin" "$iso/.config/mole" "$iso/.cache/mole"
+    mkdir -p "$iso/.local/bin" "$iso/.config/raccoon" "$iso/.cache/raccoon"
     cp "$PROJECT_ROOT/mole" "$iso/.local/bin/mole"
-    cp "$PROJECT_ROOT/mo" "$iso/.local/bin/mo"
+    write_mo_alias_fixture "$iso/.local/bin/mo"
 
     run env -u MOLE_TEST_MODE HOME="$iso" PROJECT_ROOT="$PROJECT_ROOT" \
         /bin/bash --noprofile --norc << 'EOF'
@@ -4526,8 +4528,8 @@ EOF
     [[ "$output" == *"interactive terminal"* ]] || { echo "$output"; return 1; }
     [ -f "$iso/.local/bin/mole" ] || return 1
     [ -f "$iso/.local/bin/mo" ] || return 1
-    [ -d "$iso/.config/mole" ] || return 1
-    [ -d "$iso/.cache/mole" ] || return 1
+    [ -d "$iso/.config/raccoon" ] || return 1
+    [ -d "$iso/.cache/raccoon" ] || return 1
 }
 
 @test "uninstall summary states Trash bytes without calling them freed" {

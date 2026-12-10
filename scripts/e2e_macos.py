@@ -43,7 +43,7 @@ FIXTURE_REPO = "iina/iina"
 FIXTURE_APP = "IINA"
 FIXTURE_BUNDLE = "com.colliderli.iina"
 APP_PATH = Path("/Applications") / f"{FIXTURE_APP}.app"
-OPLOG = HOME / "Library/Logs/mole/operations.log"
+OPLOG = HOME / "Library/Logs/raccoon/operations.log"
 TRASH = HOME / ".Trash"
 LEFTOVER_ROOTS = [
     "Library/Preferences", "Library/Application Support", "Library/Caches",

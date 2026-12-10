@@ -1,7 +1,6 @@
 ---
 paths:
   - "mole"
-  - "mo"
   - "install.sh"
   - "lib/manage/update.sh"
   - "lib/manage/remove.sh"
@@ -42,9 +41,9 @@ paths:
 
 ## Self-removal (`lib/manage/remove.sh`)
 
-- **`mo remove` preserves non-default config roots.** `install.sh --config` can merge into a shared directory such as `~/.local`; a Mole library and familiar top-level `bin` / `lib` names do not prove ownership of their contents. Do not move a custom root wholesale or substitute another install's default config when ownership is unknown. Resolve the pinned install separately from source checkout and Homebrew layouts, show the custom path as kept for manual review, and move only the reserved `~/.config/mole` root to Trash.
+- **`mo remove` preserves non-default config roots.** `install.sh --config` can merge into a shared directory such as `~/.local`; a Mole library and familiar top-level `bin` / `lib` names do not prove ownership of their contents. Do not move a custom root wholesale or substitute another install's default config when ownership is unknown. Resolve the pinned install separately from source checkout and Homebrew layouts, show the custom path as kept for manual review, and move only the reserved `~/.config/raccoon` root to Trash.
 - A filename of `mo` or `mole` is not launcher ownership: inspect released launcher signatures without executing the candidate, byte-wise (`LC_ALL=C` awk), so a launcher whose pinned path is not valid UTF-8 is still recognized, and recheck after confirmation before unlinking aliases or entrypoints. The channel receipt still follows the selected install before the default.
 - Locked by the `#1589` cases in `tests/uninstall_extended.bats` and `tests/update.bats`, plus `remove_mole recognizes a launcher already pinned with invalid UTF-8 (UTF-8 locale)` and `remove_mole PATH discovery lists genuine launchers and never foreign commands` in `tests/uninstall_extended.bats`.
 - **Shell integration.** `mo completion` and `mo remove` share `MOLE_COMPLETION_LINE_PATTERN` and `mole_resolve_link_chain` in `lib/core/base.sh`; do not duplicate them. Match only the exact `# Mole shell completion` marker and whole generated eval/source/Fish lines. Keep quoted mentions and mixed user commands: the former boundary `(^|[^[:alnum:]_-])(mole|mo)[[:space:]]+completion` spares `gizmo completion zsh`, but a `(mole|mo) completion` mention alone does not prove ownership. For `~/.zshrc`, `~/.bashrc`, `~/.bash_profile` and `~/.config/fish/config.fish`, follow the full symlink chain and rename over its final target, preserving all links and target mode. Self-removal also deletes `~/.config/fish/completions/{mole,mo}.fish`; dry-run only lists changes. Log each rc edit, Fish deletion, launcher and cache removal through `log_operation`. Removal failures name the path and exit nonzero. Locked by `remove_mole preserves multi-level rc links and unrelated completion tools`, the `remove_mole` completion and partial-failure cases, and `completion removal preserves quoted and mixed commands byte for byte` in `tests/uninstall_extended.bats`, plus `completion normalization keeps user lines mentioning Mole completion` in `tests/completion.bats`.
 - **Removal confirmation needs a real terminal unless a test flag is set.** A failed or empty `read` is not Enter: `mo remove` exits 1 when stdin is not a TTY under production, while `MOLE_TEST_MODE` may drive the prompt through a pipe. Locked by `remove_mole without a terminal exits nonzero and removes nothing` in `tests/uninstall_extended.bats`.
-- `mo remove` keeps `~/Library/Logs/mole` (operations.log rule in `AGENTS.md`).
+- `mo remove` keeps `~/Library/Logs/raccoon` (operations.log rule in `AGENTS.md`).

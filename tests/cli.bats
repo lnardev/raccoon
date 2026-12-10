@@ -48,7 +48,7 @@ setup_file() {
 
 teardown_file() {
 	if [[ "$HOME" == "${BATS_TEST_DIRNAME}/tmp-"* ]]; then
-		rm -rf "$HOME/.config/mole"
+		rm -rf "$HOME/.config/raccoon"
 		rm -rf "$HOME"
 	fi
 	if [[ -n "${ORIGINAL_HOME:-}" ]]; then
@@ -107,8 +107,8 @@ setup() {
 		printf 'FATAL: HOME is not a test temp dir: %s\n' "$HOME" >&2
 		return 1
 	fi
-	rm -rf "$HOME/.config/mole"
-	mkdir -p "$HOME/.config/mole"
+	rm -rf "$HOME/.config/raccoon"
+	mkdir -p "$HOME/.config/raccoon"
 }
 
 @test "mole --help prints command overview" {
@@ -280,8 +280,8 @@ SCRIPT
 
 @test "mole --version shows nightly channel metadata" {
 	expected_version="$(grep '^VERSION=' "$PROJECT_ROOT/mole" | head -1 | sed 's/VERSION=\"\(.*\)\"/\1/')"
-	mkdir -p "$HOME/.config/mole"
-	cat > "$HOME/.config/mole/install_channel" <<'EOF'
+	mkdir -p "$HOME/.config/raccoon"
+	cat > "$HOME/.config/raccoon/install_channel" <<'EOF'
 CHANNEL=nightly
 EOF
 
@@ -501,8 +501,8 @@ EOF
 set -euo pipefail
 HOME="$(mktemp -d)"
 export HOME MOLE_TEST_MODE=1 MOLE_SKIP_MAIN=1
-mkdir -p "$HOME/.cache/mole"
-msg_cache="$HOME/.cache/mole/update_message"
+mkdir -p "$HOME/.cache/raccoon"
+msg_cache="$HOME/.cache/raccoon/update_message"
 printf 'Update 1.43.0 available, run ra update\n' > "$msg_cache"
 touch -t 200001010000 "$msg_cache"
 source "$PROJECT_ROOT/mole"
@@ -519,8 +519,8 @@ EOF
 set -euo pipefail
 HOME="$(mktemp -d)"
 export HOME MOLE_TEST_MODE=1 MOLE_SKIP_MAIN=1
-mkdir -p "$HOME/.cache/mole"
-printf 'update available\n' > "$HOME/.cache/mole/update_message"
+mkdir -p "$HOME/.cache/raccoon"
+printf 'update available\n' > "$HOME/.cache/raccoon/update_message"
 source "$PROJECT_ROOT/mole"
 show_brand_banner() { :; }
 show_main_menu() { :; }
@@ -547,8 +547,8 @@ set -euo pipefail
 HOME="$(mktemp -d)"
 export HOME MOLE_TEST_MODE=1 MOLE_SKIP_MAIN=1
 export MOLE_CONFIG_DIR="$HOME/config"
-mkdir -p "$HOME/.cache/mole" "$MOLE_CONFIG_DIR"
-msg_cache="$HOME/.cache/mole/update_message"
+mkdir -p "$HOME/.cache/raccoon" "$MOLE_CONFIG_DIR"
+msg_cache="$HOME/.cache/raccoon/update_message"
 receipt="$MOLE_CONFIG_DIR/install_channel"
 nightly_notice='New nightly commit bbbbbbb available, run ra update --nightly'
 source "$PROJECT_ROOT/mole"
@@ -569,8 +569,8 @@ press_u nightly "$nightly_notice"
 press_u nightly 'Update 9.8.7 available, run ra update'
 press_u stable "$nightly_notice"
 # No receipt of its own: the default one belongs to another install.
-mkdir -p "$HOME/.config/mole"
-printf 'CHANNEL=nightly\n' > "$HOME/.config/mole/install_channel"
+mkdir -p "$HOME/.config/raccoon"
+printf 'CHANNEL=nightly\n' > "$HOME/.config/raccoon/install_channel"
 printf '%s\n' "$nightly_notice" > "$msg_cache"
 rm -f "$receipt"
 ( interactive_main_menu )
@@ -696,12 +696,12 @@ EOF
 }
 
 @test "mo clean --debug creates debug log file" {
-	mkdir -p "$HOME/.config/mole"
+	mkdir -p "$HOME/.config/raccoon"
 	run env HOME="$HOME" TERM="xterm-256color" MOLE_TEST_MODE=1 MO_DEBUG=1 "$PROJECT_ROOT/mole" clean --dry-run
 	[ "$status" -eq 0 ]
 	MOLE_OUTPUT="$output"
 
-	DEBUG_LOG="$HOME/Library/Logs/mole/mole_debug_session.log"
+	DEBUG_LOG="$HOME/Library/Logs/raccoon/mole_debug_session.log"
 	[ -f "$DEBUG_LOG" ]
 
 	run grep "Raccoon Debug Session" "$DEBUG_LOG"
@@ -711,7 +711,7 @@ EOF
 }
 
 @test "mo clean without debug does not show debug log path" {
-	mkdir -p "$HOME/.config/mole"
+	mkdir -p "$HOME/.config/raccoon"
 	run env HOME="$HOME" TERM="xterm-256color" MOLE_TEST_MODE=1 MO_DEBUG=0 "$PROJECT_ROOT/mole" clean --dry-run
 	[ "$status" -eq 0 ]
 
@@ -719,11 +719,11 @@ EOF
 }
 
 @test "mo clean --debug logs system info" {
-	mkdir -p "$HOME/.config/mole"
+	mkdir -p "$HOME/.config/raccoon"
 	run env HOME="$HOME" TERM="xterm-256color" MOLE_TEST_MODE=1 MO_DEBUG=1 "$PROJECT_ROOT/mole" clean --dry-run
 	[ "$status" -eq 0 ]
 
-	DEBUG_LOG="$HOME/Library/Logs/mole/mole_debug_session.log"
+	DEBUG_LOG="$HOME/Library/Logs/raccoon/mole_debug_session.log"
 
 	run grep "User:" "$DEBUG_LOG"
 	[ "$status" -eq 0 ]
@@ -1162,7 +1162,7 @@ SCRIPT
 	cat >"$pam_file" <<'EOF'
 auth       sufficient     pam_opendirectory.so
 EOF
-	rm -f "$HOME/Library/Logs/mole/operations.log"
+	rm -f "$HOME/Library/Logs/raccoon/operations.log"
 
 	fake_bin="$HOME/fake-bin-logged"
 	create_fake_utils "$fake_bin"
@@ -1172,7 +1172,7 @@ EOF
 	run env HOME="$HOME" PATH="$fake_bin:$PATH" MOLE_TEST_MODE=1 MOLE_PAM_SUDO_FILE="$pam_file" "$PROJECT_ROOT/bin/touchid.sh" disable
 	[ "$status" -eq 0 ]
 
-	run cat "$HOME/Library/Logs/mole/operations.log"
+	run cat "$HOME/Library/Logs/raccoon/operations.log"
 	[[ "$output" == *"[touchid] REBUILT $pam_file (touchid enabled)"* ]] || return 1
 	[[ "$output" == *"[touchid] REBUILT $pam_file (touchid disabled)"* ]] || return 1
 }

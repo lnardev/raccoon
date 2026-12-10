@@ -175,13 +175,13 @@ _remove_config_dir() {
             candidate=""
         fi
     fi
-    candidate="${candidate:-${HOME%/}/.config/mole}"
+    candidate="${candidate:-${HOME%/}/.config/raccoon}"
     printf '%s\n' "${candidate%/}"
 }
 
 # A copy raccoon-install.sh made owns only its folder and the two links into it.
-# Mole may be installed beside it and shares config, cache and logs, so none of
-# those, no `mole` or `mo` launcher and no Homebrew formula are touched.
+# Config, cache and logs are kept, and a Mole installed beside it (its data, its
+# `mole` and `mo` launchers, its Homebrew formula) is not touched.
 remove_raccoon_install() {
     local dry_run_mode="$1"
     local home="$HOME/.local/share/raccoon" name link versions
@@ -439,15 +439,15 @@ remove_mole() {
             [[ -n "$completion_fish" ]] || continue
             echo -e "  ${GRAY}${ICON_LIST} Would remove: $completion_fish${NC}"
         done < <(_remove_completion_fish_files)
-        [[ -d "$HOME/.cache/mole" ]] && echo -e "  ${GRAY}${ICON_LIST} Would remove: $HOME/.cache/mole${NC}"
+        [[ -d "$HOME/.cache/raccoon" ]] && echo -e "  ${GRAY}${ICON_LIST} Would remove: $HOME/.cache/raccoon${NC}"
         if [[ -d "$remove_config_dir" ]]; then
-            if [[ "$remove_config_dir" == "${HOME%/}/.config/mole" ]]; then
+            if [[ "$remove_config_dir" == "${HOME%/}/.config/raccoon" ]]; then
                 echo -e "  ${GRAY}${ICON_LIST} Would move to Trash: $remove_config_dir${NC}"
             else
                 echo "  ${ICON_LIST} $remove_config_dir (kept for manual review)"
             fi
         fi
-        [[ -d "$HOME/Library/Logs/mole" ]] && echo "  ${ICON_LIST} $HOME/Library/Logs/mole (kept, operation history)"
+        [[ -d "$HOME/Library/Logs/raccoon" ]] && echo "  ${ICON_LIST} $HOME/Library/Logs/raccoon (kept, operation history)"
 
         printf '\n%s\n\n' "${GREEN}${ICON_SUCCESS}${NC} Dry run complete, no changes made"
         exit 0
@@ -470,13 +470,13 @@ remove_mole() {
         [[ -n "$completion_fish" ]] || continue
         echo "  ${ICON_LIST} $completion_fish"
     done < <(_remove_completion_fish_files)
-    if [[ "$remove_config_dir" == "${HOME%/}/.config/mole" ]]; then
-        echo "  ${ICON_LIST} ~/.config/mole (to Trash)"
+    if [[ "$remove_config_dir" == "${HOME%/}/.config/raccoon" ]]; then
+        echo "  ${ICON_LIST} ~/.config/raccoon (to Trash)"
     elif [[ -d "$remove_config_dir" ]]; then
         echo "  ${ICON_LIST} $remove_config_dir (kept for manual review)"
     fi
-    echo "  ${ICON_LIST} ~/.cache/mole"
-    [[ -d "$HOME/Library/Logs/mole" ]] && echo "  ${ICON_LIST} ~/Library/Logs/mole (kept, operation history)"
+    echo "  ${ICON_LIST} ~/.cache/raccoon"
+    [[ -d "$HOME/Library/Logs/raccoon" ]] && echo "  ${ICON_LIST} ~/Library/Logs/raccoon (kept, operation history)"
     _remove_confirm || exit 0
 
     local has_error=false
@@ -528,18 +528,18 @@ remove_mole() {
     if ! _remove_completion_integration; then
         has_error=true
     fi
-    if [[ -d "$HOME/.cache/mole" ]]; then
-        if ! rm -rf "$HOME/.cache/mole"; then # SAFE: hardcoded Mole-owned dir, -d guarded
-            log_warning "Could not remove $HOME/.cache/mole"
+    if [[ -d "$HOME/.cache/raccoon" ]]; then
+        if ! rm -rf "$HOME/.cache/raccoon"; then # SAFE: hardcoded Mole-owned dir, -d guarded
+            log_warning "Could not remove $HOME/.cache/raccoon"
             has_error=true
         else
-            _remove_log_removed "$HOME/.cache/mole" "cache"
+            _remove_log_removed "$HOME/.cache/raccoon" "cache"
         fi
     fi
     # --config can merge into a shared tree such as ~/.local. Neither known
     # top-level names nor a recursive filename inventory proves ownership.
     # Only the reserved default config root can be moved as a whole.
-    if [[ "$remove_config_dir" == "${HOME%/}/.config/mole" && -d "$remove_config_dir" ]]; then
+    if [[ "$remove_config_dir" == "${HOME%/}/.config/raccoon" && -d "$remove_config_dir" ]]; then
         # The config dir holds user-authored state (whitelist, purge config),
         # which is the one thing here a reinstall cannot rebuild. Move it to
         # Trash so it stays recoverable (#1346); the cache around it is
@@ -557,7 +557,7 @@ remove_mole() {
             log_warning "Could not move $remove_config_dir to Trash; left in place"
         fi
     fi
-    # ~/Library/Logs/mole stays. operations.log and deletions.log are the
+    # ~/Library/Logs/raccoon stays. operations.log and deletions.log are the
     # only record of what Mole removed, support answers deletion reports from
     # them, and Mole Mac reads the same folder for its own history.
 

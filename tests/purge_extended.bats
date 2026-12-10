@@ -91,7 +91,7 @@ EOF_RESULT
 set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
 purge_node_modules_is_protected() { return 1; }
-mkdir -p "$HOME/.cache/mole"
+mkdir -p "$HOME/.cache/raccoon"
 export XDG_CACHE_HOME="$HOME/.cache"
 export TERM="dumb"
 PURGE_SEARCH_PATHS=("$HOME/www")
@@ -156,7 +156,7 @@ SCRIPT
 set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
 purge_node_modules_is_protected() { return 1; }
-mkdir -p "$HOME/.cache/mole"
+mkdir -p "$HOME/.cache/raccoon"
 export XDG_CACHE_HOME="$HOME/.cache"
 export TERM="dumb"
 PURGE_SEARCH_PATHS=("$HOME/www")
@@ -251,7 +251,7 @@ SCRIPT
 set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
 purge_node_modules_is_protected() { return 1; }
-mkdir -p "$HOME/.cache/mole"
+mkdir -p "$HOME/.cache/raccoon"
 export XDG_CACHE_HOME="$HOME/.cache"
 export TERM="dumb"
 PURGE_SEARCH_PATHS=("$HOME/www")
@@ -314,7 +314,7 @@ SCRIPT
 set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
 purge_node_modules_is_protected() { return 1; }
-mkdir -p "$HOME/.cache/mole"
+mkdir -p "$HOME/.cache/raccoon"
 export XDG_CACHE_HOME="$HOME/.cache"
 export TERM="dumb"
 PURGE_SEARCH_PATHS=("$HOME/www")
@@ -370,7 +370,7 @@ SCRIPT
 	cat > "$script_file" << SCRIPT
 set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
-mkdir -p "$HOME/.cache/mole"
+mkdir -p "$HOME/.cache/raccoon"
 export XDG_CACHE_HOME="$HOME/.cache"
 export TERM="dumb"
 PURGE_SEARCH_PATHS=("$HOME/www" "$HOME/Library/CloudStorage")
@@ -1516,7 +1516,7 @@ EOF
 set -euo pipefail
 mkdir -p "$HOME/www/a/node_modules" "$HOME/www/b/node_modules"
 HOME=$(cd "$HOME" && pwd -P)
-mkdir -p "$HOME/.cache/mole"
+mkdir -p "$HOME/.cache/raccoon"
 touch "$HOME/www/a/package.json" "$HOME/www/b/package.json"
 source "$PROJECT_ROOT/lib/clean/project.sh"
 purge_node_modules_is_protected() { return 1; }
@@ -1692,7 +1692,7 @@ EOF
 set -euo pipefail
 source "$PROJECT_ROOT/lib/clean/project.sh"
 _MOLE_PURGE_FIND=find  # route the purge walk through the stub
-mkdir -p "$HOME/.cache/mole" "$HOME/projects/app/node_modules"
+mkdir -p "$HOME/.cache/raccoon" "$HOME/projects/app/node_modules"
 touch "$HOME/projects/app/package.json"
 run_with_timeout() { shift; "$@"; }
 fd() { return 1; }

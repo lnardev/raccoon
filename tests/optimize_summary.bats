@@ -45,7 +45,7 @@ exit 97'
 }
 
 @test "optimize failure reaches terminal exit and history contracts" {
-	local config_dir="$TEST_HOME/.config/mole"
+	local config_dir="$TEST_HOME/.config/raccoon"
 	local stub_dir="$TEST_HOME/bin"
 	mkdir -p "$config_dir" "$stub_dir"
 

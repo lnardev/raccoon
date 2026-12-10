@@ -11,7 +11,7 @@ _MOLE_CACHES_MODULE_PATH="$_MOLE_CACHES_MODULE_DIR/${BASH_SOURCE[0]##*/}"
 # shellcheck disable=SC1091
 source "$_MOLE_CACHES_MODULE_DIR/purge_shared.sh"
 # Analyzers before 1.48.0 wrote one flat `<hash>.cache` per scanned directory
-# straight into ~/.cache/mole with no cap; one user reached 1.88M files and
+# straight into ~/.cache/raccoon with no cap; one user reached 1.88M files and
 # 7.82GB, and listing that directory froze Mole Mac's Analyze and even `ls`.
 # The analyzer sweeps them on its own start, which users who never run
 # `mo analyze` again never reach, so clean starts the same sweep. It matches
@@ -28,7 +28,7 @@ sweep_legacy_analyzer_cache_now() {
 
 start_legacy_analyzer_cache_sweep() {
     [[ "${DRY_RUN:-false}" == "true" || "${MOLE_DRY_RUN:-0}" == "1" ]] && return 0
-    local root="$HOME/.cache/mole"
+    local root="$HOME/.cache/raccoon"
     [[ -d "$root" && ! -L "$root" ]] || return 0
     [[ -n "$(command find "$root" -mindepth 1 -maxdepth 1 -type f -name '*.cache' -print -quit 2> /dev/null)" ]] || return 0
     (sweep_legacy_analyzer_cache_now "$root") < /dev/null > /dev/null 2>&1 &
@@ -38,7 +38,7 @@ start_legacy_analyzer_cache_sweep() {
 # Preflight TCC prompts once to avoid mid-run interruptions.
 check_tcc_permissions() {
     [[ -t 1 ]] || return 0
-    local permission_flag="$HOME/.cache/mole/permissions_granted"
+    local permission_flag="$HOME/.cache/raccoon/permissions_granted"
     [[ -f "$permission_flag" ]] && return 0
     local -a tcc_dirs=(
         "$HOME/Library/Caches"
@@ -304,7 +304,7 @@ discover_project_cache_roots() {
     # default and auto-discovered roots, even when a listed root is offline.
     # If purge_paths exists but cannot be read, fail closed instead of falling
     # back to default and auto-discovered $HOME roots.
-    local purge_config="$HOME/.config/mole/purge_paths"
+    local purge_config="$HOME/.config/raccoon/purge_paths"
     local config_state=0
     mole_whitelist_file_state "$purge_config" "purge paths" 2> /dev/null || config_state=$?
     if [[ $config_state -gt 128 ]]; then

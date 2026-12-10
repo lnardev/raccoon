@@ -9,8 +9,8 @@ setup() {
     HOME="$BATS_TEST_TMPDIR/home 'quoted' \$(touch editor-injection)"
     # shellcheck disable=SC2090  # HOME is a path, not an editor command.
     export HOME
-    mkdir -p "$HOME/.config/mole" "$HOME/project"
-    printf '%s\n' "$HOME/project" > "$HOME/.config/mole/purge_paths"
+    mkdir -p "$HOME/.config/raccoon" "$HOME/project"
+    printf '%s\n' "$HOME/project" > "$HOME/.config/raccoon/purge_paths"
     export EDITOR_ARGV="$BATS_TEST_TMPDIR/editor-argv"
     # shellcheck disable=SC2016  # Variables expand inside the fake editor.
     mole_test_fake_command code 'printf '\''%s\n'\'' "$@" > "$EDITOR_ARGV"; exit "${EDITOR_STATUS:-0}"'
@@ -21,7 +21,7 @@ setup() {
     run env EDITOR="code --wait" VISUAL=/usr/bin/false MOLE_TEST_NO_AUTH=1 "$PROJECT_ROOT/mole" purge --paths
 
     [ "$status" -eq 0 ] || return 1
-    printf '%s\n' --wait "$HOME/.config/mole/purge_paths" > "$BATS_TEST_TMPDIR/expected"
+    printf '%s\n' --wait "$HOME/.config/raccoon/purge_paths" > "$BATS_TEST_TMPDIR/expected"
     cmp "$BATS_TEST_TMPDIR/expected" "$EDITOR_ARGV" || return 1
     [[ "$output" == *"Configuration updated"* ]] || return 1
     [[ ! -e "$BATS_TEST_TMPDIR/editor-injection" ]]
@@ -33,7 +33,7 @@ setup() {
     run env EDITOR="\"$editor\" --label \"purge paths\"" MOLE_TEST_NO_AUTH=1 "$PROJECT_ROOT/mole" purge --paths
 
     [ "$status" -eq 0 ] || return 1
-    printf '%s\n' --label "purge paths" "$HOME/.config/mole/purge_paths" > "$BATS_TEST_TMPDIR/expected"
+    printf '%s\n' --label "purge paths" "$HOME/.config/raccoon/purge_paths" > "$BATS_TEST_TMPDIR/expected"
     cmp "$BATS_TEST_TMPDIR/expected" "$EDITOR_ARGV"
 }
 
@@ -43,7 +43,7 @@ setup() {
     run env EDITOR="$editor" VISUAL=/usr/bin/false MOLE_TEST_NO_AUTH=1 "$PROJECT_ROOT/mole" purge --paths
 
     [ "$status" -eq 0 ] || return 1
-    printf '%s\n' "$HOME/.config/mole/purge_paths" > "$BATS_TEST_TMPDIR/expected"
+    printf '%s\n' "$HOME/.config/raccoon/purge_paths" > "$BATS_TEST_TMPDIR/expected"
     cmp "$BATS_TEST_TMPDIR/expected" "$EDITOR_ARGV"
 }
 
@@ -51,7 +51,7 @@ setup() {
     run env EDITOR= VISUAL="code --wait" MOLE_TEST_NO_AUTH=1 "$PROJECT_ROOT/mole" purge --paths
 
     [ "$status" -eq 0 ] || return 1
-    printf '%s\n' --wait "$HOME/.config/mole/purge_paths" > "$BATS_TEST_TMPDIR/expected"
+    printf '%s\n' --wait "$HOME/.config/raccoon/purge_paths" > "$BATS_TEST_TMPDIR/expected"
     cmp "$BATS_TEST_TMPDIR/expected" "$EDITOR_ARGV"
 }
 
@@ -68,7 +68,7 @@ setup() {
 
 @test "purge paths marks a default that exists and no configured path covers" {
     mkdir -p "$HOME/.codex/worktrees" "$HOME/Projects" "$HOME/www/app"
-    printf '%s\n' "$HOME/project" "$HOME/Projects" "$HOME/www" > "$HOME/.config/mole/purge_paths"
+    printf '%s\n' "$HOME/project" "$HOME/Projects" "$HOME/www" > "$HOME/.config/raccoon/purge_paths"
     run env EDITOR=code NO_COLOR=1 MOLE_TEST_NO_AUTH=1 "$PROJECT_ROOT/mole" purge --paths
 
     [ "$status" -eq 0 ] || return 1
@@ -84,7 +84,7 @@ setup() {
 
 @test "purge paths counts a default under a configured parent as covered" {
     mkdir -p "$HOME/.codex/worktrees"
-    printf '%s\n' "$HOME/.codex" > "$HOME/.config/mole/purge_paths"
+    printf '%s\n' "$HOME/.codex" > "$HOME/.config/raccoon/purge_paths"
     run env EDITOR=code NO_COLOR=1 MOLE_TEST_NO_AUTH=1 "$PROJECT_ROOT/mole" purge --paths
 
     [ "$status" -eq 0 ] || return 1
@@ -93,7 +93,7 @@ setup() {
 
 @test "purge paths adds no note while the defaults are in use" {
     mkdir -p "$HOME/.codex/worktrees"
-    rm -f "$HOME/.config/mole/purge_paths"
+    rm -f "$HOME/.config/raccoon/purge_paths"
     run env EDITOR=code NO_COLOR=1 MOLE_TEST_NO_AUTH=1 "$PROJECT_ROOT/mole" purge --paths
 
     [ "$status" -eq 0 ] || return 1
@@ -106,7 +106,7 @@ setup() {
     HOME=$(cd "$HOME" && pwd -P)
     local sibling="${HOME}er/projects"
     mkdir -p "$sibling"
-    printf '%s\n' "$HOME/project" "$sibling" > "$HOME/.config/mole/purge_paths"
+    printf '%s\n' "$HOME/project" "$sibling" > "$HOME/.config/raccoon/purge_paths"
     run env EDITOR=code MOLE_TEST_NO_AUTH=1 "$PROJECT_ROOT/mole" purge --paths
 
     [ "$status" -eq 0 ] || return 1

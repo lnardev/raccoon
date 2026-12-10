@@ -60,11 +60,11 @@ HISTORY_ACTIVE_START_SEQ=0
 HISTORY_START_SEQ_COUNTER=0
 
 history_operations_log_file() {
-    printf '%s\n' "${OPERATIONS_LOG_FILE:-$HOME/Library/Logs/mole/operations.log}"
+    printf '%s\n' "${OPERATIONS_LOG_FILE:-$HOME/Library/Logs/raccoon/operations.log}"
 }
 
 history_deletions_log_file() {
-    printf '%s\n' "${MOLE_DELETE_LOG:-$HOME/Library/Logs/mole/deletions.log}"
+    printf '%s\n' "${MOLE_DELETE_LOG:-$HOME/Library/Logs/raccoon/deletions.log}"
 }
 
 history_normalize_limit() {

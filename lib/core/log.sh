@@ -27,9 +27,9 @@ fi
 # Logging Configuration
 # ============================================================================
 
-readonly LOG_FILE="${HOME}/Library/Logs/mole/mole.log"
-readonly DEBUG_LOG_FILE="${HOME}/Library/Logs/mole/mole_debug_session.log"
-readonly OPERATIONS_LOG_FILE="${HOME}/Library/Logs/mole/operations.log"
+readonly LOG_FILE="${HOME}/Library/Logs/raccoon/mole.log"
+readonly DEBUG_LOG_FILE="${HOME}/Library/Logs/raccoon/mole_debug_session.log"
+readonly OPERATIONS_LOG_FILE="${HOME}/Library/Logs/raccoon/operations.log"
 readonly LOG_MAX_SIZE_DEFAULT=1048576   # 1MB
 readonly OPLOG_MAX_SIZE_DEFAULT=5242880 # 5MB
 
@@ -225,7 +225,7 @@ rotate_log_once() {
 
     # Rotate deletions log (5MB limit, same cap as operations.log).
     # Never create deletions.log eagerly when it does not exist yet.
-    local deletions_log="${MOLE_DELETE_LOG:-${HOME}/Library/Logs/mole/deletions.log}"
+    local deletions_log="${MOLE_DELETE_LOG:-${HOME}/Library/Logs/raccoon/deletions.log}"
     if [[ -e "$deletions_log" || -e "${deletions_log}.old" ]]; then
         _mole_rotate_audit_log "$deletions_log" "$OPLOG_MAX_SIZE_DEFAULT"
         export _MOLE_DELETE_LOG_ROTATED_PATH="$deletions_log"

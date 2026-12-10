@@ -30,7 +30,7 @@ make_manual_mole_install() {
 		-e "s|^SCRIPT_DIR=.*|SCRIPT_DIR=\"$config_dir\"|" \
 		-e "s/^VERSION=\".*\"$/VERSION=\"$version\"/" \
 		"$PROJECT_ROOT/mole" > "$install_dir/mole"
-	cp "$PROJECT_ROOT/mo" "$install_dir/mo"
+	write_mo_alias_fixture "$install_dir/mo"
 	cp -R "$PROJECT_ROOT/lib" "$config_dir/lib"
 	printf '#!/bin/bash\nexit 0\n' > "$config_dir/bin/analyze-go"
 	printf '#!/bin/bash\nexit 0\n' > "$config_dir/bin/status-go"
@@ -336,9 +336,9 @@ SCRIPT
 		return 1
 	fi
 	[ "$(cat "$installer_version_log")" = "V$current_version" ] || return 1
-	grep -Fq "[update] REBUILT $manual_bin/mo" "$HOME/Library/Logs/mole/operations.log" ||
-		grep -Fq "[update] REBUILT $manual_bin/mole" "$HOME/Library/Logs/mole/operations.log" || return 1
-	grep -Fq "(updated to $current_version)" "$HOME/Library/Logs/mole/operations.log" || return 1
+	grep -Fq "[update] REBUILT $manual_bin/mo" "$HOME/Library/Logs/raccoon/operations.log" ||
+		grep -Fq "[update] REBUILT $manual_bin/mole" "$HOME/Library/Logs/raccoon/operations.log" || return 1
+	grep -Fq "(updated to $current_version)" "$HOME/Library/Logs/raccoon/operations.log" || return 1
 }
 
 @test "mo update retries transient installer download failures" {
@@ -1500,8 +1500,8 @@ SCRIPT
 	[[ "$output" == *"Retrying with a direct reinstall"* ]] || return 1
 	[[ "$output" == *"Updated to latest version, $current_version"* ]] || return 1
 	[ "$(cat "$heal_log")" = "V$current_version|$manual_bin|$manual_config" ] || return 1
-	grep -Fq "] [update] REBUILT " "$HOME/Library/Logs/mole/operations.log" || return 1
-	grep -Fq "(updated to $current_version)" "$HOME/Library/Logs/mole/operations.log" || return 1
+	grep -Fq "] [update] REBUILT " "$HOME/Library/Logs/raccoon/operations.log" || return 1
+	grep -Fq "(updated to $current_version)" "$HOME/Library/Logs/raccoon/operations.log" || return 1
 }
 
 @test "mo update prints the manual reinstall command when self-heal fails too" {
@@ -1631,7 +1631,7 @@ SCRIPT
 	}
 	[[ "$output" == *"Retrying with a direct reinstall"* ]] || return 1
 	[[ "$output" == *"Updated to nightly build, abc1234"* ]] || return 1
-	grep -Fq "(updated to abc1234" "$HOME/Library/Logs/mole/operations.log" || return 1
+	grep -Fq "(updated to abc1234" "$HOME/Library/Logs/raccoon/operations.log" || return 1
 	[ "$(cat "$heal_log")" = "main|$manual_bin|$manual_config" ] || return 1
 	grep -qFx 'CHANNEL=nightly' "$manual_config/install_channel" || return 1
 	grep -qFx 'COMMIT_HASH=abc1234' "$manual_config/install_channel"
@@ -2112,7 +2112,7 @@ grep -q "link --overwrite" "$BREW_LOG" && { echo "UNEXPECTED_REPAIR_HEALTHY"; ex
 
 # 3. Manual launcher: SCRIPT_DIR points at the config dir, never touched.
 : > "$BREW_LOG"
-printf '#!/bin/bash\nSCRIPT_DIR="%s"\n' "$HOME/.config/mole" > "$PREFIX/bin/mole"
+printf '#!/bin/bash\nSCRIPT_DIR="%s"\n' "$HOME/.config/raccoon" > "$PREFIX/bin/mole"
 _mole_repair_stale_brew_entries
 grep -q "link --overwrite" "$BREW_LOG" && { echo "UNEXPECTED_REPAIR_MANUAL"; exit 1; }
 
@@ -2139,8 +2139,8 @@ EOF
 	# earlier default install decide which channel a relocated install updates
 	# from, which is how a stable install could silently start taking nightlies.
 	local relocated="$TEST_ROOT/relocated"
-	mkdir -p "$relocated" "$HOME/.config/mole"
-	printf 'CHANNEL=nightly\n' > "$HOME/.config/mole/install_channel"
+	mkdir -p "$relocated" "$HOME/.config/raccoon"
+	printf 'CHANNEL=nightly\n' > "$HOME/.config/raccoon/install_channel"
 	printf 'CHANNEL=stable\n' > "$relocated/install_channel"
 
 	run env HOME="$HOME" PROJECT_ROOT="$PROJECT_ROOT" RELOCATED="$relocated" \
@@ -2186,15 +2186,15 @@ set -euo pipefail
 source "$PROJECT_ROOT/lib/core/common.sh"
 source "$PROJECT_ROOT/lib/manage/update.sh"
 VERSION=1.0.0
-mkdir -p "$HOME/.cache/mole"
-printf 'Update 9.8.7 available\n' > "$HOME/.cache/mole/update_message"
+mkdir -p "$HOME/.cache/raccoon"
+printf 'Update 9.8.7 available\n' > "$HOME/.cache/raccoon/update_message"
 get_install_channel() { echo stable; }
 is_homebrew_install() { return 1; }
 get_latest_version_from_github() { echo ''; }
 get_latest_version() { echo ''; }
 check_for_updates
 sleep 1
-[[ "$(cat "$HOME/.cache/mole/update_message")" == 'Update 9.8.7 available' ]] || exit 1
+[[ "$(cat "$HOME/.cache/raccoon/update_message")" == 'Update 9.8.7 available' ]] || exit 1
 SCRIPT
  [ "$status" -eq 0 ]
 }
@@ -2213,7 +2213,7 @@ sleep 1
 check_for_updates
 sleep 1
 [[ "$(wc -l < "$HOME/calls" | tr -d ' ')" == 1 ]] || exit 1
-[[ "$(cat "$HOME/.cache/mole/update_message")" == *9.8.7* ]] || exit 1
+[[ "$(cat "$HOME/.cache/raccoon/update_message")" == *9.8.7* ]] || exit 1
 SCRIPT
  [ "$status" -eq 0 ]
 }
@@ -2223,13 +2223,13 @@ SCRIPT
 set -euo pipefail
 export MOLE_TEST_MODE=1 MOLE_SKIP_MAIN=1
 source "$PROJECT_ROOT/mole"
-mkdir -p "$HOME/.cache/mole"
+mkdir -p "$HOME/.cache/raccoon"
 hide_cursor() { :; }; show_cursor() { :; }; drain_pending_input() { :; }
 show_main_menu() { echo "visible=${MAIN_MENU_SHOW_UPDATE}"; }
 read_key() {
  if [[ ! -f "$HOME/first" ]]; then
   touch "$HOME/first"
-  printf 'Update 9.8.7 available\n' > "$HOME/.cache/mole/update_message"
+  printf 'Update 9.8.7 available\n' > "$HOME/.cache/raccoon/update_message"
   echo DOWN
  else echo QUIT
  fi
@@ -2277,18 +2277,18 @@ ANSWER=9.8.7
 check_for_updates
 sleep 1
 [[ "$(wc -l < "$HOME/calls" | tr -d ' ')" == 2 ]] || exit 1
-[[ "$(cat "$HOME/.cache/mole/update_message")" == *9.8.7* ]] || exit 1
+[[ "$(cat "$HOME/.cache/raccoon/update_message")" == *9.8.7* ]] || exit 1
 VERSION=9.8.7
 check_for_updates
 sleep 1
 [[ "$(wc -l < "$HOME/calls" | tr -d ' ')" == 3 ]] || exit 1
-[[ ! -s "$HOME/.cache/mole/update_message" ]] || exit 1
+[[ ! -s "$HOME/.cache/raccoon/update_message" ]] || exit 1
 CLOCK=190002
 ANSWER=9.9.0
 check_for_updates
 sleep 1
 [[ "$(wc -l < "$HOME/calls" | tr -d ' ')" == 4 ]] || exit 1
-[[ "$(cat "$HOME/.cache/mole/update_message")" == *9.9.0* ]] || exit 1
+[[ "$(cat "$HOME/.cache/raccoon/update_message")" == *9.9.0* ]] || exit 1
 SCRIPT
  [ "$status" -eq 0 ]
 }
@@ -2306,7 +2306,7 @@ get_homebrew_latest_version() { echo 9.8.7; }
 check_for_updates
 sleep 1
 [[ ! -e "$HOME/wrong-provider" ]] || exit 1
-[[ "$(cat "$HOME/.cache/mole/update_message")" == *9.8.7* ]] || exit 1
+[[ "$(cat "$HOME/.cache/raccoon/update_message")" == *9.8.7* ]] || exit 1
 SCRIPT
  [ "$status" -eq 0 ]
 }
@@ -2404,7 +2404,7 @@ get_install_channel() { echo stable; }
 is_homebrew_install() { return 1; }
 get_latest_version_from_github() { echo ''; }
 get_latest_version() { echo ''; }
-cache="$HOME/.cache/mole"
+cache="$HOME/.cache/raccoon"
 mkdir -p "$cache"
 
 # Read-only cache directory: the atomic write cannot create its scratch file.
@@ -2437,9 +2437,9 @@ is_homebrew_install() { return 1; }
 get_latest_version_from_github() { echo ''; }
 get_latest_version() { echo ''; }
 SCRIPT_DIR="$HOME/no-install"
-mkdir -p "$HOME/.config/mole"
-printf 'CHANNEL=stable\nCOMMIT_HASH=abc\n' > "$HOME/.config/mole/install_channel"
-chmod 000 "$HOME/.config/mole/install_channel"
+mkdir -p "$HOME/.config/raccoon"
+printf 'CHANNEL=stable\nCOMMIT_HASH=abc\n' > "$HOME/.config/raccoon/install_channel"
+chmod 000 "$HOME/.config/raccoon/install_channel"
 # Control: the receipt probes do print when nothing silences them.
 get_install_channel > /dev/null 2> "$HOME/control" || true
 [[ -s "$HOME/control" ]] || exit 1
@@ -2447,7 +2447,7 @@ check_for_updates 2> "$HOME/stderr"
 sleep 1
 [[ ! -s "$HOME/stderr" ]] || { cat "$HOME/stderr"; exit 1; }
 SCRIPT
- chmod 644 "$HOME/.config/mole/install_channel"
+ chmod 644 "$HOME/.config/raccoon/install_channel"
  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
@@ -2476,7 +2476,7 @@ probe "$TEST_ROOT/bin/mole"
 # The same install under another name reuses the daily result and its notice.
 probe "$TEST_ROOT/bin/mo-alias"
 [[ "$(calls)" == 1 ]] || { echo "lookups after switching names: $(calls)"; exit 1; }
-[[ "$(cat "$HOME/.cache/mole/update_message")" == *9.8.7* ]] || exit 1
+[[ "$(cat "$HOME/.cache/raccoon/update_message")" == *9.8.7* ]] || exit 1
 # Control: a different install directory still looks up on its own.
 probe "$TEST_ROOT/bin/mole" "$TEST_ROOT/other-install"
 [[ "$(calls)" == 2 ]] || { echo "lookups for another install: $(calls)"; exit 1; }
@@ -2489,8 +2489,8 @@ SCRIPT
 set -euo pipefail
 source "$PROJECT_ROOT/lib/core/common.sh"
 source "$PROJECT_ROOT/lib/manage/update.sh"
-mkdir -p "$HOME/.cache/mole"
-msg="$HOME/.cache/mole/update_message"
+mkdir -p "$HOME/.cache/raccoon"
+msg="$HOME/.cache/raccoon/update_message"
 VERSION=1.59.0
 # V1.58.x wrote the notice with a leading newline and a colored command; a
 # package manager upgrade leaves it in place with its old mtime.
@@ -2536,7 +2536,7 @@ date() { echo "$CLOCK"; }
 get_install_channel() { echo nightly; }
 get_install_commit() { echo "$INSTALLED"; }
 get_latest_commit_from_github() { echo "$LATEST"; }
-msg="$HOME/.cache/mole/update_message"
+msg="$HOME/.cache/raccoon/update_message"
 # Each step starts more than a day after the previous one so the daily
 # throttle never hides a lookup.
 check_for_updates
@@ -2573,7 +2573,7 @@ get_install_channel() { echo stable; }
 is_homebrew_install() { return 1; }
 get_latest_version_from_github() { echo ''; }
 get_latest_version() { echo ''; }
-cache="$HOME/.cache/mole"
+cache="$HOME/.cache/raccoon"
 msg="$cache/update_message"
 mkdir -p "$cache"
 printf 'Update 9.8.7 available, run ra update' > "$msg"
@@ -2648,8 +2648,8 @@ set -euo pipefail
 source "$PROJECT_ROOT/lib/core/common.sh"
 source "$PROJECT_ROOT/lib/manage/update.sh"
 VERSION=1.59.0
-mkdir -p "$HOME/.cache/mole"
-notice="$HOME/.cache/mole/update_message"
+mkdir -p "$HOME/.cache/raccoon"
+notice="$HOME/.cache/raccoon/update_message"
 printf '%s\n' 'Update 9.9.9 available, run ra update' > "$notice"
 SCRIPT_DIR=/nix/store/0123456789-mole/share/mole
 curl() { touch "$HOME/download-called"; return 97; }
@@ -2657,7 +2657,7 @@ check_for_updates
 [[ -z "$(read_update_message_cache "$notice")" ]] || exit 1
 [[ "$(cat "$notice")" == 'Update 9.9.9 available, run ra update' ]] || exit 1
 [[ ! -e "$HOME/download-called" ]] || exit 1
-[[ ! -e "$HOME/.cache/mole/version_check" ]] || exit 1
+[[ ! -e "$HOME/.cache/raccoon/version_check" ]] || exit 1
 SCRIPT_DIR="$PROJECT_ROOT"
 mole_update_message_cache_is_current() { return 0; }
 [[ "$(read_update_message_cache "$notice")" == 'Update 9.9.9 available, run ra update' ]] || exit 1
@@ -2702,9 +2702,9 @@ get_install_channel() { echo stable; }
 is_homebrew_install() { return 1; }
 curl() { printf '%s proxy=%s\n' "$*" "${https_proxy:-}" >> "$HOME/curl-calls"; printf '{"tag_name":"V9.8.7"}\n'; }
 check_for_updates
-for _ in $(seq 1 30); do [[ -s "$HOME/.cache/mole/update_message" ]] && break; sleep 0.1; done
+for _ in $(seq 1 30); do [[ -s "$HOME/.cache/raccoon/update_message" ]] && break; sleep 0.1; done
 grep -q -- '--max-time 6 .*proxy=http://127.0.0.1:7890' "$HOME/curl-calls" || exit 1
-[[ "$(cat "$HOME/.cache/mole/update_message")" == *9.8.7* ]] || exit 2
+[[ "$(cat "$HOME/.cache/raccoon/update_message")" == *9.8.7* ]] || exit 2
 : > "$HOME/curl-calls"
 get_latest_version_from_github > /dev/null
 grep -q -- '--max-time 3 .*proxy=$' "$HOME/curl-calls" || exit 3
