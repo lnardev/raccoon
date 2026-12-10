@@ -1,7 +1,6 @@
 ---
 paths:
   - "mole"
-  - "mo"
   - "install.sh"
   - "bin/*.sh"
   - "lib/**/*.sh"

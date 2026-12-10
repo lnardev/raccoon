@@ -51,7 +51,7 @@ MOLE_USER_HOME="$(get_invoking_home)"
 
 load_mole_whitelist "$MOLE_USER_HOME" || exit 1
 
-CLEAN_PREVIEW_FINAL_FILE="$MOLE_USER_HOME/.config/mole/clean-list.txt"
+CLEAN_PREVIEW_FINAL_FILE="$MOLE_USER_HOME/.config/raccoon/clean-list.txt"
 CLEAN_PREVIEW_STAGING_FILE=""
 CLEAN_PREVIEW_LEDGER_FILE=""
 EXPORT_LIST_FILE="$CLEAN_PREVIEW_FINAL_FILE"
@@ -489,7 +489,7 @@ write_clean_preview_header() {
 #
 # How to protect files:
 # 1. Run mo clean --whitelist and press Enter to save your selections
-# 2. Append paths below to ~/.config/mole/whitelist, one per line
+# 2. Append paths below to ~/.config/raccoon/whitelist, one per line
 # A saved file replaces optional defaults; built-in safety protections still apply.
 #
 # Example:

@@ -18,9 +18,9 @@ source "$_MOLE_MANAGE_DIR/../ui/menu_simple.sh"
 source "$_MOLE_MANAGE_DIR/../optimize/catalog.sh"
 
 # Config file paths
-readonly WHITELIST_CONFIG_CLEAN="$HOME/.config/mole/whitelist"
-readonly WHITELIST_CONFIG_OPTIMIZE="$HOME/.config/mole/whitelist_optimize"
-readonly WHITELIST_CONFIG_OPTIMIZE_LEGACY="$HOME/.config/mole/whitelist_checks"
+readonly WHITELIST_CONFIG_CLEAN="$HOME/.config/raccoon/whitelist"
+readonly WHITELIST_CONFIG_OPTIMIZE="$HOME/.config/raccoon/whitelist_optimize"
+readonly WHITELIST_CONFIG_OPTIMIZE_LEGACY="$HOME/.config/raccoon/whitelist_checks"
 
 # Default / safety whitelist patterns defined in lib/core/base.sh:
 # - DEFAULT_WHITELIST_PATTERNS

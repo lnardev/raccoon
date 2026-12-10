@@ -248,8 +248,8 @@ a corresponding test that fails before your code lands.
   cleanup targets; mole only guarantees system integrity.
 - **No telemetry.** We never report what was scanned, deleted, or
   attempted. Mistakes are diagnosed locally via the operation log
-  `~/Library/Logs/mole/operations.log` (`MO_NO_OPLOG=1` disables it) and
-  the deletions log `~/Library/Logs/mole/deletions.log` that `mole_delete`
+  `~/Library/Logs/raccoon/operations.log` (`MO_NO_OPLOG=1` disables it) and
+  the deletions log `~/Library/Logs/raccoon/deletions.log` that `mole_delete`
   appends to.
 
 ## When to update this document

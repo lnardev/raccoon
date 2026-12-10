@@ -640,7 +640,7 @@ should_protect_path() {
             return 0
             ;;
         # Protect Mole's own runtime logs so cleanup cannot delete its active log targets.
-        */library/logs/mole | */library/logs/mole/*)
+        */library/logs/mole | */library/logs/mole/* | */library/logs/raccoon | */library/logs/raccoon/*)
             return 0
             ;;
         # Codex Crashpad pending crash reports are disposable diagnostics and

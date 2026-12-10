@@ -6,7 +6,7 @@
 Each ban below is written in a rule and is mechanical enough for a pattern to decide it. Shell lines that
 are whole comments, and trailing ` # ...` comments, are ignored, so a comment explaining a ban never trips it.
 
-- `plutil -p` in mole, mo, install.sh, bin/ and lib/: its output is documented as unstable and hides nesting, so
+- `plutil -p` in mole, install.sh, bin/ and lib/: its output is documented as unstable and hides nesting, so
   Mole never machine-parses it (.claude/rules/shell.md). Read `plutil -convert xml1` or `-extract` instead.
 - Running Apple's `/usr/bin/git` shim in the same files: when the Command Line Tools are absent it opens
   their installer (.claude/rules/purge-installer.md, mo installer). Banned: the literal path, quoted or not,
@@ -135,7 +135,7 @@ def problems(shell: dict[str, str], readmes: dict[str, str]) -> list[str]:
 
 
 def load() -> tuple[dict[str, str], dict[str, str]]:
-    paths = [ROOT / "mole", ROOT / "mo", ROOT / "install.sh"]
+    paths = [ROOT / "mole", ROOT / "install.sh"]
     paths += sorted((ROOT / "bin").glob("*.sh")) + sorted((ROOT / "lib").rglob("*.sh"))
     shell = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in paths if p.is_file()}
     readmes = {p.name: p.read_text(encoding="utf-8") for p in sorted(ROOT.glob("README*.md"))}

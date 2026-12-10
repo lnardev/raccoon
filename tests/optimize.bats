@@ -1893,8 +1893,8 @@ EOF
 }
 
 @test "run_optimize_diagnostics honors optimize whitelist paths for mounted images (#977)" {
-	mkdir -p "$HOME/.config/mole"
-	cat > "$HOME/.config/mole/whitelist_optimize" <<'EOF'
+	mkdir -p "$HOME/.config/raccoon"
+	cat > "$HOME/.config/raccoon/whitelist_optimize" <<'EOF'
 network_optimization
 /Volumes/EXT3/Mail/TB.dmg
 /Volumes/mail
@@ -2594,7 +2594,7 @@ safe_remove() { printf 'REMOVE:%s\n' "$1" >> "$HOME/removed.log"; }
 count=$(fix_broken_preferences)
 printf 'COUNT=%s\n' "$count"
 [[ -f "$valid" ]] && echo "VALID_PRESENT"
-grep -Fq "unreadable preference" "$HOME/Library/Logs/mole/operations.log" && echo "SKIPPED_LOGGED"
+grep -Fq "unreadable preference" "$HOME/Library/Logs/raccoon/operations.log" && echo "SKIPPED_LOGGED"
 EOF
 	chmod 600 "$test_home/Library/Preferences/com.example.licensing.plist"
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }

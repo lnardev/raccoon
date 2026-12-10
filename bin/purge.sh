@@ -120,7 +120,7 @@ start_purge() {
     fi
 
     # Initialize stats file in user cache directory
-    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mole"
+    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"
     ensure_user_dir "$stats_dir"
     ensure_user_file "$stats_dir/purge_stats"
     ensure_user_file "$stats_dir/purge_count"
@@ -132,7 +132,7 @@ start_purge() {
 
 # Perform the purge
 perform_purge() {
-    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mole"
+    local stats_dir="${XDG_CACHE_HOME:-$HOME/.cache}/raccoon"
     local monitor_pid=""
 
     # Cleanup function - use flag to prevent duplicate execution

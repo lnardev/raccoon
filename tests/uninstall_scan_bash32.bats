@@ -425,8 +425,8 @@ printf '%s|1|org.example.App|First|%s\n' "$HOME/First.app" "$MOLE_UNINSTALL_LANG
 disown() { :; }
 start_uninstall_metadata_refresh "$HOME/refresh" || exit 1
 wait "$!" || true
-grep -q 'metadata-refresh\] Cache file not writable' "$HOME/Library/Logs/mole/mole_debug_session.log" || { printf 'refresh debug line missing from session log\n'; exit 1; }
-[[ ! -e "$HOME/.config/mole/mole_debug_session.log" ]] || { printf 'refresh debug line went to the config dir\n'; exit 1; }
+grep -q 'metadata-refresh\] Cache file not writable' "$HOME/Library/Logs/raccoon/mole_debug_session.log" || { printf 'refresh debug line missing from session log\n'; exit 1; }
+[[ ! -e "$HOME/.config/raccoon/mole_debug_session.log" ]] || { printf 'refresh debug line went to the config dir\n'; exit 1; }
 printf 'refresh-debug-in-session-log\n'
 EOF
     run /bin/bash "$HOME/refresh-debug.sh"
@@ -1500,7 +1500,7 @@ MOCK
 set -euo pipefail
 source "$PROJECT_ROOT/lib/core/common.sh"
 source "$HOME/pkg_receipts_poisoned_test.sh"
-old="$HOME/.cache/mole/pkg_receipt_apps_v1"
+old="$HOME/.cache/raccoon/pkg_receipt_apps_v1"
 MOLE_PKG_RECEIPT_CACHE_FILE="$old" pkg_receipt_nonstandard_app_paths --require-complete > /dev/null
 # Keep only the valid fingerprint header, as the leaking build wrote it.
 header=$(head -n 1 "$old")

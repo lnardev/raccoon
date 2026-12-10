@@ -327,7 +327,7 @@ update_via_homebrew() {
     _mole_repair_stale_brew_entries
 
     # Clear update cache (suppress errors if cache doesn't exist or is locked)
-    rm -f "$HOME/.cache/mole/version_check" "$HOME/.cache/mole/update_message" 2> /dev/null || true
+    rm -f "$HOME/.cache/raccoon/version_check" "$HOME/.cache/raccoon/update_message" 2> /dev/null || true
 }
 
 # Remove applications from Dock

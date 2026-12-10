@@ -61,7 +61,6 @@ TIERS = [
         "fail-closed verification kept (.claude/rules/install-update.md); scripts/e2e_macos.py before release",
         [
             "mole",
-            "mo",
             "install.sh",
             "lib/manage/update.sh",
             "lib/manage/remove.sh",

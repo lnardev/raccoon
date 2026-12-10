@@ -1115,7 +1115,7 @@ EOF
     # fonts or iCloud, or that holds live interpreters rather than downloads,
     # has to survive that replacement.
     local test_home="$HOME/custom-whitelist-home"
-    mkdir -p "$test_home/.config/mole" \
+    mkdir -p "$test_home/.config/raccoon" \
         "$test_home/Library/Caches/com.apple.spotlight" \
         "$test_home/Library/Caches/com.apple.FontRegistry" \
         "$test_home/Library/Caches/CloudKit" \
@@ -1125,7 +1125,7 @@ EOF
         "$test_home/Library/Caches/pnpm/dlx/abc123" \
         "$test_home/Library/Caches/llama.cpp" \
         "$test_home/Library/Caches/com.example.unprotected"
-    printf '%s\n' "$test_home/.cache/keep-my-own-thing/*" > "$test_home/.config/mole/whitelist"
+    printf '%s\n' "$test_home/.cache/keep-my-own-thing/*" > "$test_home/.config/raccoon/whitelist"
 
     run env HOME="$test_home" PROJECT_ROOT="$PROJECT_ROOT" \
         /bin/bash --noprofile --norc <<'EOF'
@@ -1190,14 +1190,14 @@ EOF
     # ~/Library/Caches, and a saved custom whitelist replaces the defaults, so
     # only the always-merged safety list can keep the folder.
     local fixture="$HOME/buzz-sweep-home"
-    mkdir -p "$fixture/.config/mole" \
+    mkdir -p "$fixture/.config/raccoon" \
         "$fixture/Library/Caches/Buzz/models/whisper" \
         "$fixture/Library/Caches/Buzz/plugins/example" \
         "$fixture/Library/Caches/com.example.disposable"
     printf 'weights\n' > "$fixture/Library/Caches/Buzz/models/whisper/large-v3.pt"
     printf 'plugin\n' > "$fixture/Library/Caches/Buzz/plugins/example/plugin.py"
     printf 'cache\n' > "$fixture/Library/Caches/com.example.disposable/data"
-    printf '%s\n' "$fixture/.cache/keep-my-own-thing/*" > "$fixture/.config/mole/whitelist"
+    printf '%s\n' "$fixture/.cache/keep-my-own-thing/*" > "$fixture/.config/raccoon/whitelist"
 
     run env -u DENO_DIR HOME="$fixture" PROJECT_ROOT="$PROJECT_ROOT" \
         MOLE_TEST_MODE=1 MOLE_TEST_NO_AUTH=1 /bin/bash --noprofile --norc <<'EOF'
@@ -1650,9 +1650,9 @@ EOF
 }
 
 @test "clean_user_essentials keeps Mole runtime logs while cleaning other user logs" {
-    mkdir -p "$HOME/Library/Logs/mole"
+    mkdir -p "$HOME/Library/Logs/raccoon"
     mkdir -p "$HOME/Library/Logs/OtherApp"
-    touch "$HOME/Library/Logs/mole/operations.log"
+    touch "$HOME/Library/Logs/raccoon/operations.log"
     touch "$HOME/Library/Logs/OtherApp/old.log"
 
     run env HOME="$HOME" PROJECT_ROOT="$PROJECT_ROOT" /bin/bash --noprofile --norc << 'EOF'
@@ -1693,8 +1693,8 @@ safe_clean_guarded() {
 }
 clean_user_essentials
 
-[[ -d "$HOME/Library/Logs/mole" ]] || exit 1
-[[ -f "$HOME/Library/Logs/mole/operations.log" ]] || exit 1
+[[ -d "$HOME/Library/Logs/raccoon" ]] || exit 1
+[[ -f "$HOME/Library/Logs/raccoon/operations.log" ]] || exit 1
 [[ ! -e "$HOME/Library/Logs/OtherApp/old.log" ]]
 EOF
 

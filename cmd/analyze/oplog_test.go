@@ -11,7 +11,7 @@ import (
 )
 
 // TestMain keeps every test in this package off the user's real Mole logs:
-// the delete commands now append to ~/Library/Logs/mole, and a test that
+// the delete commands now append to ~/Library/Logs/raccoon, and a test that
 // forgets to repoint HOME must not land rows in the real operations.log.
 func TestMain(m *testing.M) {
 	scratch, err := os.MkdirTemp("", "mole-analyze-logs-")
@@ -38,7 +38,7 @@ func enableAnalyzeLogs(t *testing.T) (string, string) {
 	t.Setenv("HOME", home)
 	t.Setenv("MO_NO_OPLOG", "")
 	t.Setenv("MOLE_DELETE_LOG", "")
-	logDir := filepath.Join(home, "Library", "Logs", "mole")
+	logDir := filepath.Join(home, "Library", "Logs", "raccoon")
 	return filepath.Join(logDir, "operations.log"), filepath.Join(logDir, "deletions.log")
 }
 

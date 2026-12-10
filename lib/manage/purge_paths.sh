@@ -13,7 +13,7 @@ if [[ -z "${PURGE_TARGETS:-}" ]]; then
 fi
 
 # Config file path (prefer the shared project constant when available)
-PURGE_PATHS_CONFIG="${PURGE_PATHS_CONFIG:-${PURGE_CONFIG_FILE:-$HOME/.config/mole/purge_paths}}"
+PURGE_PATHS_CONFIG="${PURGE_PATHS_CONFIG:-${PURGE_CONFIG_FILE:-$HOME/.config/raccoon/purge_paths}}"
 
 # Ensure config file exists with helpful template
 ensure_config_template() {

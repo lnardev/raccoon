@@ -121,7 +121,7 @@ mole_test_install_unstubbed_path
 
 # A test that never sets HOME runs Mole against the real one, and every
 # operations.log / deletions.log row it writes lands in the user's
-# ~/Library/Logs/mole, which Mole Mac and support read as real history:
+# ~/Library/Logs/raccoon, which Mole Mac and support read as real history:
 # about 2,900 rows naming tests/tmp-* paths were found in one such log.
 # Point a file that keeps the account's own HOME at a per-file scratch HOME.
 # Files that set their own HOME (mole_test_setup_home, setup, `env HOME=`)
@@ -162,3 +162,11 @@ mole_test_isolate_tmpdir() {
 }
 
 mole_test_isolate_tmpdir
+
+# The `mo` alias that Mole installs. The repository no longer ships one, but
+# remove still has to recognise it by content on machines that have it.
+write_mo_alias_fixture() {
+    # shellcheck disable=SC2016  # literal launcher body
+    printf '%s\n' '#!/bin/bash' '# Lightweight alias to run Mole via `mo`' '' \
+        'SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"' 'exec "$SCRIPT_DIR/mole" "$@"' > "$1"
+}

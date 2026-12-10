@@ -110,6 +110,33 @@ raccoon_install_helper() {
     xattr -c "$target" 2> /dev/null || true
 }
 
+# One-time copy, so paths protected under Mole stay protected. Mole's own files
+# are left alone and no Raccoon file is written over. The marker keeps a file
+# the user later deletes from coming back. Anything that cannot be read stops
+# the install: skipping it would let `ra clean` delete what it protected.
+raccoon_copy_mole_settings() {
+    local from="$HOME/.config/mole" to="$HOME/.config/raccoon" copy="$RACCOON_STAGING/config" name
+    local marker="$to/.mole_settings_copied"
+    [[ -e "$from" || -L "$from" ]] || return 0
+    [[ ! -e "$marker" ]] || return 0
+    [[ -d "$from" && -r "$from" && -x "$from" ]] ||
+        raccoon_fail "Could not read $from. Nothing was changed." \
+            "Restore it or move it away, then run this again."
+    mkdir "$copy"
+    for name in whitelist whitelist_optimize whitelist_checks purge_paths; do
+        [[ -e "$from/$name" || -L "$from/$name" ]] || continue
+        cp "$from/$name" "$copy/$name" ||
+            raccoon_fail "Could not copy $from/$name. Nothing was changed." \
+                "Check that you can read it, then run this again."
+    done
+    mkdir -p "$to" || raccoon_fail "Could not create $to. Nothing was changed."
+    for name in "$copy"/*; do
+        [[ -f "$name" && ! -e "$to/${name##*/}" && ! -L "$to/${name##*/}" ]] || continue
+        mv "$name" "$to/" || raccoon_fail "Could not write to $to." "Check its permissions, then run this again."
+    done
+    : > "$marker" || raccoon_fail "Could not write to $to." "Check its permissions, then run this again."
+}
+
 # Move the staged tree into versions/ and point `current` at it. A reinstall of
 # the same commit gets its own directory, so a running copy is never replaced.
 raccoon_activate() {
@@ -166,6 +193,7 @@ raccoon_main() {
 
     raccoon_download_tree "$commit"
     raccoon_install_helpers "$RACCOON_STAGING/tree"
+    raccoon_copy_mole_settings
     raccoon_activate "$commit"
     raccoon_link_launchers
     raccoon_print_summary "$commit"

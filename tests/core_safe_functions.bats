@@ -2873,7 +2873,7 @@ rc=0
 safe_sudo_find_delete "$TARGET_DIR" "*.log" "1" "f" "1" || rc=$?
 printf 'RC=%s\nCOUNT=%s\n' "$rc" "${MOLE_SAFE_SUDO_FIND_DELETE_COUNT:-unset}"
 [[ -e "$TARGET_FILE" ]] && printf 'SURVIVED\n'
-cat "$HOME/Library/Logs/mole/operations.log" 2> /dev/null || true
+cat "$HOME/Library/Logs/raccoon/operations.log" 2> /dev/null || true
 SCRIPT
 
     [ "$status" -eq 0 ] || return 1
@@ -3086,7 +3086,7 @@ _mole_privileged_path_has_mutable_ancestor() { return 1; }
 rc=0
 safe_sudo_find_delete "$TARGET_DIR" "*.log" "0" "f" "1" || rc=$?
 printf 'RC=%s\nCOUNT=%s\n' "$rc" "${MOLE_SAFE_SUDO_FIND_DELETE_COUNT:-unset}"
-cat "$HOME/Library/Logs/mole/operations.log" 2> /dev/null || true
+cat "$HOME/Library/Logs/raccoon/operations.log" 2> /dev/null || true
 SCRIPT
 
     [ "$status" -eq 0 ] || return 1
@@ -3266,7 +3266,7 @@ printf 'RC=%s\n' "$rc"
 printf 'XARGS_CALLS=%s\n' "$(grep -c 'SUDO:-n xargs' "$TRACE" || true)"
 cat "$TRACE"
 echo "--OPLOG--"
-cat "$HOME/Library/Logs/mole/operations.log" 2> /dev/null || true
+cat "$HOME/Library/Logs/raccoon/operations.log" 2> /dev/null || true
 log_operation_session_end clean 2 0
 exit 0
 SCRIPT
@@ -3415,7 +3415,7 @@ set -e
 printf 'RC=%s\n' "$rc"
 [[ -e "$TARGET_DIR/a.log" ]] && echo "A_SURVIVED" || echo "A_REMOVED"
 echo "--OPLOG--"
-cat "$HOME/Library/Logs/mole/operations.log" 2> /dev/null || true
+cat "$HOME/Library/Logs/raccoon/operations.log" 2> /dev/null || true
 exit 0
 SCRIPT
     chmod +x "$script"

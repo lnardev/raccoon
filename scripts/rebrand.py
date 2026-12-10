@@ -4,12 +4,17 @@
 Flow after an upstream merge:
     git fetch upstream && git merge upstream/main && python3 scripts/rebrand.py
 
-Only two things change, line by line: the brand word `Mole` becomes `Raccoon`
-and a command hint `mo` or `mole <subcommand>` becomes `ra <subcommand>`. Comments,
-`MOLE_*` variables, `mole_*` functions, paths such as `.config/mole`, the
-`Mole Mac` product, upstream URLs, output that other code parses (`Mole
-version`, awk/grep/sed lines) and `# SAFE:` annotated lines are never
-touched, nor are Bats test names, which `docs/incidents.md` cites. It also deletes the Mole-only distribution files listed in REMOVED_PATHS. A
+Brand text changes line by line: the word `Mole` becomes `Raccoon` and a
+command hint `mo` or `mole <subcommand>` becomes `ra <subcommand>`. Comments,
+`MOLE_*` variables, `mole_*` functions, the `Mole Mac` product, upstream URLs,
+output that other code parses (`Mole version`, awk/grep/sed lines), `# SAFE:`
+lines and Bats test names (`docs/incidents.md` cites them) keep it.
+
+The data folders `.config/mole`, `.cache/mole` and `Library/Logs/mole` become
+`raccoon` on every line of the scanned files, comments included, except Bats
+test names. `install.sh`, `scripts/` and docs are not scanned.
+
+It also deletes the Mole-only distribution files listed in REMOVED_PATHS. A
 second run changes nothing; `--check` exits 1 while anything is pending.
 """
 
@@ -40,6 +45,11 @@ LONG_HINT = re.compile(
     r"(?=(?:clean|uninstall|optimize|analy[sz]e|status|purge|installer|history|"
     r"update|remove|touchid|completion|--[a-z][a-z-]*)\b)"
 )
+# Raccoon's own data folders. These change on every line, comments and parsers
+# included, because the code and its tests must agree on one path.
+DATA_FOLDER = re.compile(
+    r'((?:\.config|\.cache|\.cache\}|Library/Logs)/|"(?:\.config|\.cache|Logs)", ")mole(?![\w-])'
+)
 # The bare command in the help table's main-menu row.
 MENU_ROW = re.compile(r'(?<=")mo(?=" "\$NC")')
 # Lines left whole everywhere: upstream URLs, SAFE notes, `# Mole ...` file
@@ -52,10 +62,12 @@ PARSER_LINE = re.compile(r"\b(?:awk|grep|sed)\b|=~")
 # A Bats grep for the rc marker: rewriting it would leave `! grep` unable to fail.
 MARKER_GREP = re.compile(r"\bgrep\b.*Mole shell completion")
 
-TEXT_SUFFIXES = {".sh", ".bats", ".go", ""}
+TEXT_SUFFIXES = {".sh", ".bats", ".bash", ".py", ".go", ""}
 ROOT_ENTRIES = ("mole", "lib", "bin", "cmd", "tests")
 # These assert on install.sh and scripts/, which keep upstream text.
 UNBRANDED_TESTS = {"install_checksum.bats", "scripts.bats"}
+# The fork's own test names Mole's folders on purpose.
+UNBRANDED_TESTS |= {"raccoon_install.bats"}
 # Mole's own distribution: published skill, plugins, Nix, images and
 # maintainer files. An upstream merge brings them back.
 REMOVED_PATHS = (
@@ -67,7 +79,9 @@ REMOVED_PATHS = (
     ".claude/skills/mole",
     ".claude/rules/skill-distribution.md",
     "gemini-extension.json",
+    ".cursor",
     "llms.txt",
+    "mo",
     "flake.nix",
     "flake.lock",
     "formatter.nix",
@@ -105,6 +119,9 @@ def remove(path: Path) -> None:
 
 def rebrand_line(line: str, is_test: bool = False) -> str:
     """Return the line with visible brand text rewritten, or unchanged."""
+    # Test names are cited by docs/incidents.md.
+    if not line.startswith("@test "):
+        line = DATA_FOLDER.sub(r"\1raccoon", line)
     if line.lstrip().startswith(("#", "//", "@test ")):
         return line
     guard = MARKER_GREP if is_test else PARSER_LINE
@@ -136,7 +153,10 @@ def candidate_files(root: Path) -> list[Path]:
                     and child.suffix in TEXT_SUFFIXES
                     and (
                         path.name != "tests"
-                        or (child.suffix == ".bats" and child.name not in UNBRANDED_TESTS)
+                        or (
+                            child.name.endswith((".bats", ".bash", "_pty.py"))
+                            and child.name not in UNBRANDED_TESTS
+                        )
                     )
                 )
             )
