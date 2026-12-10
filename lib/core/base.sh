@@ -696,7 +696,15 @@ export PATH
 # or a mixed command may carry unrelated user settings and must remain intact.
 # Include the previous eval/source forms when normalizing or removing them.
 # shellcheck disable=SC2016 # Match literal shell substitutions in rc files.
-MOLE_COMPLETION_LINE_PATTERN='^[[:space:]]*(# Mole shell completion|if output="\$\((mole|mo) completion (bash|zsh) 2>/dev/null\)"; then eval "\$output"; fi|eval "\$\((mole|mo) completion (bash|zsh)\)"|source <\((mole|mo) completion (bash|zsh)\)|set -l output \((mole|mo) completion fish 2>/dev/null\); and echo "\$output" \| source|(mole|mo) completion fish \| source)[[:space:]]*$'
+# Raccoon's lines are its own. Mole's can belong to a Mole installed beside it,
+# so only callers that mean to remove Mole's lines use the wider pattern.
+# The first line of the Fish files Raccoon writes; anything else named ra.fish
+# or raccoon.fish belongs to another tool.
+RACCOON_FISH_HEADER_PATTERN='^# (Completions for ra \(Raccoon\)|Raccoon completions for raccoon )'
+# shellcheck disable=SC2016 # Match literal shell substitutions in rc files.
+RACCOON_COMPLETION_LINE_PATTERN='^[[:space:]]*(# Raccoon shell completion|if output="\$\((ra|raccoon) completion (bash|zsh) 2>/dev/null\)"; then eval "\$output"; fi|eval "\$\((ra|raccoon) completion (bash|zsh)\)"|source <\((ra|raccoon) completion (bash|zsh)\)|set -l output \((ra|raccoon) completion fish 2>/dev/null\); and echo "\$output" \| source|(ra|raccoon) completion fish \| source)[[:space:]]*$'
+# shellcheck disable=SC2016 # Match literal shell substitutions in rc files.
+MOLE_COMPLETION_LINE_PATTERN='^[[:space:]]*(# Mole shell completion|if output="\$\((mole|mo) completion (bash|zsh) 2>/dev/null\)"; then eval "\$output"; fi|eval "\$\((mole|mo) completion (bash|zsh)\)"|source <\((mole|mo) completion (bash|zsh)\)|set -l output \((mole|mo) completion fish 2>/dev/null\); and echo "\$output" \| source|(mole|mo) completion fish \| source)|'"$RACCOON_COMPLETION_LINE_PATTERN"
 
 # Print the final file a symlink chain points at. Renaming a rewritten rc file
 # over this target keeps every link in a dotfile chain; renaming over the first

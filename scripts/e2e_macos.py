@@ -474,7 +474,7 @@ def analyze(run):
 
 
 SMOKE = [
-    (["--version"], r"Mole version"),
+    (["--version"], r"Raccoon version"),
     (["--help"], r"Usage|COMMANDS|Commands"),
     *[([cmd, "--help"], r"Usage") for cmd in (
         "clean", "uninstall", "analyze", "status", "optimize", "purge", "installer",

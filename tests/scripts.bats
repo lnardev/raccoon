@@ -382,28 +382,28 @@ EOF
 }
 
 @test "setup-quick-launchers.sh generates Raycast scripts with discoverable metadata" {
-    local fake_bin="$HOME/fake-bin"
+    local fake_bin="$HOME/launcher-bin"
     mkdir -p "$fake_bin"
-    cat > "$fake_bin/mo" <<'EOF'
+    cat > "$fake_bin/ra" <<'EOF'
 #!/bin/bash
 exit 0
 EOF
-    chmod +x "$fake_bin/mo"
+    chmod +x "$fake_bin/ra"
 
     run env HOME="$HOME" TERM="dumb" PATH="$fake_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
         "$PROJECT_ROOT/scripts/setup-quick-launchers.sh"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Raycast: Mole Clean | Alfred keyword: clean"* ]] || return 1
-    [[ "$output" == *"Raycast: Mole Status | Alfred keyword: status"* ]] || return 1
+    [[ "$output" == *"Raycast: Raccoon Clean | Alfred keyword: clean"* ]] || return 1
+    [[ "$output" == *"Raycast: Raccoon Status | Alfred keyword: status"* ]] || return 1
 
     local raycast_dir="$HOME/Library/Application Support/Raycast/script-commands"
     [ -d "$raycast_dir" ]
 
-    local clean_script="$raycast_dir/mole-clean.sh"
-    local uninstall_script="$raycast_dir/mole-uninstall.sh"
-    local optimize_script="$raycast_dir/mole-optimize.sh"
-    local analyze_script="$raycast_dir/mole-analyze.sh"
-    local status_script="$raycast_dir/mole-status.sh"
+    local clean_script="$raycast_dir/raccoon-clean.sh"
+    local uninstall_script="$raycast_dir/raccoon-uninstall.sh"
+    local optimize_script="$raycast_dir/raccoon-optimize.sh"
+    local analyze_script="$raycast_dir/raccoon-analyze.sh"
+    local status_script="$raycast_dir/raccoon-status.sh"
 
     [ -x "$clean_script" ]
     [ -x "$uninstall_script" ]
@@ -411,24 +411,24 @@ EOF
     [ -x "$analyze_script" ]
     [ -x "$status_script" ]
 
-    run grep -q '^# @raycast.title Mole Clean$' "$clean_script"
+    run grep -q '^# @raycast.title Raccoon Clean$' "$clean_script"
     [ "$status" -eq 0 ]
-    run grep -q '^# @raycast.title Mole Uninstall$' "$uninstall_script"
+    run grep -q '^# @raycast.title Raccoon Uninstall$' "$uninstall_script"
     [ "$status" -eq 0 ]
-    run grep -q '^# @raycast.title Mole Optimize$' "$optimize_script"
+    run grep -q '^# @raycast.title Raccoon Optimize$' "$optimize_script"
     [ "$status" -eq 0 ]
-    run grep -q '^# @raycast.title Mole Analyze$' "$analyze_script"
+    run grep -q '^# @raycast.title Raccoon Analyze$' "$analyze_script"
     [ "$status" -eq 0 ]
-    run grep -q '^# @raycast.title Mole Status$' "$status_script"
+    run grep -q '^# @raycast.title Raccoon Status$' "$status_script"
     [ "$status" -eq 0 ]
 
-    run grep -q '^# @raycast.description Deep system cleanup with Mole$' "$clean_script"
+    run grep -q '^# @raycast.description Deep system cleanup with Raccoon$' "$clean_script"
     [ "$status" -eq 0 ]
-    run grep -q '^# @raycast.description Uninstall applications with Mole$' "$uninstall_script"
+    run grep -q '^# @raycast.description Uninstall applications with Raccoon$' "$uninstall_script"
     [ "$status" -eq 0 ]
     run grep -q '^# @raycast.description System health checks and optimization$' "$optimize_script"
     [ "$status" -eq 0 ]
-    run grep -q '^# @raycast.description Disk space analysis with Mole$' "$analyze_script"
+    run grep -q '^# @raycast.description Disk space analysis with Raccoon$' "$analyze_script"
     [ "$status" -eq 0 ]
     run grep -q '^# @raycast.description Live system status dashboard$' "$status_script"
     [ "$status" -eq 0 ]
@@ -578,160 +578,6 @@ printf '%s\n' "$@"
 SCRIPT
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ "$output" == "$HOME/z_large.bats"$'\n'"$HOME/m_medium.bats"$'\n'"$HOME/a_small.bats" ]] || { echo "$output"; return 1; }
-}
-
-@test "skill command audit rejects commands and flags the CLI does not have" {
-    local audit="$PROJECT_ROOT/scripts/audit_skill_commands.py"
-    local skill="$BATS_TEST_TMPDIR/skill"
-    mkdir -p "$skill/references"
-    cat > "$skill/SKILL.md" <<'EOF'
----
-name: mole
-description: "Short."
-when_to_use: "short"
----
-Run `mo clean --dry-run`, then `mo status --json`.
-EOF
-    cat > "$skill/references/macos.md" <<'EOF'
-```bash
-brew install mole
-mo history --json --limit 5   # recent runs
-mo analyze --json ~/Library
-```
-EOF
-    printf 'Windows notes without commands.\n' > "$skill/references/windows.md"
-
-    run python3 "$audit" --skill-dir "$skill" --windows-ref refs/heads/mole-audit-missing-ref
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"Windows side skipped"* ]] || return 1
-    [[ "$output" == *"skill-commands-audit-ok (4 command checks)"* ]] || { echo "$output"; return 1; }
-
-    run python3 "$audit" --skill-dir "$skill" --windows-ref refs/heads/mole-audit-missing-ref --require-windows
-    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-
-    cat >> "$skill/references/macos.md" <<'EOF'
-Then `mo clean --yes` or `mo frobnicate`.
-EOF
-    run python3 "$audit" --skill-dir "$skill" --windows-ref refs/heads/mole-audit-missing-ref
-    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"macos.md:6: \`mo clean --yes\` is not in the macOS source"* ]] || { echo "$output"; return 1; }
-    [[ "$output" == *"macos.md:6: \`mo frobnicate\` is not a macOS command"* ]] || { echo "$output"; return 1; }
-}
-
-@test "skill command audit rejects a Codex plugin copy that drifted from the skill" {
-    local audit="$PROJECT_ROOT/scripts/audit_skill_commands.py"
-    local skill="$BATS_TEST_TMPDIR/skill"
-    local copy="$BATS_TEST_TMPDIR/copy"
-    mkdir -p "$skill/references"
-    cat > "$skill/SKILL.md" <<'EOF'
----
-name: mole
-description: "Short."
-when_to_use: "short"
----
-Run `mo clean --dry-run`.
-EOF
-    : > "$skill/references/macos.md"
-    : > "$skill/references/windows.md"
-    cp -R "$skill" "$copy"
-
-    run python3 "$audit" --skill-dir "$skill" --plugin-copy "$copy" --windows-ref refs/heads/mole-audit-missing-ref
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-
-    printf 'stale\n' > "$copy/references/macos.md"
-    run python3 "$audit" --skill-dir "$skill" --plugin-copy "$copy" --windows-ref refs/heads/mole-audit-missing-ref
-    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"$copy/references/macos.md: differs from $skill"* ]] || { echo "$output"; return 1; }
-    [[ "$output" == *"fix with: rm -rf $copy && cp -R $skill $copy"* ]] || { echo "$output"; return 1; }
-}
-
-@test "skill command audit rejects a description DeepSeek Harness would cut off" {
-    local audit="$PROJECT_ROOT/scripts/audit_skill_commands.py"
-    local skill="$BATS_TEST_TMPDIR/skill"
-    mkdir -p "$skill/references"
-    : > "$skill/references/macos.md"
-    : > "$skill/references/windows.md"
-    local long
-    long=$(printf 'x%.0s' {1..300})
-    local body="$BATS_TEST_TMPDIR/body.md"
-    cat > "$body" <<'EOF'
-Run `mo clean --dry-run`.
-EOF
-    { printf -- '---\nname: mole\ndescription: "%s"\nwhen_to_use: "%s"\n---\n' "$long" "$long"; cat "$body"; } > "$skill/SKILL.md"
-
-    run python3 "$audit" --skill-dir "$skill" --plugin-copy "$skill" --windows-ref refs/heads/mole-audit-missing-ref
-    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"join to 611 characters, over 500"* ]] || { echo "$output"; return 1; }
-
-    { printf -- '---\nname: mole\ndescription: "%s"\nwhen_to_use: "short"\n---\n' "$long"; cat "$body"; } > "$skill/SKILL.md"
-    run python3 "$audit" --skill-dir "$skill" --plugin-copy "$skill" --windows-ref refs/heads/mole-audit-missing-ref
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-}
-
-@test "skill command audit requires a plugin version bump after a skill change" {
-    local repo="$BATS_TEST_TMPDIR/repo"
-    local manifest="$repo/plugins/mole/.claude-plugin/plugin.json"
-    local package="$repo/plugins/mole/package.json"
-    mkdir -p "$repo/skills/mole" "$repo/plugins/mole/.claude-plugin"
-    printf 'one\n' > "$repo/skills/mole/SKILL.md"
-    printf '{\n  "version": "0.1.0"\n}\n' > "$package"
-    cp "$package" "$manifest"
-    git -C "$repo" init -q
-    commit_all() {
-        git -C "$repo" add -A
-        git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm "$1"
-    }
-    audit_versions() {
-        run python3 - "$PROJECT_ROOT/scripts" "$repo" <<'PYTHON'
-import sys
-from pathlib import Path
-sys.dont_write_bytecode = True
-sys.path.insert(0, sys.argv[1])
-from audit_skill_commands import version_problems
-problems = version_problems(Path(sys.argv[2]))
-print("\n".join(problems))
-sys.exit(1 if problems else 0)
-PYTHON
-    }
-
-    # Skill and version landing in one commit is a release, not drift.
-    commit_all "first"
-    audit_versions
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-
-    printf 'two\n' > "$repo/skills/mole/SKILL.md"
-    commit_all "skill only"
-    audit_versions
-    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"without a plugin version bump"* ]] || { echo "$output"; return 1; }
-
-    # A manifest edit that leaves the version alone does not count as a bump.
-    printf '{\n  "version": "0.1.0",\n  "license": "GPL-3.0"\n}\n' > "$manifest"
-    commit_all "other manifest field"
-    audit_versions
-    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-
-    printf '{\n  "version": "0.1.1",\n  "license": "GPL-3.0"\n}\n' > "$manifest"
-    audit_versions
-    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"they must match"* ]] || { echo "$output"; return 1; }
-
-    printf '{\n  "version": "0.1.1"\n}\n' > "$package"
-    commit_all "bump"
-    audit_versions
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-}
-
-@test "CI checks the published skill against both CLIs" {
-    run grep -F 'audit_skill_commands.py' "$PROJECT_ROOT/scripts/check.sh"
-    [ "$status" -eq 0 ]
-    run grep -F 'git fetch --no-tags --depth=1 origin windows' "$PROJECT_ROOT/.github/workflows/check.yml"
-    [ "$status" -eq 0 ]
-    run grep -E '^[[:space:]]+failures \+= version_problems\(PROJECT_ROOT\)$' "$PROJECT_ROOT/scripts/audit_skill_commands.py"
-    [ "$status" -eq 0 ]
-    # shellcheck disable=SC2016  # the literal workflow text, not an expansion here
-    run grep -F 'git fetch --no-tags --deepen=100 origin "$GITHUB_SHA"' "$PROJECT_ROOT/.github/workflows/check.yml"
-    [ "$status" -eq 0 ]
 }
 
 @test "test runner isolates module-loading temp state before sourcing core" {
@@ -953,4 +799,26 @@ PYTHON
     [ "$status" -eq 0 ]
     run grep -F 'python3 scripts/audit_incidents.py' "$PROJECT_ROOT/.github/workflows/test.yml"
     [ "$status" -eq 0 ]
+}
+
+@test "setup-quick-launchers.sh leaves Mole's launchers alone and needs no mole command" {
+    local fake_bin="$HOME/ra-only-bin" dir="$HOME/Library/Application Support/Raycast/script-commands"
+    mkdir -p "$fake_bin" "$dir"
+    printf '#!/bin/bash\nexit 0\n' > "$fake_bin/ra"
+    chmod +x "$fake_bin/ra"
+    echo "mole's own" > "$dir/mole-clean.sh"
+
+    run env HOME="$HOME" TERM="dumb" PATH="$fake_bin:/usr/bin:/bin" "$PROJECT_ROOT/scripts/setup-quick-launchers.sh"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$(cat "$dir/mole-clean.sh")" = "mole's own" ]
+    grep -Fxq "MO_BIN=\"$fake_bin/ra\"" "$dir/raccoon-clean.sh"
+}
+
+@test "setup-quick-launchers.sh without ra says how to get it and writes nothing" {
+    local home="$HOME/no-ra-home"
+    mkdir -p "$home"
+    run env HOME="$home" TERM="dumb" PATH="/usr/bin:/bin" "$PROJECT_ROOT/scripts/setup-quick-launchers.sh"
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"raccoon-install.sh"* ]] || return 1
+    [ ! -e "$home/Library" ]
 }

@@ -43,15 +43,15 @@ setup() {
 @test "completion --help shows usage" {
 	run "$PROJECT_ROOT/bin/completion.sh" --help
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"Usage: mole completion"* ]] || return 1
+	[[ "$output" == *"Usage: ra completion"* ]] || return 1
 	[[ "$output" == *"Auto-install"* ]]
 }
 
 @test "completion bash generates valid bash script" {
 	run "$PROJECT_ROOT/bin/completion.sh" bash
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"_mole_completions"* ]] || return 1
-	[[ "$output" == *"complete -F _mole_completions mole mo"* ]]
+	[[ "$output" == *"_raccoon_completions"* ]] || return 1
+	[[ "$output" == *"complete -F _raccoon_completions ra raccoon"* ]]
 }
 
 @test "completion bash script includes all commands" {
@@ -71,7 +71,7 @@ setup() {
 @test "completion bash script supports mo command" {
 	run "$PROJECT_ROOT/bin/completion.sh" bash
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"complete -F _mole_completions mole mo"* ]]
+	[[ "$output" == *"complete -F _raccoon_completions ra raccoon"* ]]
 }
 
 @test "completion bash includes current clean, analyze, history, and purge options only" {
@@ -87,16 +87,16 @@ setup() {
 }
 
 @test "completion bash can be loaded in bash" {
-	run /bin/bash -c "eval \"\$(\"$PROJECT_ROOT/bin/completion.sh\" bash)\" && complete -p mole"
+	run /bin/bash -c "eval \"\$(\"$PROJECT_ROOT/bin/completion.sh\" bash)\" && complete -p ra"
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"_mole_completions"* ]]
+	[[ "$output" == *"_raccoon_completions"* ]]
 }
 
 @test "completion zsh generates valid zsh script" {
 	run "$PROJECT_ROOT/bin/completion.sh" zsh
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"#compdef mole mo"* ]] || return 1
-	[[ "$output" == *"_mole()"* ]]
+	[[ "$output" == *"#compdef ra raccoon"* ]] || return 1
+	[[ "$output" == *"_raccoon()"* ]]
 }
 
 @test "completion zsh includes command descriptions" {
@@ -125,33 +125,24 @@ setup() {
 @test "completion fish generates valid fish script" {
 	run "$PROJECT_ROOT/bin/completion.sh" fish
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"complete -f -c mole"* ]] || return 1
-	[[ "$output" == *"complete -f -c mo"* ]]
+	[[ "$output" == *"complete -f -c ra "* ]] || return 1
+	[[ "$output" == *"complete -f -c raccoon"* ]]
 }
 
-@test "completion registers ra and raccoon beside mole and mo in every shell" {
+@test "completion registers only ra and raccoon in every shell" {
 	run "$PROJECT_ROOT/bin/completion.sh" bash
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"complete -F _mole_completions mole mo ra raccoon"* ]] || return 1
+	[[ "$output" == *"complete -F _raccoon_completions ra raccoon"* ]] || return 1
 
 	run "$PROJECT_ROOT/bin/completion.sh" zsh
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"#compdef mole mo ra raccoon"* ]] || return 1
-	[[ "$output" == *"compdef _mole mole mo ra raccoon"* ]] || return 1
+	[[ "$output" == *"#compdef ra raccoon"* ]] || return 1
+	[[ "$output" == *"compdef _raccoon ra raccoon"* ]] || return 1
 
 	run "$PROJECT_ROOT/bin/completion.sh" fish
 	[ "$status" -eq 0 ]
 	[ "$(echo "$output" | grep -c 'complete -f -c ra ')" -gt 0 ]
 	[ "$(echo "$output" | grep -c 'complete -f -c raccoon ')" -gt 0 ]
-}
-
-@test "completion fish includes both mole and mo commands" {
-	output="$("$PROJECT_ROOT/bin/completion.sh" fish)"
-	mole_count=$(echo "$output" | grep -c "complete -f -c mole")
-	mo_count=$(echo "$output" | grep -c "complete -f -c mo")
-
-	[ "$mole_count" -gt 0 ]
-	[ "$mo_count" -gt 0 ]
 }
 
 @test "completion fish includes current clean, analyze, history, and purge options only" {
@@ -181,14 +172,14 @@ setup() {
 
 	[ -f "$HOME/.zshrc" ] || skip "Auto-install didn't create .zshrc"
 
-	run grep -E "mole[[:space:]]+completion" "$HOME/.zshrc"
+	run grep -E "ra[[:space:]]+completion" "$HOME/.zshrc"
 	[ "$status" -eq 0 ]
 }
 
 @test "completion auto-install detects already installed" {
 	mkdir -p "$HOME"
 	# shellcheck disable=SC2016
-	echo 'eval "$(mole completion zsh)"' >"$HOME/.zshrc"
+	echo 'eval "$(ra completion zsh)"' >"$HOME/.zshrc"
 
 	run env SHELL=/bin/zsh "$PROJECT_ROOT/bin/completion.sh"
 	[ "$status" -eq 0 ]
@@ -210,15 +201,15 @@ setup() {
 @test "completion subcommand supports bash/zsh/fish" {
 	run "$PROJECT_ROOT/mole" completion bash
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"_mole_completions"* ]] || return 1
+	[[ "$output" == *"_raccoon_completions"* ]] || return 1
 
 	run "$PROJECT_ROOT/mole" completion zsh
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"#compdef mole mo"* ]] || return 1
+	[[ "$output" == *"#compdef ra raccoon"* ]] || return 1
 
 	run "$PROJECT_ROOT/mole" completion fish
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"__fish_mole_no_subcommand"* ]]
+	[[ "$output" == *"__fish_raccoon_no_subcommand"* ]]
 }
 
 @test "completion fish includes explicit unattended purge consent" {
@@ -237,7 +228,7 @@ setup() {
 	[ -L "$HOME/.zshrc" ] || return 1
 	[ "$(readlink "$HOME/.zshrc")" = "$HOME/dotfiles/zshrc" ] || return 1
 	grep -Fq '# user zsh setting' "$HOME/dotfiles/zshrc" || return 1
-	grep -Eq '(mole|mo)[[:space:]]+completion' "$HOME/dotfiles/zshrc"
+	grep -Eq '(ra|raccoon)[[:space:]]+completion' "$HOME/dotfiles/zshrc"
 }
 
 @test "completion auto-install does not mistake another tool's completion line for Mole" {
@@ -251,23 +242,23 @@ setup() {
 
 @test "completion normalization keeps user lines mentioning Mole completion" {
     cat > "$HOME/expected-user-lines" <<'RC'
-export NOTE="mo completion zsh"
-alias setup='mo completion zsh; echo keep'
-if command -v mole; then source <(mole completion zsh); export KEEP=yes; fi
-# Run mole completion zsh to inspect the script
+export NOTE="ra completion zsh"
+alias setup='ra completion zsh; echo keep'
+if command -v ra; then source <(ra completion zsh); export KEEP=yes; fi
+# Run ra completion zsh to inspect the script
 RC
     cat "$HOME/expected-user-lines" > "$HOME/.zshrc"
     # shellcheck disable=SC2016 # Assert literal shell configuration, not execution.
-    printf '%s\n' '# Mole shell completion' 'eval "$(mole completion zsh)"' >> "$HOME/.zshrc"
+    printf '%s\n' '# Raccoon shell completion' 'eval "$(ra completion zsh)"' >> "$HOME/.zshrc"
     run env SHELL=/bin/zsh "$PROJECT_ROOT/bin/completion.sh"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     while IFS= read -r line; do
         grep -Fxq "$line" "$HOME/.zshrc" || return 1
     done < "$HOME/expected-user-lines"
     # shellcheck disable=SC2016 # Assert literal shell configuration.
-    ! grep -Fxq 'eval "$(mole completion zsh)"' "$HOME/.zshrc" || return 1
+    ! grep -Fxq 'eval "$(ra completion zsh)"' "$HOME/.zshrc" || return 1
     # shellcheck disable=SC2016 # Assert literal shell configuration.
-    grep -Fxq 'if output="$(mole completion zsh 2>/dev/null)"; then eval "$output"; fi' "$HOME/.zshrc" || return 1
+    grep -Fxq 'if output="$(ra completion zsh 2>/dev/null)"; then eval "$output"; fi' "$HOME/.zshrc" || return 1
 }
 
 @test "completion confirmation cancels on closed input (#1837)" {
@@ -281,8 +272,8 @@ RC
 	run /bin/bash -c "SHELL=/bin/fish \"$PROJECT_ROOT/bin/completion.sh\" </dev/null"
 	[ "$status" -ne 0 ]
 	[[ "$output" == *"Cancelled"* ]] || return 1
-	[ ! -f "$HOME/.config/fish/completions/mole.fish" ]
-	[ ! -f "$HOME/.config/fish/completions/mo.fish" ]
+	[ ! -f "$HOME/.config/fish/completions/ra.fish" ]
+	[ ! -f "$HOME/.config/fish/completions/raccoon.fish" ]
 }
 
 @test "completion fish completes shell names only under completion subcommand" {
@@ -290,7 +281,7 @@ RC
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
 
 	local cmd shell_name expected
-	for cmd in mole mo; do
+	for cmd in ra raccoon; do
 		for shell_name in bash zsh fish; do
 			expected="complete -f -c $cmd -n \"__fish_seen_subcommand_from completion; and not __fish_seen_subcommand_from bash zsh fish\" -a $shell_name -d \"generate $shell_name completion\""
 			[[ "$output" == *"$expected"* ]] || return 1
@@ -305,8 +296,8 @@ RC
     cat > "$HOME/expected-zshrc" <<'RC'
 export KEEP_FIRST=yes
 export KEEP_LAST=yes
-# Mole shell completion
-eval "$(mole completion zsh)"
+# Raccoon shell completion
+eval "$(ra completion zsh)"
 RC
     cp "$HOME/expected-zshrc" "$HOME/.zshrc"
     # A grep that stops after one line and fails, like a copy cut short by a
@@ -329,8 +320,8 @@ SH
 @test "completion leaves the shell config unchanged when the temporary file cannot be written" {
     cat > "$HOME/expected-zshrc" <<'RC'
 export KEEP_FIRST=yes
-# Mole shell completion
-eval "$(mole completion zsh)"
+# Raccoon shell completion
+eval "$(ra completion zsh)"
 RC
     cp "$HOME/expected-zshrc" "$HOME/.zshrc"
     # The redirect then fails with status 1, the same status as a grep that kept no line.
@@ -349,23 +340,107 @@ SH
 
 @test "completion keeps the shell config when noclobber is inherited" {
     # shellcheck disable=SC2016 # Literal shell configuration, not execution.
-    printf '%s\n' 'export KEEP_FIRST=yes' 'export KEEP_LAST=yes' '# Mole shell completion' 'eval "$(mole completion zsh)"' > "$HOME/.zshrc"
+    printf '%s\n' 'export KEEP_FIRST=yes' 'export KEEP_LAST=yes' '# Raccoon shell completion' 'eval "$(ra completion zsh)"' > "$HOME/.zshrc"
     run env SHELL=/bin/zsh SHELLOPTS=noclobber "$PROJECT_ROOT/bin/completion.sh"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     grep -Fxq 'export KEEP_FIRST=yes' "$HOME/.zshrc" || { cat "$HOME/.zshrc"; return 1; }
     grep -Fxq 'export KEEP_LAST=yes' "$HOME/.zshrc" || { cat "$HOME/.zshrc"; return 1; }
     # shellcheck disable=SC2016 # Assert literal shell configuration.
-    grep -Fxq 'if output="$(mole completion zsh 2>/dev/null)"; then eval "$output"; fi' "$HOME/.zshrc"
+    grep -Fxq 'if output="$(ra completion zsh 2>/dev/null)"; then eval "$output"; fi' "$HOME/.zshrc"
 }
 
 @test "completion fish updates existing completion files when noclobber is inherited" {
     local fish_dir="$HOME/.config/fish/completions"
     mkdir -p "$fish_dir"
-    printf 'stale mole completion\n' > "$fish_dir/mole.fish"
-    printf 'stale ra completion\n' > "$fish_dir/mo.fish"
+    printf '# Completions for ra (Raccoon)\nstale\n' > "$fish_dir/ra.fish"
+    printf '# Raccoon completions for raccoon (alias)\nstale\n' > "$fish_dir/raccoon.fish"
 
     run env SHELL=/bin/fish SHELLOPTS=noclobber "$PROJECT_ROOT/bin/completion.sh"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    grep -Fq '# Completions for mole' "$fish_dir/mole.fish" || { cat "$fish_dir/mole.fish"; return 1; }
-    grep -Fxq "source $fish_dir/mole.fish" "$fish_dir/mo.fish" || { cat "$fish_dir/mo.fish"; return 1; }
+    grep -Fq '# Completions for ra' "$fish_dir/ra.fish" || { cat "$fish_dir/ra.fish"; return 1; }
+    grep -Fxq "source $fish_dir/ra.fish" "$fish_dir/raccoon.fish" || { cat "$fish_dir/raccoon.fish"; return 1; }
+}
+
+# A PATH where `ra` exists and, unless asked for, no Mole does.
+path_with_ra() {
+	rm -rf "$HOME/only-ra"
+	mkdir -p "$HOME/only-ra"
+	ln -sf "$PROJECT_ROOT/ra" "$HOME/only-ra/ra"
+	RA_PATH="$HOME/only-ra:/usr/bin:/bin"
+}
+
+# shellcheck disable=SC2016 # Literal shell configuration, not execution.
+MOLE_RC_LINES=('# Mole shell completion' 'if output="$(mole completion zsh 2>/dev/null)"; then eval "$output"; fi')
+
+@test "completion works with only ra on PATH and writes a Raccoon marker" {
+	path_with_ra
+	run /bin/bash -c "echo y | PATH='$RA_PATH' SHELL=/bin/zsh '$PROJECT_ROOT/bin/completion.sh'"
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	grep -Fxq '# Raccoon shell completion' "$HOME/.zshrc"
+	# shellcheck disable=SC2016 # Assert literal shell configuration.
+	grep -Fxq 'if output="$(ra completion zsh 2>/dev/null)"; then eval "$output"; fi' "$HOME/.zshrc"
+}
+
+@test "completion leaves an installed Mole's lines byte for byte and repeats safely" {
+	path_with_ra
+	printf '#!/bin/sh\n' > "$HOME/only-ra/mole"
+	chmod +x "$HOME/only-ra/mole"
+	printf '%s\n' "${MOLE_RC_LINES[@]}" > "$HOME/.zshrc"
+	for _ in 1 2; do
+		run /bin/bash -c "echo y | PATH='$RA_PATH' SHELL=/bin/zsh '$PROJECT_ROOT/bin/completion.sh'"
+		[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	done
+	[ "$(head -n 2 "$HOME/.zshrc")" = "$(printf '%s\n' "${MOLE_RC_LINES[@]}")" ]
+	[ "$(grep -c '^# Raccoon shell completion$' "$HOME/.zshrc")" -eq 1 ]
+}
+
+@test "completion replaces stale Mole lines when no Mole is installed" {
+	path_with_ra
+	printf '%s\n' 'export KEEP=1' "${MOLE_RC_LINES[@]}" > "$HOME/.zshrc"
+	run env PATH="$RA_PATH" SHELL=/bin/zsh "$PROJECT_ROOT/bin/completion.sh"
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	grep -Fxq 'export KEEP=1' "$HOME/.zshrc"
+	grep -Fxq '# Raccoon shell completion' "$HOME/.zshrc"
+	run grep -F 'mole' "$HOME/.zshrc"
+	[ "$status" -eq 1 ]
+}
+
+@test "completion writes ra.fish beside a Mole completion without touching it" {
+	path_with_ra
+	mkdir -p "$HOME/.config/fish/completions"
+	echo "mole's own" > "$HOME/.config/fish/completions/mole.fish"
+	run /bin/bash -c "echo y | PATH='$RA_PATH' SHELL=/bin/fish '$PROJECT_ROOT/bin/completion.sh'"
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(cat "$HOME/.config/fish/completions/mole.fish")" = "mole's own" ]
+	grep -q 'complete -f -c ra ' "$HOME/.config/fish/completions/ra.fish"
+	run grep -E -- '-c (mole|mo) ' "$HOME/.config/fish/completions/ra.fish"
+	[ "$status" -eq 1 ]
+}
+
+@test "completion help names only ra" {
+	run "$PROJECT_ROOT/bin/completion.sh" --help
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"ra completion zsh"* ]] || return 1
+	[[ "$output" != *mole\ completion* ]]
+}
+
+@test "completion leaves another tool's ra.fish alone and says which file to move" {
+	path_with_ra
+	mkdir -p "$HOME/.config/fish/completions"
+	echo "complete -c ra -d 'my Raccoon City tool'" > "$HOME/.config/fish/completions/ra.fish"
+	run /bin/bash -c "echo y | PATH='$RA_PATH' SHELL=/bin/fish '$PROJECT_ROOT/bin/completion.sh'"
+	[ "$status" -eq 1 ] || { echo "$output"; return 1; }
+	[[ "$output" == *"completions/ra.fish"* ]] || return 1
+	[ "$(cat "$HOME/.config/fish/completions/ra.fish")" = "complete -c ra -d 'my Raccoon City tool'" ]
+	[ ! -e "$HOME/.config/fish/completions/raccoon.fish" ]
+}
+
+@test "an inherited completion_pattern does not choose what removal deletes" {
+	echo "alias ll='ls -l'" > "$HOME/.zshrc"
+	echo "# my Raccoon City tool" > "$HOME/ra.fish.mine"
+	mkdir -p "$HOME/.config/fish/completions"
+	cp "$HOME/ra.fish.mine" "$HOME/.config/fish/completions/ra.fish"
+	run env completion_pattern=alias /bin/bash -c "source '$PROJECT_ROOT/lib/core/common.sh'; source '$PROJECT_ROOT/lib/manage/remove.sh'; _remove_completion_rc_files; _remove_completion_fish_files"
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ -z "$output" ]
 }

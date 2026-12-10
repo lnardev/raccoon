@@ -52,7 +52,7 @@ else
     while [ -L "$SOURCE" ]; do
         _mole_link_hops=$((_mole_link_hops + 1))
         if [ "$_mole_link_hops" -gt 32 ]; then
-            printf '%s\n' 'mole: too many symlink hops resolving the entrypoint' >&2
+            printf '%s\n' 'raccoon: too many symlink hops resolving the entrypoint' >&2
             exit 1
         fi
         DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
@@ -437,7 +437,7 @@ EOF
                         ;;
                     *)
                         echo "Unknown update option: $arg" >&2
-                        echo "Use 'mole update [--force] [--nightly]' for supported options." >&2
+                        echo "Use 'ra update [--force] [--nightly]' for supported options." >&2
                         exit 1
                         ;;
                 esac
@@ -464,7 +464,7 @@ EOF
                         ;;
                     *)
                         echo "Unknown remove option: $arg" >&2
-                        echo "Use 'mole remove [--dry-run]' for supported options." >&2
+                        echo "Use 'ra remove [--dry-run]' for supported options." >&2
                         exit 1
                         ;;
                 esac
@@ -487,7 +487,7 @@ EOF
             # Errors belong on stderr so `mo $cmd > out` leaves the diagnostic
             # visible instead of burying it in the redirected file.
             echo "Unknown command: ${args[0]}" >&2
-            echo "Use 'mole --help' for usage information." >&2
+            echo "Use 'ra --help' for usage information." >&2
             exit 1
             ;;
     esac

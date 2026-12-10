@@ -1182,7 +1182,7 @@ show_version() {
     # line; the remaining writes then fail with SIGPIPE and bash prints a
     # "write error: Broken pipe" the user never asked for. A closed reader
     # means "stop", so stop quietly.
-    printf '\nMole version %s\n' "$VERSION" 2> /dev/null || return 0
+    printf '\nRaccoon version %s\n' "$VERSION" 2> /dev/null || return 0
     if [[ "$channel" == "nightly" ]]; then
         local commit
         commit=$(get_install_commit)

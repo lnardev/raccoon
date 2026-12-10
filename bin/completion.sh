@@ -33,7 +33,7 @@ emit_fish_completions() {
     for entry in "${MOLE_COMMANDS[@]}"; do
         local name="${entry%%:*}"
         local desc="${entry#*:}"
-        printf 'complete -f -c %s -n "__fish_mole_no_subcommand" -a %s -d "%s"\n' "$cmd" "$name" "$desc"
+        printf 'complete -f -c %s -n "__fish_raccoon_no_subcommand" -a %s -d "%s"\n' "$cmd" "$name" "$desc"
     done
 
     printf '\n'
@@ -70,7 +70,7 @@ _completion_rc_target() {
     return 1
 }
 
-# Rewrite the resolved config $1 without Mole's completion lines. grep exits 1
+# Rewrite the resolved config $1 without the completion lines. grep exits 1
 # when no line is left, which is still a complete copy; any higher status means
 # the copy is short (a full disk, for one), so the config is left as it was.
 _completion_strip_mole_lines() {
@@ -82,10 +82,10 @@ _completion_strip_mole_lines() {
         return 1
     }
     # >| because mktemp already created the file and noclobber may be set.
-    grep -Ev "$MOLE_COMPLETION_LINE_PATTERN" "$target" >| "$temp_file" || grep_rc=$?
+    grep -Ev "$completion_pattern" "$target" >| "$temp_file" || grep_rc=$?
     # A redirect that cannot open the file also returns 1, like a grep that
     # kept no line, so 1 only counts when the target has nothing else to keep.
-    if [[ $grep_rc -eq 1 ]] && grep -Eqv "$MOLE_COMPLETION_LINE_PATTERN" "$target"; then
+    if [[ $grep_rc -eq 1 ]] && grep -Eqv "$completion_pattern" "$target"; then
         grep_rc=2
     fi
     if [[ $grep_rc -gt 1 ]]; then
@@ -103,11 +103,17 @@ _completion_strip_mole_lines() {
     fi
 }
 
+# With no Mole installed, its lines are leftovers of an earlier Raccoon.
+completion_pattern="$RACCOON_COMPLETION_LINE_PATTERN"
+if ! command -v mole > /dev/null 2>&1 && ! command -v mo > /dev/null 2>&1; then
+    completion_pattern="$MOLE_COMPLETION_LINE_PATTERN"
+fi
+
 remove_stale_completion_entries() {
     local config_file="$1"
     local success_message="$2"
 
-    if [[ ! -f "$config_file" ]] || ! grep -Eq "$MOLE_COMPLETION_LINE_PATTERN" "$config_file" 2> /dev/null; then
+    if [[ ! -f "$config_file" ]] || ! grep -Eq "$completion_pattern" "$config_file" 2> /dev/null; then
         return 1
     fi
 
@@ -151,33 +157,33 @@ if [[ $# -eq 0 ]]; then
     fi
 
     completion_name=""
-    if command -v mole > /dev/null 2>&1; then
-        completion_name="mole"
-    elif command -v mo > /dev/null 2>&1; then
-        completion_name="mo"
+    if command -v ra > /dev/null 2>&1; then
+        completion_name="ra"
+    elif command -v raccoon > /dev/null 2>&1; then
+        completion_name="raccoon"
     fi
 
     # Fish uses a separate install path: write to ~/.config/fish/completions/ so
-    # both `mole` and `mo` load completions independently on terminal startup.
+    # both `ra` and `raccoon` load completions independently on terminal startup.
     if [[ "$current_shell" == "fish" ]]; then
         fish_dir="${HOME}/.config/fish/completions"
-        mole_file="${fish_dir}/mole.fish"
-        mo_file="${fish_dir}/mo.fish"
+        ra_file="${fish_dir}/ra.fish"
+        raccoon_file="${fish_dir}/raccoon.fish"
         config_fish="${HOME}/.config/fish/config.fish"
 
         if [[ -z "$completion_name" ]]; then
-            # Clean up any stale config.fish entries even when mole is not in PATH
+            # Clean up any stale config.fish entries even when ra is not in PATH
             if [[ "${MOLE_DRY_RUN:-0}" != "1" ]]; then
                 remove_stale_completion_entries "$config_fish" "Removed stale completion entries from config.fish" || true
             fi
-            log_error "mole not found in PATH, install Raccoon before enabling completion"
+            log_error "ra not found in PATH, install Raccoon before enabling completion"
             exit 1
         fi
 
         if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
             echo -e "${GRAY}${ICON_REVIEW} [DRY RUN] Would write Fish completions to:${NC}"
-            echo "  $mole_file"
-            echo "  $mo_file"
+            echo "  $ra_file"
+            echo "  $raccoon_file"
             echo ""
             echo -e "${GREEN}${ICON_SUCCESS}${NC} Dry run complete, no changes made"
             exit 0
@@ -188,12 +194,19 @@ if [[ $# -eq 0 ]]; then
             echo ""
         fi
 
+        for fish_file in "$ra_file" "$raccoon_file"; do
+            if [[ -e "$fish_file" ]] && ! grep -Eq "$RACCOON_FISH_HEADER_PATTERN" "$fish_file"; then
+                log_error "$fish_file belongs to another tool, so nothing was written. Move it, then rerun ra completion"
+                exit 1
+            fi
+        done
+
         # Prompt only on first install; silently update if files exist
-        if [[ ! -f "$mole_file" ]]; then
+        if [[ ! -f "$ra_file" ]]; then
             echo ""
             echo -e "${GRAY}Will write Fish completions to:${NC}"
-            echo "  $mole_file"
-            echo "  $mo_file"
+            echo "  $ra_file"
+            echo "  $raccoon_file"
             echo ""
             echo -ne "${PURPLE}${ICON_ARROW}${NC} Enable completion for ${GREEN}fish${NC}? ${GRAY}Enter confirm / Q cancel${NC}: "
             if ! IFS= read -r -s -n1 key; then
@@ -218,12 +231,12 @@ if [[ $# -eq 0 ]]; then
         fi
 
         mkdir -p "$fish_dir"
-        "$completion_name" completion fish >| "$mole_file"
-        # mo.fish sources mole.fish so Fish loads mo completions on `mo<Tab>`
-        printf '# Mole completions for mo (alias) -- auto-generated, do not edit\n' >| "$mo_file"
-        printf 'source %s\n' "$mole_file" >> "$mo_file"
+        "$completion_name" completion fish >| "$ra_file"
+        # raccoon.fish sources ra.fish so Fish loads completions on `raccoon<Tab>`
+        printf '# Raccoon completions for raccoon (alias) -- auto-generated, do not edit\n' >| "$raccoon_file"
+        printf 'source %s\n' "$ra_file" >> "$raccoon_file"
 
-        if [[ -f "$mole_file" ]]; then
+        if [[ -f "$ra_file" ]]; then
             echo -e "${GREEN}${ICON_SUCCESS}${NC} Fish completions written to $fish_dir"
         fi
         echo ""
@@ -244,13 +257,13 @@ if [[ $# -eq 0 ]]; then
             ;;
         *)
             log_error "Unsupported shell: $current_shell"
-            echo "  mole completion <bash|zsh|fish>"
+            echo "  ra completion <bash|zsh|fish>"
             exit 1
             ;;
     esac
 
     if [[ -z "$completion_name" ]]; then
-        if [[ -f "$config_file" ]] && grep -Eq "$MOLE_COMPLETION_LINE_PATTERN" "$config_file" 2> /dev/null; then
+        if [[ -f "$config_file" ]] && grep -Eq "$completion_pattern" "$config_file" 2> /dev/null; then
             if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
                 echo -e "${GRAY}${ICON_REVIEW} [DRY RUN] Would remove stale completion entries from $config_file${NC}"
                 echo ""
@@ -261,12 +274,12 @@ if [[ $# -eq 0 ]]; then
                 echo ""
             fi
         fi
-        log_error "mole not found in PATH, install Raccoon before enabling completion"
+        log_error "ra not found in PATH, install Raccoon before enabling completion"
         exit 1
     fi
 
     # Check if already installed and normalize to latest line
-    if [[ -f "$config_file" ]] && grep -Eq "$MOLE_COMPLETION_LINE_PATTERN" "$config_file" 2> /dev/null; then
+    if [[ -f "$config_file" ]] && grep -Eq "$completion_pattern" "$config_file" 2> /dev/null; then
         if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
             echo -e "${GRAY}${ICON_REVIEW} [DRY RUN] Would normalize completion entry in $config_file${NC}"
             echo ""
@@ -277,7 +290,7 @@ if [[ $# -eq 0 ]]; then
         _completion_strip_mole_lines "$target" || exit 1
         {
             echo ""
-            echo "# Mole shell completion"
+            echo "# Raccoon shell completion"
             echo "$completion_line"
         } >> "$config_file"
         echo ""
@@ -323,7 +336,7 @@ if [[ $# -eq 0 ]]; then
         touch "$config_file"
     fi
 
-    # Remove previous Mole completion lines to avoid duplicates
+    # Remove previous completion lines to avoid duplicates
     if [[ -f "$config_file" ]]; then
         target="$(_completion_rc_target "$config_file")" || exit 1
         _completion_strip_mole_lines "$target" || exit 1
@@ -332,7 +345,7 @@ if [[ $# -eq 0 ]]; then
     # Add completion line
     {
         echo ""
-        echo "# Mole shell completion"
+        echo "# Raccoon shell completion"
         echo "$completion_line"
     } >> "$config_file"
 
@@ -347,7 +360,7 @@ fi
 case "$1" in
     bash)
         cat << EOF
-_mole_completions()
+_raccoon_completions()
 {
     local cur_word prev_word subcommand
     cur_word="\${COMP_WORDS[\$COMP_CWORD]}"
@@ -391,12 +404,12 @@ _mole_completions()
     fi
 }
 
-complete -F _mole_completions mole mo ra raccoon
+complete -F _raccoon_completions ra raccoon
 EOF
         ;;
     zsh)
-        printf '#compdef mole mo ra raccoon\n\n'
-        printf '_mole() {\n'
+        printf '#compdef ra raccoon\n\n'
+        printf '_raccoon() {\n'
         printf '    local -a subcommands\n'
         printf '    subcommands=(\n'
         emit_zsh_subcommands
@@ -445,18 +458,14 @@ EOF
         printf '            ;;\n'
         printf '    esac\n'
         printf '}\n\n'
-        printf 'compdef _mole mole mo ra raccoon\n'
+        printf 'compdef _raccoon ra raccoon\n'
         ;;
     fish)
-        printf '# Completions for mole\n'
-        emit_fish_completions mole
-        printf '\n# Completions for mo (alias)\n'
-        emit_fish_completions mo
-        printf '\n# Completions for ra (Raccoon)\n'
+        printf '# Completions for ra (Raccoon)\n'
         emit_fish_completions ra
         printf '\n# Completions for raccoon\n'
         emit_fish_completions raccoon
-        printf '\nfunction __fish_mole_no_subcommand\n'
+        printf '\nfunction __fish_raccoon_no_subcommand\n'
         printf '    for i in (commandline -opc)\n'
         # shellcheck disable=SC2016
         printf '        if contains -- $i %s\n' "$command_words"
@@ -468,31 +477,31 @@ EOF
         ;;
     *)
         cat << 'EOF'
-Usage: mole completion [bash|zsh|fish]
+Usage: ra completion [bash|zsh|fish]
 
 Setup shell tab completion for ra and raccoon commands.
 
 Auto-install:
-  mole completion              # Auto-detect shell and install
-  mole completion --dry-run    # Preview config changes without writing files
+  ra completion              # Auto-detect shell and install
+  ra completion --dry-run    # Preview config changes without writing files
 
 Manual install:
-  mole completion bash         # Generate bash completion script
-  mole completion zsh          # Generate zsh completion script
-  mole completion fish         # Generate fish completion script
+  ra completion bash         # Generate bash completion script
+  ra completion zsh          # Generate zsh completion script
+  ra completion fish         # Generate fish completion script
 
 Examples:
   # Auto-install (recommended)
-  mole completion
+  ra completion
 
   # Manual install - Bash
-  eval "$(mole completion bash)"
+  eval "$(ra completion bash)"
 
   # Manual install - Zsh
-  eval "$(mole completion zsh)"
+  eval "$(ra completion zsh)"
 
   # Manual install - Fish
-  mole completion fish | source
+  ra completion fish | source
 EOF
         [[ "$1" == "--help" || "$1" == "-h" ]] && exit 0
         exit 1

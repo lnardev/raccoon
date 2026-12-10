@@ -1,76 +1,23 @@
 # Security Policy
 
-Mole is a local system maintenance tool. It includes high-risk operations such as cleanup, uninstall, optimization, and artifact removal. We treat safety boundaries, deletion logic, and release integrity as security-sensitive areas.
+Raccoon deletes files, uninstalls apps and runs maintenance on your Mac, so its safety boundaries, deletion logic and install and update flow are treated as security-sensitive.
 
 ## Reporting a Vulnerability
 
-Please report suspected security issues privately.
+Open an issue at <https://github.com/lnardev/raccoon/issues> asking for a private contact, without any detail of the problem. Do not publish steps that reproduce an unpatched vulnerability.
 
-- Email: `hitw93@gmail.com`
-- Subject line: `Mole security report`
+If the problem also exists in [Mole](https://github.com/tw93/Mole), the project Raccoon is forked from, report it to Mole as its own security policy describes.
 
-Do not open a public GitHub issue for an unpatched vulnerability.
+This is a personal fork maintained on a best-effort basis. Fixes go to the current `main` branch only.
 
-If GitHub Security Advisories private reporting is enabled for the repository, you may use that channel instead of email.
+## What Counts
 
-Include as much of the following as possible:
-
-- Mole version and install method
-- macOS version
-- Exact command or workflow involved
-- Reproduction steps or proof of concept
-- Whether the issue involves deletion boundaries, symlinks, sudo, path validation, or release/install integrity
-
-## Response Expectations
-
-- We aim to acknowledge new reports within 7 calendar days.
-- We aim to provide a status update within 30 days if a fix or mitigation is not yet available.
-- We will coordinate disclosure after a fix, mitigation, or clear user guidance is ready.
-
-Response times are best-effort for a maintainer-led open source project, but security reports are prioritized over normal bug reports.
-
-## Supported Versions
-
-Security fixes are only guaranteed for:
-
-- The latest published release
-- The current `main` branch
-
-Older releases may not receive security fixes. Users running high-risk commands should stay current.
-
-## What We Consider a Security Issue
-
-Examples of security-relevant issues include:
-
-- Path validation bypasses
-- Deletion outside intended cleanup boundaries
+- Path validation bypasses, or deletion outside the intended boundaries
 - Unsafe handling of symlinks or path traversal
-- Unexpected privilege escalation or unsafe sudo behavior
+- Unexpected privilege escalation or unsafe `sudo` behavior
 - Sensitive data removal that bypasses documented protections
-- Release, installation, update, or checksum integrity issues
-- Vulnerabilities in logic that can cause unintended destructive behavior
+- Install, update or checksum integrity problems
 
-## What Usually Does Not Qualify
+Cleanup that misses junk or refuses to remove something is an ordinary bug.
 
-The following are usually normal bugs, feature requests, or documentation issues rather than security issues:
-
-- Cleanup misses that leave recoverable junk behind
-- False negatives where Mole refuses to clean something
-- Cosmetic UI problems
-- Requests for broader or more aggressive cleanup behavior
-- Compatibility issues without a plausible security impact
-
-If you are unsure whether something is security-relevant, report it privately first.
-
-## Security-Focused Areas in Mole
-
-The project pays particular attention to:
-
-- Destructive command boundaries
-- Path validation and protected-directory rules
-- Sudo and privilege boundaries
-- Symlink and path traversal handling
-- Sensitive data exclusions
-- Packaging, release artifacts, checksums, and update/install flows
-
-For the current technical design and known limitations, see [SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md) and [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
+The design and its known limitations are in [SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md).

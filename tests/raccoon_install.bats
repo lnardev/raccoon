@@ -20,9 +20,10 @@ setup() {
 	SHA_TWO="2222222222222222222222222222222222222222"
 	APP="$HOME/.local/share/raccoon"
 	VERSION_NUMBER=$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$PROJECT_ROOT/mole")
+	HELPERS="$WEB/github.com/lnardev/raccoon/releases/download/helpers-000000000001"
 	make_stubs
-	serve_commit "$SHA_ONE"
 	serve_binaries
+	serve_commit "$SHA_ONE"
 }
 
 make_stubs() {
@@ -56,6 +57,7 @@ serve_commit() {
 	cp -R "$PROJECT_ROOT/mole" "$PROJECT_ROOT/ra" "$PROJECT_ROOT/raccoon" \
 		"$PROJECT_ROOT/lib" "$PROJECT_ROOT/bin" "$PROJECT_ROOT/install.sh" "$tree/"
 	rm -f "$tree"/bin/*-go "$tree"/bin/*-darwin-*
+	cp "$TEST_ROOT/helpers.sha256" "$tree/"
 	tar -czf "$WEB/github.com/lnardev/raccoon/archive/$sha.tar.gz" -C "$TEST_ROOT/tree" "raccoon-$sha"
 	printf '{"sha":"%s"}\n' "$sha" > "$WEB/api.github.com/repos/lnardev/raccoon/commits/main"
 	mkdir -p "$WEB/raw.githubusercontent.com/lnardev/raccoon/$sha"
@@ -63,13 +65,13 @@ serve_commit() {
 }
 
 serve_binaries() {
-	local dir="$WEB/github.com/tw93/mole/releases/download/V$VERSION_NUMBER" name arch
-	mkdir -p "$dir"
-	: > "$dir/SHA256SUMS"
+	local name arch
+	mkdir -p "$HELPERS"
+	echo "# tag helpers-000000000001" > "$TEST_ROOT/helpers.sha256"
 	for name in analyze status; do
 		for arch in arm64 amd64; do
-			printf '#!/bin/sh\necho %s\n' "$name" > "$dir/$name-darwin-$arch"
-			(cd "$dir" && shasum -a 256 "$name-darwin-$arch" >> SHA256SUMS)
+			printf '#!/bin/sh\necho %s\n' "$name" > "$HELPERS/$name-darwin-$arch"
+			(cd "$HELPERS" && shasum -a 256 "$name-darwin-$arch" >> "$TEST_ROOT/helpers.sha256")
 		done
 	done
 }
@@ -128,8 +130,8 @@ installed_commit() {
 	run_installer
 	[ "$status" -eq 0 ] || return 1
 	serve_commit "$SHA_TWO"
-	printf 'tampered\n' >> "$WEB/github.com/tw93/mole/releases/download/V$VERSION_NUMBER/analyze-darwin-arm64"
-	printf 'tampered\n' >> "$WEB/github.com/tw93/mole/releases/download/V$VERSION_NUMBER/analyze-darwin-amd64"
+	printf 'tampered\n' >> "$HELPERS/analyze-darwin-arm64"
+	printf 'tampered\n' >> "$HELPERS/analyze-darwin-amd64"
 	run_installer
 	[ "$status" -ne 0 ] || return 1
 	[ "$(installed_commit)" = "$SHA_ONE" ]
@@ -300,6 +302,29 @@ install_beside_mole() {
 	[ ! -e "$TEST_ROOT/forbidden.log" ]
 }
 
+@test "ra remove takes Raccoon's completion with it and leaves Mole's" {
+	install_beside_mole
+	# shellcheck disable=SC2016 # Literal shell configuration, not execution.
+	printf '%s\n' '# Mole shell completion' 'eval "$(mole completion zsh)"' '# Raccoon shell completion' 'eval "$(ra completion zsh)"' > "$HOME/.zshrc"
+	mkdir -p "$HOME/.config/fish/completions"
+	echo "# Completions for mole" > "$HOME/.config/fish/completions/mole.fish"
+	echo "# Completions for ra (Raccoon)" > "$HOME/.config/fish/completions/ra.fish"
+	echo "# another tool named raccoon" > "$HOME/.config/fish/completions/raccoon.fish"
+	run_remove $'\n'
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	# shellcheck disable=SC2016 # Assert literal shell configuration.
+	[ "$(cat "$HOME/.zshrc")" = "$(printf '%s\n' '# Mole shell completion' 'eval "$(mole completion zsh)"')" ]
+	[ -e "$HOME/.config/fish/completions/mole.fish" ]
+	[ -e "$HOME/.config/fish/completions/raccoon.fish" ]
+	[ ! -e "$HOME/.config/fish/completions/ra.fish" ]
+}
+
+@test "ra --version names Raccoon" {
+	install_and_forget_downloads
+	run_ra --version
+	[[ "$output" == *"Raccoon version "* ]] || { echo "$output"; return 1; }
+}
+
 @test "ra remove --dry-run lists the links and removes nothing" {
 	install_beside_mole
 	run_remove "" --dry-run
@@ -391,4 +416,105 @@ install_beside_mole() {
 	[ "$(installed_commit)" = "$SHA_TWO" ]
 	[[ "$output" != *"was not changed"* ]] || return 1
 	[[ "$output" == *"${SHA_TWO:0:7} is installed, but the installer did not finish"* ]] || return 1
+}
+
+@test "the helpers come from the fork's release and nothing comes from tw93" {
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	grep -q "github.com/lnardev/raccoon/releases/download/helpers-000000000001/analyze-darwin-" "$TEST_ROOT/curl.log"
+	run grep tw93 "$TEST_ROOT/curl.log"
+	[ "$status" -eq 1 ]
+}
+
+@test "an unpublished helpers release changes nothing and says what to do" {
+	rm "$HELPERS"/status-darwin-*
+	run_installer
+	[ "$status" -ne 0 ] || return 1
+	[[ "$output" == *"helpers-000000000001"* ]] || return 1
+	[[ "$output" == *"publish_helpers.sh"* ]] || return 1
+	[ ! -e "$APP/current" ]
+}
+
+@test "a missing or malformed helpers.sha256 aborts" {
+	: > "$TEST_ROOT/helpers.sha256"
+	serve_commit "$SHA_TWO"
+	run_installer
+	[ "$status" -ne 0 ] || return 1
+	[[ "$output" == *"helpers.sha256"* ]] || return 1
+	[ ! -e "$APP/current" ]
+	run grep releases/download "$TEST_ROOT/curl.log"
+	[ "$status" -eq 1 ]
+}
+
+# A throwaway checkout with stubbed make and gh, so publishing touches nothing.
+publish_repo() {
+	REPO="$TEST_ROOT/repo"
+	mkdir -p "$REPO/scripts" "$REPO/cmd/status" "$REPO/internal"
+	cp "$PROJECT_ROOT/scripts/publish_helpers.sh" "$REPO/scripts/"
+	echo "package main" > "$REPO/cmd/status/main.go"
+	echo "module x" > "$REPO/go.mod"
+	: > "$REPO/go.sum"
+	git -C "$REPO" init -q
+	git -C "$REPO" add -A
+	git -C "$REPO" -c user.email=t@example.invalid -c user.name=t commit -qm init
+	printf '#!/bin/sh\nmkdir -p bin\nfor n in analyze status; do for a in arm64 amd64; do echo "$n$a" > "bin/$n-darwin-$a"; done; done\n' > "$STUBS/make"
+	printf '#!/bin/sh\necho "$*" >> "%s/gh.log"\n[ "$2" = view ] && exit "${GH_VIEW_STATUS:-1}"\nexit 0\n' "$TEST_ROOT" > "$STUBS/gh"
+	chmod +x "$STUBS/make" "$STUBS/gh"
+	printf '#!/bin/sh\nexit 0\n' > "$REPO/scripts/check_release_minos.sh"
+	chmod +x "$REPO/scripts/check_release_minos.sh"
+}
+
+publish() {
+	run env PATH="$STUBS:$PATH" /bin/bash "$REPO/scripts/publish_helpers.sh" "$@"
+}
+
+@test "publishing uploads four binaries and records their checksums" {
+	publish_repo
+	publish
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	grep -q "^# tag helpers-[0-9a-f]\{12\}$" "$REPO/helpers.sha256"
+	[ "$(grep -c -- '-darwin-' "$REPO/helpers.sha256")" -eq 4 ]
+	(cd "$REPO/bin" && grep -v '^#' ../helpers.sha256 | shasum -a 256 -c -)
+	grep -q "release create helpers-" "$TEST_ROOT/gh.log"
+
+	publish --check
+	[ "$status" -eq 0 ]
+}
+
+@test "publish --check fails when the Go sources changed since publishing" {
+	publish_repo
+	publish
+	echo "// change" >> "$REPO/cmd/status/main.go"
+	git -C "$REPO" add -A
+	publish --check
+	[ "$status" -eq 1 ] || return 1
+	[[ "$output" == *"publish_helpers.sh"* ]]
+}
+
+@test "publish_helpers.sh publishes nothing on an unknown argument" {
+	publish_repo
+	local arg
+	for arg in --help --chek -n; do
+		publish "$arg"
+		[ "$status" -eq 1 ] || { echo "$arg: $output"; return 1; }
+		[[ "$output" == *"Usage:"* ]] || return 1
+	done
+	[ ! -e "$TEST_ROOT/gh.log" ]
+	[ ! -e "$REPO/helpers.sha256" ]
+}
+
+@test "publishing refuses uncommitted Go changes and an existing release" {
+	publish_repo
+	echo "// dirty" >> "$REPO/cmd/status/main.go"
+	publish
+	[ "$status" -eq 1 ] || return 1
+	[[ "$output" == *"Commit"* ]] || return 1
+	[ ! -e "$TEST_ROOT/gh.log" ]
+
+	git -C "$REPO" checkout -q -- cmd
+	run env PATH="$STUBS:$PATH" GH_VIEW_STATUS=0 /bin/bash "$REPO/scripts/publish_helpers.sh"
+	[ "$status" -eq 1 ] || return 1
+	[[ "$output" == *"already exists"* ]] || return 1
+	run grep "release create" "$TEST_ROOT/gh.log"
+	[ "$status" -eq 1 ]
 }

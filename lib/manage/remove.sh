@@ -43,7 +43,15 @@ _remove_log_removed() {
 # exact marker pattern (MOLE_COMPLETION_LINE_PATTERN, shared with
 # bin/completion.sh) are touched; every other rc line is kept.
 
-# Rc files that still carry a Mole completion entry.
+# Which lines and Fish files go. `mo remove` takes Mole's and Raccoon's; a curl
+# install narrows this to Raccoon's own. Reset on load so an inherited variable
+# cannot choose the regex that deletes rc lines.
+MOLE_REMOVE_COMPLETION_PATTERN=""
+_remove_completion_pattern() {
+    printf '%s' "${MOLE_REMOVE_COMPLETION_PATTERN:-$MOLE_COMPLETION_LINE_PATTERN}"
+}
+
+# Rc files that still carry a completion entry to remove.
 _remove_completion_rc_files() {
     local candidate
     for candidate in \
@@ -53,7 +61,7 @@ _remove_completion_rc_files() {
         local target
         target=$(mole_resolve_link_chain "$candidate") || continue
         [[ -f "$target" ]] || continue
-        if grep -Eq "$MOLE_COMPLETION_LINE_PATTERN" "$target"; then
+        if grep -Eq "$(_remove_completion_pattern)" "$target"; then
             printf '%s\n' "$candidate"
         fi
     done
@@ -61,11 +69,21 @@ _remove_completion_rc_files() {
 
 _remove_completion_fish_files() {
     local candidate
+    if [[ -z "$MOLE_REMOVE_COMPLETION_PATTERN" ]]; then
+        for candidate in \
+            "$HOME/.config/fish/completions/mole.fish" \
+            "$HOME/.config/fish/completions/mo.fish"; do
+            [[ -e "$candidate" || -L "$candidate" ]] || continue
+            printf '%s\n' "$candidate"
+        done
+    fi
+    # Another tool may be called ra or raccoon, so these need Raccoon's header.
     for candidate in \
-        "$HOME/.config/fish/completions/mole.fish" \
-        "$HOME/.config/fish/completions/mo.fish"; do
-        [[ -e "$candidate" || -L "$candidate" ]] || continue
-        printf '%s\n' "$candidate"
+        "$HOME/.config/fish/completions/ra.fish" \
+        "$HOME/.config/fish/completions/raccoon.fish"; do
+        if [[ -f "$candidate" ]] && grep -Eq "$RACCOON_FISH_HEADER_PATTERN" "$candidate"; then
+            printf '%s\n' "$candidate"
+        fi
     done
 }
 
@@ -96,11 +114,11 @@ _remove_completion_integration() {
         # Redirecting the compound command keeps a redirect open failure distinct
         # from grep exiting 1 when no non-Mole lines remain.
         {
-            grep -Ev "$MOLE_COMPLETION_LINE_PATTERN" "$target" || grep_rc=$?
+            grep -Ev "$(_remove_completion_pattern)" "$target" || grep_rc=$?
         } >| "$temp_file" || redirect_rc=$?
         if [[ "$redirect_rc" -eq 0 && "$grep_rc" -eq 1 ]]; then
             check_rc=0
-            grep -Eqv "$MOLE_COMPLETION_LINE_PATTERN" "$target" || check_rc=$?
+            grep -Eqv "$(_remove_completion_pattern)" "$target" || check_rc=$?
             if [[ "$check_rc" -ne 1 ]]; then
                 grep_rc=2
             fi
@@ -184,13 +202,23 @@ remove_raccoon_install() {
     done
     targets+=("$home")
 
+    local MOLE_REMOVE_COMPLETION_PATTERN="$RACCOON_COMPLETION_LINE_PATTERN" completion_file
     echo -e "${YELLOW}Remove Raccoon${NC}, will delete the following:"
     printf "  ${ICON_LIST} %s\n" "${targets[@]}"
+    while IFS= read -r completion_file; do
+        printf "  ${ICON_LIST} shell completion in %s\n" "$completion_file"
+    done < <(_remove_completion_rc_files)
+    while IFS= read -r completion_file; do
+        printf "  ${ICON_LIST} %s\n" "$completion_file"
+    done < <(_remove_completion_fish_files)
     if [[ "$dry_run_mode" == "true" ]]; then
         printf '\n%s\n' "${GREEN}${ICON_SUCCESS}${NC} Dry run complete, no changes made"
         return 0
     fi
     _remove_confirm || return 0
+
+    # First, while Raccoon's own files are still there to run it.
+    _remove_completion_integration || log_warning "Some shell completion entries were left"
 
     # Recheck after the confirmation: the prompt can wait while a link changes.
     for link in "${targets[@]}"; do
@@ -261,7 +289,7 @@ remove_mole() {
     if declare -f is_nix_install > /dev/null 2>&1 && is_nix_install; then
         local review_icon="${ICON_REVIEW:-⊙}"
         log_error "Raccoon was installed via Nix. Self-removal is disabled."
-        printf '%s To remove Raccoon: nix profile remove mole or remove from your Nix configuration\n' "$review_icon"
+        printf '%s To remove Raccoon: remove it from your Nix profile or configuration\n' "$review_icon"
         exit 1
     fi
 

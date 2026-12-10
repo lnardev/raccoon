@@ -6,7 +6,7 @@
 # Each install is its own directory under versions/ and `current` points at one,
 # so a failed run leaves the installed copy as it was. Only `ra` and `raccoon`
 # are linked; an upstream Mole install is never touched. The Go helpers come
-# from upstream's release and are verified by install.sh's own functions.
+# from the fork's release named in helpers.sha256 (scripts/publish_helpers.sh).
 #
 # RACCOON_COMMIT pins the commit to install (`ra update` sets it).
 
@@ -76,21 +76,39 @@ raccoon_download_tree() {
     mkdir "$RACCOON_STAGING/tree"
     tar -xzf "$archive" -C "$RACCOON_STAGING/tree" --strip-components 1 ||
         raccoon_fail "The downloaded archive is damaged." "Run this again."
-    [[ -f "$RACCOON_STAGING/tree/mole" && -f "$RACCOON_STAGING/tree/install.sh" ]] ||
+    [[ -f "$RACCOON_STAGING/tree/mole" && -f "$RACCOON_STAGING/tree/lib/core/common.sh" ]] ||
         raccoon_fail "The downloaded archive is not a Raccoon tree." "Run this again."
 }
 
-# install.sh is sourceable. A subshell keeps its globals and traps out of here.
-raccoon_install_helpers() (
-    tree="$1"
-    # shellcheck source=install.sh
-    source "$tree/install.sh"
-    # shellcheck disable=SC2034 # read by download_binary
-    CONFIG_DIR="$tree" SOURCE_DIR="$tree"
-    trap cleanup_installer EXIT
-    download_binary analyze || exit 1
-    download_binary status || exit 1
-)
+# The checksums come from the downloaded tree, not from the release, so a
+# replaced release asset cannot vouch for itself.
+raccoon_install_helpers() {
+    local tree="$1" manifest="$1/helpers.sha256" tag arch name
+    tag=$(sed -n 's/^# tag \(helpers-[0-9a-f]\{12\}\)$/\1/p' "$manifest" 2> /dev/null) || tag=""
+    [[ -n "$tag" ]] ||
+        raccoon_fail "helpers.sha256 is missing or damaged in this commit. Nothing was changed."
+    arch="amd64"
+    [[ "$(uname -m)" != "arm64" ]] || arch="arm64"
+    for name in analyze status; do
+        raccoon_install_helper "$tree" "$tag" "$name-darwin-$arch" "$tree/bin/$name-go"
+    done
+}
+
+raccoon_install_helper() {
+    local tree="$1" tag="$2" asset="$3" target="$4" expected actual
+    expected=$(awk -v asset="$asset" '$2 == asset { print $1; exit }' "$tree/helpers.sha256")
+    [[ "$expected" =~ ^[0-9a-f]{64}$ ]] ||
+        raccoon_fail "helpers.sha256 has no checksum for $asset. Nothing was changed."
+    curl -fsSL --connect-timeout 10 --max-time 120 \
+        "https://github.com/$RACCOON_REPO/releases/download/$tag/$asset" -o "$target" ||
+        raccoon_fail "Could not download $asset from release $tag. Nothing was changed." \
+            "Check your connection; if the release is missing, publish it with scripts/publish_helpers.sh."
+    actual=$(shasum -a 256 "$target")
+    [[ "${actual%% *}" == "$expected" ]] ||
+        raccoon_fail "$asset does not match its checksum. Nothing was changed."
+    chmod +x "$target"
+    xattr -c "$target" 2> /dev/null || true
+}
 
 # Move the staged tree into versions/ and point `current` at it. A reinstall of
 # the same commit gets its own directory, so a running copy is never replaced.
@@ -147,8 +165,7 @@ raccoon_main() {
     RACCOON_STAGING=$(mktemp -d "$RACCOON_HOME/versions/.staging.XXXXXX")
 
     raccoon_download_tree "$commit"
-    raccoon_install_helpers "$RACCOON_STAGING/tree" ||
-        raccoon_fail "Could not install the analyze and status helpers. Nothing was changed."
+    raccoon_install_helpers "$RACCOON_STAGING/tree"
     raccoon_activate "$commit"
     raccoon_link_launchers
     raccoon_print_summary "$commit"

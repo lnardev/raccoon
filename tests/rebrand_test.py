@@ -57,6 +57,29 @@ class RebrandLineTest(unittest.TestCase):
             self.line(text), 'echo "Get Mole Mac for a GUI, then ra status"'
         )
 
+    def test_go_strings_change_and_go_comments_do_not(self) -> None:
+        self.assertEqual(
+            self.line('\treturn "mo uninstall " + appName'),
+            '\treturn "ra uninstall " + appName',
+        )
+        comment = "\t// mo analyze follows the Mole rule."
+        self.assertEqual(self.line(comment), comment)
+
+    def test_long_command_hint_becomes_ra(self) -> None:
+        self.assertEqual(
+            self.line("echo \"Use 'mole --help' or 'mole touchid'\""),
+            "echo \"Use 'ra --help' or 'ra touchid'\"",
+        )
+        brew = 'echo "brew uninstall mole && brew install mole --HEAD"'
+        self.assertEqual(self.line(brew), brew)
+
+    def test_go_sources_are_candidates(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "cmd" / "status" / "main.go"
+            source.parent.mkdir(parents=True)
+            source.write_text('const usage = "Usage: mo status"\n', encoding="utf-8")
+            self.assertIn(source, self.rebrand.candidate_files(Path(tmp)))
+
     def test_comments_are_untouched(self) -> None:
         text = "    # Mole runs mo clean here"
         self.assertEqual(self.line(text), text)
@@ -211,6 +234,36 @@ class RebrandFilesTest(unittest.TestCase):
             after = (root / "mole").read_text()
             for token in ("MOLE_", "mole_"):
                 self.assertEqual(before.count(token), after.count(token))
+
+
+class RemovedPathsTest(unittest.TestCase):
+    """Mole-only distribution a merge brings back is deleted again."""
+
+    def setUp(self) -> None:
+        self.rebrand = load_rebrand()
+
+    def test_removes_listed_paths_and_nothing_through_a_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as out:
+            root, outside = Path(tmp), Path(out)
+            (root / "plugins" / "mole").mkdir(parents=True)
+            (root / "llms.txt").write_text("x\n", encoding="utf-8")
+            (root / "kept.md").write_text("x\n", encoding="utf-8")
+            (outside / "keep").write_text("x\n", encoding="utf-8")
+            (root / "skills").symlink_to(outside)
+            (root / ".github").symlink_to(outside)
+            (outside / "FUNDING.yml").write_text("x\n", encoding="utf-8")
+
+            self.assertEqual(self.rebrand.main(["--check", "--root", tmp]), 1)
+            self.assertTrue((root / "llms.txt").exists())
+            self.assertEqual(self.rebrand.main(["--root", tmp]), 0)
+            self.assertEqual(self.rebrand.main(["--check", "--root", tmp]), 0)
+
+            for gone in ("plugins", "llms.txt"):
+                self.assertFalse((root / gone / "mole").exists() or (root / gone).is_file())
+            self.assertFalse((root / "skills").is_symlink())
+            self.assertTrue((root / "kept.md").exists())
+            self.assertTrue((outside / "keep").exists())
+            self.assertTrue((outside / "FUNDING.yml").exists())
 
 
 if __name__ == "__main__":

@@ -152,7 +152,7 @@ EOF
 	[[ "$output" == *"HELP_RC=0"* ]] || { echo "$output"; cat "$HOME/probe-help.out"; return 1; }
 	# Every other command keeps refusing an unknown working directory.
 	[[ "$output" == *"CLEAN_RC=1"* ]] || { echo "$output"; return 1; }
-	grep -q 'Mole version' "$HOME/probe-version.out" || return 1
+	grep -q 'Raccoon version' "$HOME/probe-version.out" || return 1
 	! grep -q 'Cannot access the current directory' "$HOME/probe-version.out" || return 1
 }
 
@@ -287,7 +287,7 @@ EOF
 
 	run env HOME="$HOME" "$PROJECT_ROOT/mole" --version
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"Mole version $expected_version"* ]] || return 1
+	[[ "$output" == *"Raccoon version $expected_version"* ]] || return 1
 	[[ "$output" == *"Channel: Nightly"* ]]
 }
 

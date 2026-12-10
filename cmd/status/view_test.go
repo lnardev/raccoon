@@ -2022,3 +2022,19 @@ func TestBatteryCardUnknownCapacityKeepsSystemCondition(t *testing.T) {
 		t.Fatalf("independent system condition or cycles lost: %q", rendered)
 	}
 }
+
+func TestHeaderAnimalIsARaccoon(t *testing.T) {
+	for _, frames := range [][][]string{moleBody, moleBodyMirror} {
+		for i, frame := range frames {
+			art := strings.Join(frame, "\n")
+			if len(frame) != 4 || !strings.Contains(art, "#=#") {
+				t.Fatalf("frame %d has no striped raccoon tail:\n%s", i, art)
+			}
+			for _, line := range frame {
+				if len(line) > 15 {
+					t.Fatalf("frame %d line %q is wider than the 15 columns the animation reserves", i, line)
+				}
+			}
+		}
+	}
+}

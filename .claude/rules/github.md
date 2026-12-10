@@ -1,6 +1,5 @@
 ---
 paths:
-  - ".github/ISSUE_TEMPLATE/**"
   - ".github/pull_request_template.md"
 ---
 

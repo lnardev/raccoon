@@ -1,4 +1,4 @@
-# Contributing to Mole
+# Contributing to Raccoon
 
 ## Setup
 
@@ -114,7 +114,7 @@ stop_inline_spinner "Complete"
 Enable debug output with `--debug`:
 
 ```bash
-mo --debug clean
+ra --debug clean
 ./bin/clean.sh --debug
 ```
 
@@ -133,11 +133,11 @@ Format: `[MODULE_NAME] message` output to stderr.
 - macOS 12 or newer, works on Intel and Apple Silicon
 - Default macOS Bash 3.2+; administrator privileges are required for system-level cleanup tasks
 - Command Line Tools (`xcode-select --install`) for curl, tar, and standard utilities
-- Go 1.26+ is required to build the `mo status` or `mo analyze` TUI binaries locally.
+- Go 1.26+ is required to build the `ra status` or `ra analyze` TUI binaries locally.
 
 ## Go Components
 
-`mo status` and `mo analyze` use Go with Bubble Tea for interactive dashboards.
+`ra status` and `ra analyze` use Go with Bubble Tea for interactive dashboards.
 
 **Code organization:**
 
@@ -164,7 +164,7 @@ go run ./cmd/analyze
 go run ./cmd/status
 ```
 
-For releases, GitHub Actions builds architecture-specific binaries automatically.
+`scripts/publish_helpers.sh` builds the binaries for both architectures and publishes them.
 
 **Guidelines:**
 
@@ -175,16 +175,18 @@ For releases, GitHub Actions builds architecture-specific binaries automatically
 
 ## Pull Requests
 
-1. Fork and create branch from `main`
+1. Fork and create a branch from `main`
 2. Make changes
-3. Run checks: `./scripts/check.sh`
+3. Run checks: `./scripts/check.sh` and `MOLE_TEST_NO_AUTH=1 ./scripts/test.sh`
 4. Commit and push
-5. Open PR targeting `main`
+5. Open a PR targeting `main`
 
-CI will verify formatting, linting, and tests.
+GitHub Actions is turned off in this repository, so say in the PR what you ran.
+
+## Names
+
+Raccoon is a fork of [Mole](https://github.com/tw93/Mole). Internal names (`mole_*`, `MOLE_*`, `~/.config/mole`) stay as upstream has them so its changes keep merging. Only what a user reads says Raccoon; `python3 scripts/rebrand.py` reapplies that after a merge. After changing the Go sources, publish new helpers with `scripts/publish_helpers.sh`.
 
 ## Licensing
 
-Mole is GPL-3.0, and that is the licence your contribution carries. There is no CLA. You keep your copyright and I get only what the licence gives me, which means I cannot put your code under a different one.
-
-I also sell a closed-source Mac app at [mole.fit](https://mole.fit). It is a separate codebase rather than a build of this one, and neither program calls the other. What the two share is what anyone can observe about macOS: where a cache lives, what an app leaves behind. If you would rather not contribute alongside a paid product, that is a fair call, and I would rather you made it now than later.
+Raccoon is GPL-3.0, and that is the licence your contribution carries. There is no CLA, and you keep your copyright.
