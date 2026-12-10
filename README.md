@@ -1,22 +1,11 @@
-<p align="right"><b>macOS</b> · <a href="https://github.com/tw93/Mole/tree/windows#readme">Windows</a> · <a href="https://github.com/tw93/Mole/tree/linux#readme">Linux</a></p>
-
 <div align="center">
-  <h1>Mole</h1>
-  <p><b>Deep clean, uninstall, optimize, analyze disk and monitor your Mac. Free open-source CLI, plus a Mac app.</b></p>
-  <p>English · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
-  <a href="https://github.com/tw93/mole/stargazers"><img src="https://img.shields.io/github/stars/tw93/mole?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/tw93/mole/releases"><img src="https://img.shields.io/github/v/release/tw93/mole?label=version&style=flat-square" alt="Version"></a>
+  <img src="./docs/img/raccoon-banner-mono.svg" alt="Raccoon. Clean Your Mac." width="800" />
+  <h1>Raccoon</h1>
+  <p><b>Deep clean, uninstall, optimize, analyze disk and monitor your Mac from the terminal.</b></p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL_v3-blue.svg?style=flat-square" alt="License"></a>
-  <a href="https://github.com/tw93/mole/commits"><img src="https://img.shields.io/github/commit-activity/m/tw93/mole?style=flat-square" alt="Commits"></a>
-  <a href="https://x.com/HiTw93"><img src="https://img.shields.io/badge/follow-Tw93-red?style=flat-square&logo=x" alt="Twitter"></a>
-  <a href="https://t.me/+9f9gf4ZrFSQ2OWVl"><img src="https://img.shields.io/badge/chat-Telegram-blueviolet?style=flat-square&logo=Telegram" alt="Telegram"></a>
 </div>
 
-<p align="center">
-  <img src="./docs/img/big-mole.png" alt="Mole cleanup results" width="1000" />
-</p>
-
-> 💡 This repo is the free open-source CLI (`mo`), and `brew install mole` installs only the CLI. The native [Mole app for Mac and Windows](https://mole.fit/) has more features, is easier to use, and is a separate download.
+> Raccoon is a modified fork of [Mole](https://github.com/tw93/Mole) by [tw93](https://github.com/tw93), changed since December 2026. It is not affiliated with or endorsed by Mole. The sections below Quick Start come from Mole: where they say `mo`, run `ra`.
 
 ## Features
 
@@ -29,125 +18,74 @@
 
 ## Quick Start
 
-Mole requires macOS 12 or newer and supports both Intel and Apple Silicon Macs. If Homebrew no longer supports your macOS version, use the script install instead.
+Raccoon requires macOS 12 or newer and supports both Intel and Apple Silicon Macs. It runs from a git checkout of this fork, so you need Git and Go.
 
-**Install via Homebrew**
-
-```bash
-brew install mole
-```
-
-**Or via script**
+**Install**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tw93/mole/main/install.sh | bash
+git clone https://github.com/lnardev/raccoon.git "$HOME/Projects/raccoon"
+cd "$HOME/Projects/raccoon"
+make build
+mkdir -p "$HOME/.local/bin"
+ln -s "$PWD/ra" "$HOME/.local/bin/ra"
+ln -s "$PWD/raccoon" "$HOME/.local/bin/raccoon"
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
-**With an AI agent**
+Add the same `PATH` export to `~/.zshrc` for new terminals.
 
-Tell your agent:
+If `make build` fails while linking against a newer macOS SDK, run `CGO_ENABLED=0 make build`.
 
-> Install Mole for me by reading https://raw.githubusercontent.com/tw93/Mole/main/llms.txt
+**Update**
 
-Or install the skill yourself. With it, Claude Code, Codex, Cursor and other agents show every cleanup with `--dry-run` before anything is removed, and leave app uninstalls and administrator steps to you. Update with `npx skills update -g -y`.
+`ra update` downloads nothing in a checkout. It prints the commands that merge Mole's changes and reapply the Raccoon name:
 
 ```bash
-npx skills add tw93/Mole -a claude-code codex cursor -g -y
+git remote add upstream https://github.com/tw93/Mole.git   # once
+git fetch upstream && git merge upstream/main && python3 scripts/rebrand.py
+make build
 ```
-
-As a host plugin: `/plugin marketplace add tw93/Mole` then `/plugin install mole@mole` in Claude Code, `codex plugin marketplace add tw93/Mole` then `codex plugin add mole@mole` in Codex, or `dsh plugin --profile <name> add dsh-mole` in DeepSeek Harness.
 
 **Run**
 
 ```bash
-mo                           # Interactive menu
-mo clean                     # Deep cleanup + already-uninstalled app leftovers
-mo uninstall                 # Remove installed apps + their leftovers
-mo optimize                  # Refresh caches & services
-mo analyze                   # Visual disk explorer (or 'mo analyse')
-mo status                    # Live system health dashboard
-mo purge                     # Clean project build artifacts
-mo installer                 # Find and remove installer files
-mo slim                      # Remove Intel code from universal apps
+ra                           # Interactive menu
+ra clean                     # Deep cleanup + already-uninstalled app leftovers
+ra uninstall                 # Remove installed apps + their leftovers
+ra optimize                  # Refresh caches & services
+ra analyze                   # Visual disk explorer (or 'ra analyse')
+ra status                    # Live system health dashboard
+ra purge                     # Clean project build artifacts
+ra installer                 # Find and remove installer files
+ra slim                      # Remove Intel code from universal apps
 
-mo touchid                   # Configure Touch ID for sudo
-mo completion                # Set up shell tab completion
-mo update                    # Update Mole
-mo update --nightly          # Update to latest unreleased main build, script install only
-mo remove                    # Remove Mole from system
-mo --help                    # Show help
-mo --version                 # Show installed version
+ra touchid                   # Configure Touch ID for sudo
+ra completion                # Set up shell tab completion
+ra update                    # Show fork update steps
+ra remove                    # Remove Raccoon from system
+ra --help                    # Show help
+ra --version                 # Show installed version
 ```
 
 **Preview safely**
 
 ```bash
-mo clean --dry-run
-mo uninstall --dry-run
-mo optimize --dry-run
-mo purge --dry-run
-mo installer --dry-run
-mo slim --dry-run
-mo history
-mo history --json
+ra clean --dry-run
+ra uninstall --dry-run
+ra optimize --dry-run
+ra purge --dry-run
+ra installer --dry-run
+ra slim --dry-run
+ra history
+ra history --json
 
-mo clean --dry-run --debug   # Preview + detailed logs
-mo optimize --whitelist      # Manage protected optimization rules
-mo clean --whitelist         # Manage protected caches
-mo purge --paths             # Configure project scan directories
-mo analyze /Volumes          # Analyze external drives only
-mo analyze /private/tmp      # Review user-owned temporary directories
+ra clean --dry-run --debug   # Preview + detailed logs
+ra optimize --whitelist      # Manage protected optimization rules
+ra clean --whitelist         # Manage protected caches
+ra purge --paths             # Configure project scan directories
+ra analyze /Volumes          # Analyze external drives only
+ra analyze /private/tmp      # Review user-owned temporary directories
 ```
-
-<details>
-<summary><strong>Other install options</strong></summary>
-
-To install a specific release, pass any tag from the [releases page](https://github.com/tw93/mole/releases), with or without its leading `V`. To track the development branch instead, pass `main`:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/tw93/mole/main/install.sh | bash -s -- 1.75.0
-curl -fsSL https://raw.githubusercontent.com/tw93/mole/main/install.sh | bash -s -- main
-```
-
-`main` installs unreleased code from the default branch, so expect rough edges. `latest` still works as a legacy alias for `main`; despite the name it does not install the newest stable release.
-
-The script normally installs to `/usr/local/bin`, which may ask for an administrator password. Install into a user-owned directory if you want future `mo update` runs to stay password-free:
-
-```bash
-mkdir -p "$HOME/.local/bin"
-curl -fsSL https://raw.githubusercontent.com/tw93/mole/main/install.sh | bash -s -- --prefix "$HOME/.local/bin"
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-Add the same `PATH` export to `~/.zshrc` or your shell profile for new terminals. Mole updates the installation you invoked, so it keeps using this directory. Commands that change system-owned files may still request administrator access.
-
-**Nix**
-
-On macOS, Nix users can install the flake from `main`, which contains unreleased changes:
-
-```bash
-nix profile install github:tw93/mole/main#mole
-nix profile upgrade mole
-nix profile remove mole
-```
-
-For a declarative installation, add `github:tw93/mole/main` as a flake input and use its `packages.${system}.mole` package. Update or remove Mole through Nix; `mo update` and `mo remove` leave Nix-managed installations unchanged.
-
-</details>
-
-**On Windows** ([Windows CLI](https://github.com/tw93/Mole/tree/windows#readme))
-
-```powershell
-iwr -useb https://raw.githubusercontent.com/tw93/Mole/windows/quick-install.ps1 | iex
-```
-
-**On Linux** ([Linux CLI](https://github.com/tw93/Mole/tree/linux#readme))
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/tw93/Mole/linux/install.sh | bash
-```
-
-Mole is only distributed through Homebrew, this repository and [mole.fit](https://mole.fit/). `molemac.com`, `moleapp.net` and `molefit.com` are not Mole, and the Windows app at `mole.bluecatbot.com` is a separate community project.
 
 ## Safety
 
@@ -479,10 +417,11 @@ Removed 5 installers, freed 3.83GB
 <details>
 <summary><strong>Raycast and Alfred setup</strong></summary>
 
-Install five launchers for Clean, Uninstall, Optimize, Analyze, and Status:
+From the checkout, install five launchers for Clean, Uninstall, Optimize, Analyze, and Status:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tw93/Mole/main/scripts/setup-quick-launchers.sh | bash
+ln -s "$PWD/mole" "$HOME/.local/bin/mole"   # the script looks for `mole`
+./scripts/setup-quick-launchers.sh
 ```
 
 The script adds Raycast commands and, when Alfred preferences are present, matching Alfred workflows with the keywords `clean`, `uninstall`, `optimize`, `analyze`, and `status`.
@@ -497,31 +436,6 @@ The launchers auto-detect Terminal, iTerm2, Alacritty, kitty, WezTerm, Ghostty, 
 
 </details>
 
-## Community
-
-Thanks to everyone who helped build Mole. Go follow them. ❤️
-
-<a href="https://github.com/tw93/Mole/graphs/contributors">
-  <img src="./CONTRIBUTORS.svg?v=2" alt="Mole contributors" width="1000" />
-</a>
-
-<br/><br/>
-Real feedback from users who shared Mole on 𝕏.
-
-<img src="./docs/img/mole-love.png" alt="Community feedback on Mole" width="1000" />
-
-Watch the [Mole tutorial video](https://www.youtube.com/watch?v=UEe9-w4CcQ0) by PAPAYA 電腦教室.
-
-## Support
-
-- Getting [Mole for Mac](https://mole.fit) is the most direct way to support Mole's development
-- If Mole helped you, give it a star, [share it](https://x.com/intent/tweet?url=https://github.com/tw93/Mole&text=Mole%20-%20Deep%20clean%20and%20optimize%20your%20Mac.), or open an issue or PR
-- I have two cats, TangYuan and Coke, and if Mole makes your life a little easier, feel free to treat them to <a href="https://cats.tw93.fun?name=Mole" target="_blank">canned food 🥩</a>
-
-These lovely people already did 🐱
-
-<a href="https://cats.tw93.fun?name=Mole"><img src="https://raw.githubusercontent.com/tw93/sponsors/main/assets/sponsors.svg" alt="Mole supporters" width="1000" loading="lazy" /></a>
-
 ## License
 
-Mole is open source under GPL-3.0; see [LICENSE](LICENSE). Any modified version you share must remain under the same license. If you fork Mole, please use a distinct name and credit Mole as the upstream source; see [TRADEMARK.md](TRADEMARK.md). [Mole for Mac](https://mole.fit) is a separate proprietary app, and Mole is here for the long run.
+Raccoon is open source under GPL-3.0; see [LICENSE](LICENSE). It is a modified version of [Mole](https://github.com/tw93/Mole), copyright tw93 and contributors. Any modified version you share must remain under the same license, use a distinct name and credit Mole; see [TRADEMARK.md](TRADEMARK.md).

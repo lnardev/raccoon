@@ -184,19 +184,16 @@ def self_test() -> int:
         if problems(trial, readmes):
             print(f"self-test: {name} was reported but is allowed")
             failed = 1
-    copies = [r for r in readmes if r != "README.md"]
-    if copies:
-        trial = dict(readmes)
-        trial[copies[0]] = readmes[copies[0]] + "\n```bash\nmo clean  # 清理\n清理完成，释放 2GB\n```\n"
-        if not problems(shell, trial):
-            print("self-test: a localized README code line was not caught")
-            failed = 1
-        trial[copies[0]] = readmes[copies[0]] + "\n```bash\n# 预览\nmo clean --dry-run  # 预览\n```\n"
-        if problems(shell, trial):
-            print("self-test: a localized README comment was reported but is allowed")
-            failed = 1
-    else:
-        print("self-test: no README copies to test")
+    # A synthetic copy keeps this ban proven in a tree that ships no translation.
+    trial = dict(readmes)
+    trial["README_XX.md"] = "```bash\nmo clean  # 清理\n清理完成，释放 2GB\n```\n"
+    if not problems(shell, trial):
+        print("self-test: a localized README code line was not caught")
+        failed = 1
+    english = readme_code(readmes["README.md"])[0]
+    trial["README_XX.md"] = f"```bash\n# 预览\n{english}  # 预览\n```\n"
+    if problems(shell, trial):
+        print("self-test: a localized README comment was reported but is allowed")
         failed = 1
     for name, allowlist in (("plutil -p", PLUTIL_P_FILES), ("git shim", GIT_SHIM_FILES)):
         saved = dict(allowlist)
