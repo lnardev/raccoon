@@ -78,7 +78,7 @@ jobs:
       id-token: write
       actions: read
     steps:
-      # The runbook requires green Check/Validation/CodeQL/Nix/Secrets on the tagged
+      # The runbook requires green Check/Validation/CodeQL/Secrets on the tagged
       # commit before tagging; enforce it here so a red or cancelled run can
       # never publish. Those workflows skip commits that only touch files they
       # never read, so the gate inherits a skipped workflow from its nearest

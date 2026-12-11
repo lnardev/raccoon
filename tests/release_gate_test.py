@@ -28,7 +28,6 @@ WORKFLOW_FILES = {
     "Check": "check.yml",
     "Validation": "test.yml",
     "CodeQL": "codeql.yml",
-    "Nix": "nix.yml",
 }
 
 GREEN = {"event": "push", "status": "completed", "conclusion": "success"}
@@ -83,7 +82,7 @@ class GateDecisions(unittest.TestCase):
         self.assertEqual(files, ["docs/archive/entry.md", "mole"])
         notes, problems = evaluate([("new", files, secrets_only()), ("old", ["mole"], all_green())])
         self.assertEqual(notes, [])
-        self.assertEqual(len(problems), 4, problems)
+        self.assertEqual(len(problems), 3, problems)
 
     def test_commit_paths_accept_ordinary_files_but_refuse_incomplete_renames(self):
         for status, extra, expected in [("modified", {}, ["SYNC.md"]), ("renamed", {}, None)]:
@@ -103,7 +102,7 @@ class GateDecisions(unittest.TestCase):
             ("c", ["lib/clean/user.sh"], all_green()),
         ])
         self.assertEqual(problems, [])
-        self.assertEqual(len(notes), 4)
+        self.assertEqual(len(notes), 3)
 
     def test_secrets_has_no_filter_so_it_must_run_on_the_tag(self):
         runs = [r for r in all_green() if r["name"] != "Secrets"]
@@ -114,21 +113,21 @@ class GateDecisions(unittest.TestCase):
     def test_a_pull_request_run_is_not_evidence(self):
         runs = [dict(r, event="pull_request") for r in all_green()]
         notes, problems = evaluate([("t", ["mole"], runs), ("c", ["mole"], all_green())])
-        self.assertEqual(len(problems), 5, problems)
+        self.assertEqual(len(problems), 4, problems)
 
     def test_a_rerun_by_dispatch_recovers_a_red_push_run(self):
-        runs = all_green() + [{"name": "Nix", **RED}]
-        runs[3] = {"name": "Nix", "event": "workflow_dispatch", "status": "completed", "conclusion": "success"}
+        runs = all_green() + [{"name": "CodeQL", **RED}]
+        runs[2] = {"name": "CodeQL", "event": "workflow_dispatch", "status": "completed", "conclusion": "success"}
         notes, problems = evaluate([("t", ["mole"], runs)])
         self.assertEqual(problems, [])
 
     def test_source_under_a_docs_folder_is_code(self):
         notes, problems = evaluate([("t", ["docs/tools/fix.sh"], secrets_only()), ("c", ["mole"], all_green())])
-        self.assertEqual(len(problems), 4, problems)
+        self.assertEqual(len(problems), 3, problems)
 
     def test_a_merge_without_runs_blocks(self):
         notes, problems = evaluate([("t", ["SYNC.md"], secrets_only()), ("m", None, []), ("c", ["mole"], all_green())])
-        self.assertEqual(len(problems), 4, problems)
+        self.assertEqual(len(problems), 3, problems)
         self.assertIn("merge", problems[0])
 
     def test_an_unreadable_run_list_blocks_with_a_next_action(self):
@@ -162,11 +161,11 @@ class GateDecisions(unittest.TestCase):
             ("s", ["lib/core/file_ops.sh"], []),  # pushed with [skip ci]
             ("c", ["mole"], all_green()),
         ])
-        self.assertEqual(len(problems), 4, problems)
+        self.assertEqual(len(problems), 3, problems)
         self.assertIn("lib/core/file_ops.sh", problems[0])
 
     def test_a_file_the_workflow_reads_without_its_run_blocks(self):
-        # Check reads docs/*.md; CodeQL and Nix do not.
+        # Check reads docs/*.md; CodeQL does not.
         notes, problems = evaluate([
             ("t", ["docs/weekly-audit.md"], [{"name": "Check", **GREEN}, *secrets_only()]),
             ("c", ["mole"], all_green()),
@@ -185,7 +184,7 @@ class GateDecisions(unittest.TestCase):
             ("b", ["lib/clean/dev.sh"], [{"name": w, **CANCELLED} for w in gate.REQUIRED]),
             ("c", ["mole"], all_green()),
         ])
-        self.assertEqual(len(problems), 4, problems)
+        self.assertEqual(len(problems), 3, problems)
 
     def test_a_non_green_run_on_the_tag_itself_blocks(self):
         runs = all_green()
@@ -195,11 +194,11 @@ class GateDecisions(unittest.TestCase):
 
     def test_unreadable_or_truncated_file_lists_block(self):
         notes, problems = evaluate([("t", None, secrets_only()), ("c", ["mole"], all_green())])
-        self.assertEqual(len(problems), 4, problems)
+        self.assertEqual(len(problems), 3, problems)
 
     def test_no_run_anywhere_in_the_window_blocks(self):
         notes, problems = evaluate([("t", ["SYNC.md"], secrets_only()), ("d", ["SECURITY_AUDIT.md"], [])])
-        self.assertEqual(len(problems), 4, problems)
+        self.assertEqual(len(problems), 3, problems)
 
 
 def glob_to_regex(pattern: str) -> re.Pattern:

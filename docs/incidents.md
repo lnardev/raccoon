@@ -24,7 +24,7 @@ Layers, earliest first:
   version's tool output.
 - `review`: a diff review, the line-by-line review AGENTS.md requires for destructive sinks, or the weekly audit.
 - `e2e`: `scripts/e2e_macos.py` on a real Mac before a release.
-- `release`: the release-flow pre-flight and `release.yml` (minimum-OS check, Nix, Homebrew).
+- `release`: the release-flow pre-flight and `release.yml` (minimum-OS check, Homebrew).
 - `field`: only a real user's machine, network or configuration shows it.
 
 When a review skill, its prompt or the model running it changes, rerun it on the files each fix touched as they were

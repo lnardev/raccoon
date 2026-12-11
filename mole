@@ -437,7 +437,7 @@ Update Raccoon to the latest release.
 
 Options:
   -f, --force       Force reinstall latest stable version
-  --nightly         Install latest unreleased main branch build
+  --nightly         Same as ra update on Raccoon installs
   -h, --help        Show this help message
 EOF
                         exit 0

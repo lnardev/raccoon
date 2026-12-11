@@ -35,12 +35,11 @@ TIERS = [
     (
         "release",
         "the release-flow pre-flight (.claude/skills/release-flow): make release-amd64 release-arm64, "
-        "scripts/check_release_minos.sh, the Nix workflow and scripts/e2e_macos.py on a real Mac before tagging",
+        "scripts/check_release_minos.sh and scripts/e2e_macos.py on a real Mac before tagging",
         [
             ".github/workflows/release.yml",
             "Makefile",
             "scripts/check_release_minos.sh",
-            "scripts/test_nix_package.py",
         ],
     ),
     (
