@@ -1,5 +1,5 @@
 #!/bin/bash
-# Raccoon installer: puts the fork's main branch under ~/.local, without sudo.
+# Raccoon installer: puts the fork's latest release under ~/.local, without sudo.
 #
 #   curl -fsSL https://raw.githubusercontent.com/lnardev/raccoon/main/raccoon-install.sh | bash
 #
@@ -8,7 +8,9 @@
 # are linked; an upstream Mole install is never touched. The Go helpers come
 # from the fork's release named in helpers.sha256 (scripts/publish_helpers.sh).
 #
-# RACCOON_COMMIT pins the commit to install (`ra update` sets it).
+# A release is the V<x.y.z> release GitHub marks as latest; commits on main reach
+# nobody until one is published. RACCOON_COMMIT pins the commit to install
+# (`ra update` sets it).
 
 set -euo pipefail
 
@@ -40,15 +42,35 @@ raccoon_check_launchers() {
     done
 }
 
+raccoon_api_field() {
+    local path="$1" field="$2"
+    curl -fsSL --connect-timeout 10 --max-time 30 "https://api.github.com/repos/$RACCOON_REPO/$path" |
+        /usr/bin/plutil -extract "$field" raw -o - -
+}
+
+# Prints "<tag> <commit>" for the latest release.
+raccoon_latest_release() {
+    local tag commit
+    tag=$(raccoon_api_field releases/latest tag_name) || tag=""
+    [[ -n "$tag" ]] ||
+        raccoon_fail "Could not read the latest Raccoon release from GitHub." "Check your connection, then run this again."
+    [[ "$tag" =~ ^V[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+        raccoon_fail "The latest release $tag is not a version, so it was not installed." \
+            "Mark a V<x.y.z> release as latest on github.com/$RACCOON_REPO, then run this again."
+    commit=$(raccoon_api_field "commits/tags/$tag" sha) || commit=""
+    [[ "$commit" =~ ^[0-9a-f]{40}$ ]] ||
+        raccoon_fail "Could not read the commit of Raccoon $tag from GitHub." "Check your connection, then run this again."
+    printf '%s %s\n' "$tag" "$commit"
+}
+
 raccoon_resolve_commit() {
-    local commit="${RACCOON_COMMIT:-}"
+    local commit="${RACCOON_COMMIT:-}" release
     if [[ -z "$commit" ]]; then
-        commit=$(curl -fsSL --connect-timeout 10 --max-time 30 \
-            "https://api.github.com/repos/$RACCOON_REPO/commits/main" |
-            /usr/bin/plutil -extract sha raw -o - -) || commit=""
+        release=$(raccoon_latest_release) || return 1
+        commit="${release#* }"
     fi
     [[ "$commit" =~ ^[0-9a-f]{40}$ ]] ||
-        raccoon_fail "Could not read the latest Raccoon commit from GitHub." "Check your connection, then run this again."
+        raccoon_fail "RACCOON_COMMIT is not a full commit id." "Unset it, then run this again."
     printf '%s\n' "$commit"
 }
 

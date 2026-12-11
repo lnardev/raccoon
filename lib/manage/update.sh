@@ -1255,24 +1255,27 @@ print_fork_update_steps() {
 }
 
 # raccoon-install.sh marks the copies it installs. They update from the fork's
-# main branch and never from upstream.
+# latest release and never from upstream.
 is_raccoon_install() {
     [[ -f "${SCRIPT_DIR:-}/.raccoon_commit" ]]
 }
 
 update_raccoon_install() {
-    local force_update="$1" installed="" latest="" installer=""
+    local force_update="$1" installed="" release="" tag="" latest="" installer=""
     local repo="lnardev/raccoon"
     IFS= read -r installed < "$SCRIPT_DIR/.raccoon_commit" || installed=""
-    latest=$(curl -fsSL --connect-timeout 10 --max-time 30 \
-        "https://api.github.com/repos/$repo/commits/main" 2> /dev/null |
-        /usr/bin/plutil -extract sha raw -o - - 2> /dev/null) || latest=""
+    # The installed installer owns the release rules. A subshell keeps its shell
+    # options and exits out of this process.
+    # shellcheck source=/dev/null
+    release=$(source "$SCRIPT_DIR/raccoon-install.sh" && raccoon_latest_release) || release=""
+    tag="${release%% *}"
+    latest="${release#* }"
     if [[ ! "$latest" =~ ^[0-9a-f]{40}$ ]]; then
         log_error "Unable to check for updates. Check that github.com is reachable, then run ra update again."
         return 1
     fi
     if [[ "$installed" == "$latest" && "$force_update" != "true" ]]; then
-        echo -e "${GREEN}${ICON_SUCCESS}${NC} Already on latest version, ${latest:0:7}"
+        echo -e "${GREEN}${ICON_SUCCESS}${NC} Already on latest version, ${tag#V}"
         return 0
     fi
 

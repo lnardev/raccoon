@@ -50,12 +50,25 @@ STUB
 	chmod +x "$STUBS"/*
 }
 
-# Publish the working tree as the tip of the fork's main branch.
+# Publish the working tree as a commit on the fork and release it as $2.
 serve_commit() {
+	push_main "$1"
+	publish_release "$1" "${2:-V1.0.0}"
+}
+
+publish_release() {
+	mkdir -p "$WEB/api.github.com/repos/lnardev/raccoon/releases" "$WEB/api.github.com/repos/lnardev/raccoon/commits/tags"
+	printf '{"tag_name":"%s"}\n' "$2" > "$WEB/api.github.com/repos/lnardev/raccoon/releases/latest"
+	printf '{"sha":"%s"}\n' "$1" > "$WEB/api.github.com/repos/lnardev/raccoon/commits/tags/$2"
+}
+
+# The tip of main, released or not.
+push_main() {
 	local sha="$1" tree="$TEST_ROOT/tree/raccoon-$1"
 	mkdir -p "$tree" "$WEB/api.github.com/repos/lnardev/raccoon/commits" "$WEB/github.com/lnardev/raccoon/archive"
 	cp -R "$PROJECT_ROOT/mole" "$PROJECT_ROOT/ra" "$PROJECT_ROOT/raccoon" \
-		"$PROJECT_ROOT/lib" "$PROJECT_ROOT/bin" "$PROJECT_ROOT/install.sh" "$tree/"
+		"$PROJECT_ROOT/lib" "$PROJECT_ROOT/bin" "$PROJECT_ROOT/install.sh" \
+		"$PROJECT_ROOT/raccoon-install.sh" "$tree/"
 	rm -f "$tree"/bin/*-go "$tree"/bin/*-darwin-*
 	cp "$TEST_ROOT/helpers.sha256" "$tree/"
 	tar -czf "$WEB/github.com/lnardev/raccoon/archive/$sha.tar.gz" -C "$TEST_ROOT/tree" "raccoon-$sha"
@@ -99,6 +112,32 @@ installed_commit() {
 	run env PATH="$STUBS:$PATH" "$HOME/.local/bin/ra" --version
 	[ "$status" -eq 0 ] || return 1
 	[[ "$output" == *"$VERSION_NUMBER"* ]]
+}
+
+@test "installs the latest release, not the unreleased tip of main" {
+	push_main "$SHA_TWO"
+	run_installer
+	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+	[ "$(installed_commit)" = "$SHA_ONE" ]
+}
+
+@test "without a readable release nothing is installed" {
+	rm "$WEB/api.github.com/repos/lnardev/raccoon/releases/latest"
+	run_installer
+	[ "$status" -ne 0 ] || return 1
+	[[ "$output" == *"Could not read the latest Raccoon release"* ]] || { echo "$output"; return 1; }
+	[ ! -e "$APP/current" ]
+}
+
+@test "a latest release that is not a V version is refused" {
+	local tag
+	for tag in helpers-000000000001 v1.0.0 V1.0 V1.0.0-linux; do
+		publish_release "$SHA_ONE" "$tag"
+		run_installer
+		[ "$status" -ne 0 ] || { echo "$tag"; return 1; }
+		[[ "$output" == *"$tag is not a version"* ]] || { echo "$output"; return 1; }
+		[ ! -e "$APP/current" ] || return 1
+	done
 }
 
 @test "a second install switches to the new commit and keeps only the previous one" {
@@ -210,15 +249,16 @@ install_and_forget_downloads() {
 	rm "$TEST_ROOT/curl.log"
 }
 
-@test "ra update on the latest commit downloads no installer" {
+@test "ra update on the latest release downloads no installer" {
 	install_and_forget_downloads
 	run_ra update
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
-	[[ "$output" == *"Already on latest version, ${SHA_ONE:0:7}"* ]] || return 1
-	[ "$(cat "$TEST_ROOT/curl.log")" = "https://api.github.com/repos/lnardev/raccoon/commits/main" ]
+	[[ "$output" == *"Already on latest version, 1.0.0"* ]] || { echo "$output"; return 1; }
+	run grep -v '^https://api.github.com/repos/lnardev/raccoon/' "$TEST_ROOT/curl.log"
+	[ "$status" -eq 1 ]
 }
 
-@test "ra update installs the new commit from the fork only" {
+@test "ra update installs the new release from the fork only" {
 	install_and_forget_downloads
 	serve_commit "$SHA_TWO"
 	run_ra update
@@ -228,21 +268,29 @@ install_and_forget_downloads() {
 	[ "$status" -eq 1 ]
 }
 
-@test "ra update --force and --nightly follow the fork's main" {
+@test "ra update, --force and --nightly ignore unreleased commits on main" {
+	install_and_forget_downloads
+	push_main "$SHA_TWO"
+	local flag
+	for flag in "" --force --nightly; do
+		run_ra update $flag
+		[ "$status" -eq 0 ] || { echo "$flag: $output"; return 1; }
+		[ "$(installed_commit)" = "$SHA_ONE" ] || { echo "$flag"; return 1; }
+	done
+	run grep -E "commits/main|$SHA_TWO" "$TEST_ROOT/curl.log"
+	[ "$status" -eq 1 ]
+}
+
+@test "ra update --force reinstalls the latest release" {
 	install_and_forget_downloads
 	run_ra update --force
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
 	grep -q "/$SHA_ONE/raccoon-install.sh" "$TEST_ROOT/curl.log"
-
-	serve_commit "$SHA_TWO"
-	run_ra update --nightly
-	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
-	[ "$(installed_commit)" = "$SHA_TWO" ]
 }
 
-@test "ra update changes nothing when the latest commit cannot be read" {
+@test "ra update changes nothing when the latest release cannot be read" {
 	install_and_forget_downloads
-	rm "$WEB/api.github.com/repos/lnardev/raccoon/commits/main"
+	rm "$WEB/api.github.com/repos/lnardev/raccoon/releases/latest"
 	run_ra update
 	[ "$status" -eq 1 ] || return 1
 	[[ "$output" == *"Unable to check for updates"* ]] || return 1

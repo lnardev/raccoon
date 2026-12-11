@@ -34,7 +34,7 @@ It installs into your home folder, without `sudo`, and links `ra` and `raccoon` 
 ra update
 ```
 
-It installs the latest commit of this fork's `main` branch and keeps the previous version under `~/.local/share/raccoon/versions`.
+Install and update take the latest published release of this fork, not unreleased changes on `main`. Updating keeps the previous version under `~/.local/share/raccoon/versions`.
 
 **Remove**
 
