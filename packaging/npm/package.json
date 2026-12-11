@@ -1,0 +1,15 @@
+{
+  "name": "raccoon-sweep",
+  "version": "__VERSION__",
+  "description": "Raccoon: deep clean and optimize your Mac from the terminal (a modified version of Mole)",
+  "bin": {
+    "ra": "ra",
+    "raccoon": "ra"
+  },
+  "os": ["darwin"],
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lnardev/raccoon.git"
+  }
+}

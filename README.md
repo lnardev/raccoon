@@ -28,6 +28,14 @@ curl -fsSL https://raw.githubusercontent.com/lnardev/raccoon/main/raccoon-instal
 
 It installs into your home folder, without `sudo`, and links `ra` and `raccoon` into `~/.local/bin`. The `analyze` and `status` helpers are downloaded from this repository's releases and checksum-verified. If `~/.local/bin` is not on your `PATH`, the installer prints the line to add to `~/.zshrc`. A Mole you already have is left alone. The first install copies its whitelist and purge paths into `~/.config/raccoon`. A Mole installed beside it does not know Raccoon's log folder and would clean it; to keep Raccoon's history, run `mo clean --whitelist`, press Enter to save, then add `~/Library/Logs/raccoon` and `~/Library/Logs/raccoon/*`, one per line, to `~/.config/mole/whitelist`.
 
+With npm, which needs Node:
+
+```bash
+npm install -g raccoon-sweep
+```
+
+The package carries the helpers and runs no install script. The first command copies Mole's whitelist and purge paths, and `ra remove` asks you to run `npm uninstall -g raccoon-sweep`.
+
 **Update**
 
 ```bash
