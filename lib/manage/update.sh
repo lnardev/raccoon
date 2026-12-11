@@ -1236,7 +1236,7 @@ show_help() {
     printf "  %s%-28s%s %s\n" "$GREEN" "ra purge --paths" "$NC" "Configure scan directories"
     printf "  %s%-28s%s %s\n" "$GREEN" "ra analyze /Volumes" "$NC" "Analyze external drives only"
     printf "  %s%-28s%s %s\n" "$GREEN" "ra update --force" "$NC" "Force reinstall latest stable version"
-    printf "  %s%-28s%s %s\n" "$GREEN" "ra update --nightly" "$NC" "Install latest unreleased main branch build"
+    printf "  %s%-28s%s %s\n" "$GREEN" "ra update --nightly" "$NC" "Same as ra update on Raccoon installs"
     printf "  %s%-28s%s %s\n" "$GREEN" "ra remove --dry-run" "$NC" "Preview Raccoon removal"
     echo
     printf "%s%s%s\n" "$BLUE" "OPTIONS" "$NC"

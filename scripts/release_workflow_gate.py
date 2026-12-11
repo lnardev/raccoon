@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release gate: every required workflow passed for the tagged commit.
 
-Check, Validation, CodeQL and Nix carry path filters, so a commit that only
+Check, Validation and CodeQL carry path filters, so a commit that only
 changes files a workflow never reads has no run of it. For such a workflow the
 gate walks back to the nearest ancestor the workflow did run on and requires
 that run to be green, with every commit on the way changing only files the same
@@ -26,7 +26,7 @@ import re
 import subprocess
 import sys
 
-REQUIRED = ("Check", "Validation", "CodeQL", "Nix", "Secrets")
+REQUIRED = ("Check", "Validation", "CodeQL", "Secrets")
 EVIDENCE_EVENTS = {"push", "workflow_dispatch", "schedule"}
 
 # Source in any directory is code, even under docs/ or .claude/: shfmt,
@@ -84,7 +84,6 @@ READS = {
         r"|^skills/mole/SKILL\.md$"
     ),
     "CodeQL": None,
-    "Nix": None,
 }
 
 

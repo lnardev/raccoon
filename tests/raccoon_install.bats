@@ -644,3 +644,15 @@ publish() {
 	[ "$(cat "$HOME/dotfiles/raccoon/whitelist")" = "/keep" ]
 	[ "$(cat "$HOME/dotfiles/raccoon/purge_paths")" = "/my-work" ]
 }
+
+@test "the help does not offer unreleased builds" {
+	install_and_forget_downloads
+	local args
+	for args in "--help" "update --help"; do
+		# shellcheck disable=SC2086  # two words on purpose
+		run_ra $args
+		[ "$status" -eq 0 ] || { echo "$output"; return 1; }
+		[[ "$output" != *"unreleased"* ]] || { echo "$args"; return 1; }
+		[[ "$output" == *"Same as ra update"* ]] || { echo "$args"; return 1; }
+	done
+}
