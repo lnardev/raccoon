@@ -151,7 +151,7 @@ source "$SCRIPT_DIR/lib/core/commands.sh"
 trap cleanup_temp_files EXIT INT TERM
 
 # Version and update helpers
-VERSION="1.0.0"
+VERSION="1.1.0"
 MOLE_TAGLINE="Deep clean and optimize your Mac."
 
 is_touchid_configured() {
@@ -382,6 +382,13 @@ main() {
     [[ "$MOLE_CLI_DEBUG" == "true" ]] && export MO_DEBUG=1
     if [[ "${#MOLE_CLI_ARGS[@]}" -gt 0 ]]; then
         args=("${MOLE_CLI_ARGS[@]}")
+    fi
+
+    if is_npm_install; then
+        case "${args[0]:-}" in
+            update | remove | completion | help | --help | -h | version | --version | -V) ;;
+            *) raccoon_import_mole_settings ;;
+        esac
     fi
 
     case "${args[0]:-""}" in

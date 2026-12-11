@@ -293,6 +293,14 @@ remove_mole() {
         exit 1
     fi
 
+    if declare -f is_npm_install > /dev/null 2>&1 && is_npm_install; then
+        echo "Raccoon was installed with npm, so npm removes it. Nothing was removed here."
+        echo "Run: npm uninstall -g raccoon-sweep"
+        echo "Then delete Raccoon's completion lines from your shell config, if you added them."
+        [[ "$dry_run_mode" == "true" ]] || exit 1
+        exit 0
+    fi
+
     if declare -f is_raccoon_install > /dev/null 2>&1 && is_raccoon_install; then
         remove_raccoon_install "$dry_run_mode"
         exit

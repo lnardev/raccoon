@@ -788,6 +788,8 @@ is_homebrew_mole_path() {
 # Always follows the invoked Mole script, never PATH, so update and remove act
 # on the Mole the user actually ran instead of another copy earlier in PATH.
 is_homebrew_install() {
+    # npm from Homebrew's node puts the package under the brew prefix.
+    ! is_npm_install || return 1
     local has_brew=false
     if command -v brew > /dev/null 2>&1; then
         has_brew=true
@@ -946,6 +948,7 @@ read_update_message_cache() {
     local msg_cache="$1" message=""
     is_nix_install && return 0
     is_raccoon_install && return 0
+    is_npm_install && return 0
     if mole_update_message_cache_is_current "$msg_cache"; then
         message=$(cat "$msg_cache" 2> /dev/null) || message=""
         if mole_update_message_is_stale "$message"; then
@@ -976,6 +979,7 @@ check_for_updates() {
     local cache_dir="$HOME/.cache/raccoon" channel key now saved_key="" checked=0 interval=0
     is_nix_install && return 0
     is_raccoon_install && return 0
+    is_npm_install && return 0
     ensure_user_dir "$cache_dir" || return 0
     # The receipt probes run in the foreground now, so an unreadable receipt
     # must not print sed's diagnostic before the user's command.
@@ -1165,6 +1169,8 @@ show_version() {
     local install_method="Manual"
     if is_nix_install; then
         install_method="Nix"
+    elif is_npm_install; then
+        install_method="npm"
     elif is_homebrew_install; then
         install_method="Homebrew"
         # A --HEAD build keeps the release number in VERSION; only its keg
@@ -1300,6 +1306,51 @@ update_raccoon_install() {
     return 1
 }
 
+# scripts/publish_npm.sh marks the package it builds. npm owns those files.
+is_npm_install() {
+    [[ -f "${SCRIPT_DIR:-}/.raccoon_npm" ]]
+}
+
+# The npm package runs no install script, so the first command does the one-time
+# copy raccoon-install.sh does, and stops where it would stop.
+raccoon_import_mole_settings() {
+    [[ -e "$HOME/.config/mole" || -L "$HOME/.config/mole" ]] || return 0
+    [[ ! -e "$HOME/.config/raccoon/.mole_settings_copied" ]] || return 0
+    (
+        # shellcheck source=/dev/null
+        source "$SCRIPT_DIR/raccoon-install.sh"
+        trap raccoon_cleanup EXIT
+        RACCOON_STAGING=$(mktemp -d "${TMPDIR:-/tmp}/raccoon-settings.XXXXXX")
+        raccoon_copy_mole_settings
+    )
+}
+
+update_npm_install() {
+    local force_update="$1" latest="" prefix=""
+    local manual="npm install -g raccoon-sweep@latest"
+    if [[ "$SCRIPT_DIR" != */lib/node_modules/raccoon-sweep ]] || ! command -v npm > /dev/null 2>&1; then
+        log_error "Raccoon cannot update this npm copy by itself."
+        echo "Run: $manual"
+        return 1
+    fi
+    prefix="${SCRIPT_DIR%/lib/node_modules/raccoon-sweep}"
+    latest=$(npm view raccoon-sweep version 2> /dev/null) || latest=""
+    if [[ ! "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        log_error "Unable to check for updates. Check that the npm registry is reachable, then run ra update again."
+        return 1
+    fi
+    if [[ "$latest" == "$VERSION" && "$force_update" != "true" ]]; then
+        echo -e "${GREEN}${ICON_SUCCESS}${NC} Already on latest version, $latest"
+        return 0
+    fi
+    if ! npm install -g --prefix "$prefix" raccoon-sweep@latest; then
+        log_error "npm could not install the update. If it was a permission error, run it with sudo."
+        echo "Run: $manual"
+        return 1
+    fi
+    log_operation "update" "REBUILT" "$SCRIPT_DIR" "updated to $latest"
+}
+
 # Update flow (fork checkout, Raccoon install, Homebrew or installer).
 update_mole() (
     local force_update="${1:-false}"
@@ -1322,6 +1373,11 @@ update_mole() (
 
     if is_fork_checkout; then
         print_fork_update_steps
+        exit 0
+    fi
+
+    if is_npm_install; then
+        update_npm_install "$force_update" || exit 1
         exit 0
     fi
 
