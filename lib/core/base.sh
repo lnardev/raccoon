@@ -2138,6 +2138,7 @@ is_ansi_supported() {
 # it landed here, which is the reason it is a shared function rather than a
 # convention. `tests/clean_core.bats` pins that they do not come back.
 mole_defer_cleanup_family() {
+    mole_mark_preview_incomplete
     if declare -f defer_cleanup_family > /dev/null 2>&1; then
         defer_cleanup_family "$1"
     else
@@ -2294,6 +2295,7 @@ mole_safe_clean_app_cache() {
 mole_report_guard_stop() {
     local display_name="$1"
     shift
+    mole_mark_preview_incomplete
     if [[ "$_MOLE_CLEAN_GUARD_REASON" == "process state unknown" ]]; then
         mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} ${display_name} · stopped (${_MOLE_CLEAN_GUARD_REASON})"
         note_activity

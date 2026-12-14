@@ -88,6 +88,7 @@ clean_service_worker_cache() {
     # each removal below, in a dry run too.
     if app_support_path_held_by_singleton "$cache_path"; then
         debug_log "Keeping $browser_name Service Worker cache, its owner is running: $cache_path"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -118,6 +119,7 @@ clean_service_worker_cache() {
     fi
     if [[ $find_rc -ne 0 ]]; then
         debug_log "Service Worker cache discovery failed for $cache_path (status $find_rc)"
+        mole_mark_preview_incomplete
         _mole_record_clean_cancellation "$find_rc"
         return "$find_rc"
     fi
@@ -205,6 +207,8 @@ clean_service_worker_cache() {
             if [[ $du_rc -eq 0 ]]; then
                 local _sz="${_du_out%%[^0-9]*}"
                 [[ "$_sz" =~ ^[0-9]+$ ]] && size="$_sz"
+            else
+                mole_mark_preview_incomplete
             fi
 
             if [[ -n "$delete_guard" ]] && ! "$delete_guard"; then
@@ -312,6 +316,7 @@ discover_project_cache_roots() {
     fi
     if [[ $config_state -eq 2 ]]; then
         debug_log "Project caches: skipping discovery, purge_paths unreadable"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -322,6 +327,7 @@ discover_project_cache_roots() {
         if [[ $config_status -ne 0 ]]; then
             [[ $config_status -gt 128 ]] && return "$config_status"
             debug_log "Project caches: skipping discovery, purge_paths read failed"
+            mole_mark_preview_incomplete
             return 0
         fi
         while IFS= read -r root; do
@@ -635,6 +641,7 @@ scan_project_cache_root_with_fallback() {
                 if [[ -z "$child_dev" ]]; then
                     incomplete_units=$((incomplete_units + 1))
                     debug_log "Project cache retry could not inspect: $child"
+                    mole_mark_preview_incomplete
                     continue
                 fi
                 if [[ "$child_dev" != "$root_dev" ]]; then
@@ -726,6 +733,7 @@ _project_cache_list_next_children() {
     mole_rc_signal "$probe_rc" && return "$probe_rc"
     if mole_rc_timeout "$probe_rc"; then
         debug_log "Keeping Next.js cache, dataless flag probe timed out: $cache_dir"
+        mole_mark_preview_incomplete
         return 0
     fi
     [[ $probe_rc -ne 0 ]] || dataless_test=(-flags +dataless)
@@ -739,6 +747,7 @@ _project_cache_list_next_children() {
     mole_rc_signal "$list_rc" && return "$list_rc"
     if [[ $list_rc -ne 0 ]]; then
         debug_log "Keeping Next.js cache, child listing incomplete (status $list_rc): $cache_dir"
+        mole_mark_preview_incomplete
         : > "$children_file" || return 1
     fi
 }
@@ -859,6 +868,7 @@ project_cache_build_git_index() {
         fi
         if [[ $listing_rc -ne 0 ]]; then
             debug_log "Git listing incomplete for $current_repo (status $listing_rc); its project caches are kept"
+            mole_mark_preview_incomplete
             awk -F '\t' '{ print "U" $3 }' "$group_file" >> "$index_file"
             return 0
         fi
@@ -1079,6 +1089,7 @@ process_project_cache_matches() {
         [[ $index_rc -gt 128 ]] && return "$index_rc"
         # Without the index nothing proves a cache untracked: keep them all.
         debug_log "Project cache Git index failed (status $index_rc); project caches kept"
+        mole_mark_preview_incomplete
         return 0
     fi
     # Unknown entries are left out: absent already means keep, and every
@@ -1199,6 +1210,7 @@ clean_python_bytecode_cache_group() {
         local size_kb=""
         local size_rc=0
         size_kb=$(get_path_size_kb "$cache_dir") || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         [[ $size_rc -eq 0 ]] || _mole_record_clean_cancellation "$size_rc"
         [[ $size_rc -eq 0 ]] || return "$size_rc"
         [[ "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
@@ -1513,6 +1525,7 @@ scan_project_cache_roots() {
         fi
         if [[ $walkable_rc -ne 0 ]]; then
             debug_log "Project cache root not walkable, skipped: $root"
+            mole_mark_preview_incomplete
             failed_scan_count=$((failed_scan_count + 1))
             continue
         fi

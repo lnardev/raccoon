@@ -118,6 +118,7 @@ report_system_cleanup_incomplete() {
             note_activity
         fi
     else
+        mole_mark_preview_incomplete
         debug_log "$label cleanup incomplete (status $status)"
     fi
 }
@@ -494,6 +495,7 @@ clean_deep_system() {
         [[ -d "$installer_app" ]] || continue
         if [[ $installer_status -ne 0 || ! "$current_macos_version" =~ ^[0-9]+$ ]]; then
             debug_log "Keeping macOS installer apps: current system version is unavailable"
+            mole_mark_preview_incomplete
             break
         fi
         local app_name
@@ -522,6 +524,7 @@ clean_deep_system() {
             return "$installer_eligibility_rc"
         elif [[ $installer_eligibility_rc -ne 0 ]]; then
             debug_log "Keeping $app_name: active, current, recent, changed, or update state unknown"
+            mole_mark_preview_incomplete
             continue
         fi
         local installer_mtime="${installer_identity##*:}"
@@ -543,6 +546,7 @@ clean_deep_system() {
             stop_section_spinner
             return "$installer_size_rc"
         elif [[ $installer_size_rc -ne 0 ]]; then
+            mole_mark_preview_incomplete
             continue
         fi
         if [[ -n "$size_kb" && "$size_kb" -gt 0 ]]; then
@@ -1178,6 +1182,7 @@ clean_time_machine_failed_backups() {
             fi
             if [[ $backupdb_scan_rc -ne 0 ]]; then
                 debug_log "Skipping incomplete backups in $backupdb_dir: scan status $backupdb_scan_rc"
+                mole_mark_preview_incomplete
                 tm_scan_incomplete=true
                 mole_rc_timeout "$backupdb_scan_rc" && tm_scan_timed_out=true
                 continue
@@ -1226,6 +1231,7 @@ clean_time_machine_failed_backups() {
                     tm_interrupt_rc=$size_rc
                     break
                 elif [[ $size_rc -ne 0 ]]; then
+                    mole_mark_preview_incomplete
                     continue
                 fi
                 [[ "$size_kb" -le 0 ]] && continue
@@ -1335,6 +1341,7 @@ clean_time_machine_failed_backups() {
                 fi
                 if [[ $mounted_scan_rc -ne 0 ]]; then
                     debug_log "Skipping incomplete backups in $mounted_path: scan status $mounted_scan_rc"
+                    mole_mark_preview_incomplete
                     tm_scan_incomplete=true
                     mole_rc_timeout "$mounted_scan_rc" && tm_scan_timed_out=true
                     continue
@@ -1380,6 +1387,7 @@ clean_time_machine_failed_backups() {
                         tm_interrupt_rc=$size_rc
                         break
                     elif [[ $size_rc -ne 0 ]]; then
+                        mole_mark_preview_incomplete
                         continue
                     fi
                     [[ "$size_kb" -le 0 ]] && continue

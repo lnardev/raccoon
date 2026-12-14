@@ -1906,6 +1906,7 @@ clean_autodesk_fusion_old_bundles() {
             return "$size_rc"
         elif [[ $size_rc -ne 0 || ! "$size_kb" =~ ^[0-9]+$ ]]; then
             failed_count=$((failed_count + 1))
+            mole_mark_preview_incomplete
             continue
         fi
 
@@ -2186,6 +2187,7 @@ clean_neatdm_stale_segments() {
         local size_kb=""
         local size_rc=0
         size_kb=$(get_path_size_kb "$seg_dir" "" readable) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
 

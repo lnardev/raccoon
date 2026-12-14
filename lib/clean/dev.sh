@@ -697,6 +697,7 @@ clean_pnpm_stores() {
 
     if pnpm_process_blocks_prune; then
         debug_log "pnpm process running or process state unknown, skipping store prune"
+        mole_mark_preview_incomplete
         if [[ "${DRY_RUN:-false}" == "true" ]]; then
             echo -e "  ${YELLOW}${ICON_DRY_RUN}${NC} pnpm cache · would skip (pnpm busy)"
             note_activity
@@ -1085,6 +1086,7 @@ clean_clang_module_cache() {
     if [[ $resolver_rc -ne 0 ]]; then
         if mole_rc_timeout "$resolver_rc"; then
             debug_log "Skipping Clang module cache: DARWIN_USER_CACHE_DIR lookup timed out"
+            mole_mark_preview_incomplete
             return 0
         fi
         mole_rc_signal "$resolver_rc" && return "$resolver_rc"
@@ -1417,6 +1419,7 @@ clean_dev_go() {
     # skips the Go caches only; a signal still stops the run.
     if mole_rc_timeout "$resolver_rc"; then
         debug_log "Skipping Go caches: go env GOMODCACHE timed out"
+        mole_mark_preview_incomplete
         return 0
     elif mole_rc_timeout_or_signal "$resolver_rc"; then
         return "$resolver_rc"
@@ -1425,6 +1428,7 @@ clean_dev_go() {
     go_build_cache=$(mole_go_cache_root GOCACHE) || resolver_rc=$?
     if mole_rc_timeout "$resolver_rc"; then
         debug_log "Skipping Go caches: go env GOCACHE timed out"
+        mole_mark_preview_incomplete
         return 0
     elif mole_rc_timeout_or_signal "$resolver_rc"; then
         return "$resolver_rc"
@@ -1765,6 +1769,7 @@ clean_instruments_unsaved_traces() {
     _instruments_running || state=$?
     if [[ $state -ne 1 ]]; then
         debug_log "Keeping Instruments traces, Instruments is running or its state is unknown"
+        mole_mark_preview_incomplete
         return 0
     fi
     # The guard asks again after sizing and at the final sink.
@@ -2013,6 +2018,7 @@ clean_docker_unused_data() {
     fi
     if [[ $probe_rc -ne 0 ]]; then
         debug_log "$description skipped: Docker engine not answering (exit $probe_rc)"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -2031,6 +2037,7 @@ clean_docker_unused_data() {
         steps="builder image"
     else
         debug_log "$description: build cache skipped, Docker context name unknown"
+        mole_mark_preview_incomplete
     fi
 
     if [[ "${DRY_RUN:-false}" == "true" ]]; then
@@ -3808,6 +3815,7 @@ clean_dev_jvm() {
         stop_section_spinner
         rm -rf "$scan_dir" # SAFE: exact mktemp-created Gradle scan scratch directory
         debug_log "Gradle candidate listing incomplete (status $scan_rc); targets kept"
+        mole_mark_preview_incomplete
         [[ $scan_rc -lt 128 ]] || return "$scan_rc"
         return 0
     fi
@@ -3821,11 +3829,13 @@ clean_dev_jvm() {
                 # whole; the other groups were filtered on their own evidence.
                 build_targets=()
                 debug_log "Gradle build cache filtering exceeded its budget; build cache targets kept"
+                mole_mark_preview_incomplete
                 break
             fi
             stop_section_spinner
             rm -rf "$scan_dir" # SAFE: exact mktemp-created Gradle scan scratch directory
             debug_log "Gradle candidate filtering exceeded its budget; targets kept"
+            mole_mark_preview_incomplete
             return 0
         fi
         # should_protect_path costs about 10 ms per path while the whitelist is
@@ -4305,8 +4315,10 @@ _versioned_agent_delete_guard_allows() {
     fi
     if [[ $open_rc -eq 0 ]]; then
         debug_log "Versioned agent release kept, a process has it open: $target"
+        mole_mark_preview_incomplete
     else
         debug_log "Versioned agent release kept, open-file state unknown: $target"
+        mole_mark_preview_incomplete
     fi
     _MOLE_SAFE_CLEAN_SKIP_PATH="$target"
     return 1
@@ -4599,6 +4611,7 @@ clean_claude_desktop_bundled_versions() {
     # skip with nothing for the user to do, so it stays out of the summary.
     if [[ -z "$sdk_version" ]]; then
         debug_log "Claude Desktop bundled Claude Code kept: active version unknown"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -5189,14 +5202,17 @@ clean_dev_ai_agents() {
                 # belongs in --debug, not in the summary.
                 if [[ ! -e "$active_symlink" ]]; then
                     debug_log "$label kept: active symlink broken"
+                    mole_mark_preview_incomplete
                 else
                     debug_log "$label kept: active version unknown"
+                    mole_mark_preview_incomplete
                 fi
                 continue
             fi
             active_path="$_MOLE_VERSIONED_AGENT_ACTIVE_PATH"
             if [[ -z "$active_path" ]]; then
                 debug_log "$label kept: active symlink broken"
+                mole_mark_preview_incomplete
                 continue
             fi
         fi
@@ -6182,6 +6198,7 @@ _clean_codex_daemon_releases_locked() {
 
     if ! _codex_daemon_resolve_keep "$root" "$releases_physical"; then
         debug_log "Codex daemon releases skipped: current or auto-update-version unreadable"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -6201,6 +6218,7 @@ _clean_codex_daemon_releases_locked() {
         if [[ $open_rc -ne 1 ]]; then
             [[ $open_rc -eq 0 ]] || open_unknown=true
             debug_log "Codex daemon release kept (in use or unknown): $entry"
+            mole_mark_preview_incomplete
             continue
         fi
         candidates+=("$entry")
@@ -6259,6 +6277,7 @@ clean_codex_daemon_releases() {
     # protocol instead; never guess at it.
     if [[ -e "$root/install.lock.d" || -L "$root/install.lock.d" ]]; then
         debug_log "Codex daemon releases skipped: install.lock.d present"
+        mole_mark_preview_incomplete
         return 0
     fi
     local lock_rc=0
@@ -6269,6 +6288,7 @@ clean_codex_daemon_releases() {
     fi
     if [[ $lock_rc -ne 0 ]]; then
         debug_log "Codex daemon releases skipped: install lock busy or unavailable ($lock_rc)"
+        mole_mark_preview_incomplete
         return 0
     fi
     local rc=0
@@ -6387,6 +6407,7 @@ clean_codex_crashpad_pending() {
         if [[ $size_rc -ne 0 ]]; then
             if [[ $size_rc -lt 128 ]]; then
                 debug_log "Codex crash report sizing failed (rc=$size_rc), skipping: $file_path"
+                mole_mark_preview_incomplete
                 continue
             fi
             _mole_record_clean_cancellation "$size_rc"
@@ -7082,6 +7103,7 @@ clean_playwright_mcp_caches() {
             0)
                 busy=true
                 debug_log "Playwright MCP profile in use, kept: $profile"
+                mole_mark_preview_incomplete
                 ;;
             *) unknown=true ;;
         esac
@@ -7263,6 +7285,7 @@ clean_agent_browser_old_chrome() {
     if [[ $plan_rc -ne 0 ]]; then
         mole_rc_signal "$plan_rc" && return "$plan_rc"
         debug_log "$label kept: inventory unknown"
+        mole_mark_preview_incomplete
         return 0
     fi
     [[ ${#_MOLE_AGENT_BROWSER_TARGETS[@]} -gt 0 ]] || return 0

@@ -96,6 +96,7 @@ clean_trash() {
                 local trash_size_known=true
                 [[ $size_rc -eq 0 && "$trash_item_kb" =~ ^[0-9]+$ ]] || trash_item_kb=0
                 mole_rc_timeout "$size_rc" && trash_size_known=false
+                [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
                 if (declare -f holds_compiled_model_cache > /dev/null 2>&1 &&
                     holds_compiled_model_cache "$trash_item" 2> /dev/null); then
                     continue
@@ -444,6 +445,7 @@ clean_user_essentials() {
             # browser runs and sweep it as before once it quits.
             if _user_cache_root_held_by_singleton "$user_cache_target"; then
                 debug_log "User app cache: kept ${user_cache_target##*/}, its app is running"
+                mole_mark_preview_incomplete
                 continue
             fi
             case "$deno_cache_root" in
@@ -711,6 +713,7 @@ _clean_mail_downloads() {
                     if [[ $size_rc -ne 0 ]]; then
                         if [[ $size_rc -lt 128 ]]; then
                             debug_log "Mail attachment sizing failed (rc=$size_rc), skipping: $file_path"
+                            mole_mark_preview_incomplete
                             continue
                         fi
                         _mole_record_clean_cancellation "$size_rc"
@@ -873,6 +876,7 @@ _clean_chromium_old_versions() {
             local size_kb=""
             local size_rc=0
             size_kb=$(get_path_size_kb "$dir" "" readable 2> /dev/null) || size_rc=$?
+            [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
             mole_item_size_continues "$size_rc" || return $?
             local size_known=true
             [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
@@ -1160,6 +1164,7 @@ clean_edge_updater_old_versions() {
         local size_kb=""
         local size_rc=0
         size_kb=$(get_path_size_kb "$dir" "" readable 2> /dev/null) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         local size_known=true
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
@@ -1319,6 +1324,7 @@ _container_cache_list_entries() {
         return "$scan_rc"
     fi
     debug_log "Container cache listing incomplete: $dir (status $scan_rc)"
+    mole_mark_preview_incomplete
     return 1
 }
 
@@ -1596,6 +1602,7 @@ clean_handoff_pasteboard_cache() {
         local item_kb=""
         local size_rc=0
         item_kb=$(get_path_size_kb "$item" "" readable 2> /dev/null) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         local size_known=true
         [[ $size_rc -eq 0 && "$item_kb" =~ ^[0-9]+$ ]] || item_kb=0
@@ -1700,6 +1707,7 @@ process_container_cache() {
             local size_rc=0
             item_size_kb=$(get_path_size_kb "$item" 2> /dev/null) || size_rc=$?
             if [[ $size_rc -ne 0 ]]; then
+                mole_mark_preview_incomplete
                 _mole_record_clean_cancellation "$size_rc"
                 return "$size_rc"
             fi
@@ -1897,6 +1905,7 @@ clean_group_container_caches() {
                     [[ $size_rc -eq 0 ]] || _mole_record_clean_cancellation "$size_rc"
                     if [[ $size_rc -ne 0 ]]; then
                         _container_cache_scan_finish "$scan_file"
+                        mole_mark_preview_incomplete
                         return "$size_rc"
                     fi
                     [[ "$item_size" =~ ^[0-9]+$ ]] || item_size=0
@@ -2219,6 +2228,7 @@ clean_external_volume_target() {
         size_kb=$(get_path_size_kb "$target_path" "" readable 2> /dev/null) || size_rc=$?
         mole_item_size_continues "$size_rc" || return $?
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
 
         if [[ "$DRY_RUN" == "true" ]]; then
             if ! _mole_path_matches_identity \
@@ -2269,6 +2279,7 @@ clean_external_volume_target() {
         # Readable bytes, like every other cleanup total: one unlistable
         # or missing file must not cancel the rest of the volume's cleanup.
         size_kb=$(get_path_size_kb "$metadata_file" "" readable 2> /dev/null) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         local metadata_size_known=true
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
@@ -2771,6 +2782,7 @@ clean_tart_caches() {
         [[ "$cache_size_kb" -gt 0 ]] || return 0
     else
         mole_item_size_continues "$size_rc" || return $?
+        mole_mark_preview_incomplete
         cache_size_kb=""
     fi
 
@@ -3046,6 +3058,7 @@ clean_application_support_logs() {
         [[ ${#non_empty_candidates[@]} -gt 0 ]] || continue
         if app_support_dir_in_use "$app_dir"; then
             debug_log "Application Support: kept $app_name caches, the app is running"
+            mole_mark_preview_incomplete
             continue
         fi
         # Application Support can hold licenses, databases, offline assets and
@@ -3057,6 +3070,7 @@ clean_application_support_logs() {
                 # The app may have started while earlier candidates were sized.
                 if app_support_dir_in_use "$app_dir"; then
                     debug_log "Application Support: kept $app_name caches, the app started"
+                    mole_mark_preview_incomplete
                     break
                 fi
                 # Quick count check - skip if too many items to avoid hanging
@@ -3331,6 +3345,7 @@ clean_cached_device_firmware() {
         local size_kb=""
         local size_rc=0
         size_kb=$(get_path_size_kb "$ipsw" "" readable 2> /dev/null) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         local size_known=true
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0

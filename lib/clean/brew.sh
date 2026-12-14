@@ -653,6 +653,7 @@ clean_homebrew_service_logs() {
             return "$scan_rc"
         fi
         debug_log "Homebrew service logs: scan incomplete (status $scan_rc), keep all"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -672,6 +673,7 @@ clean_homebrew_service_logs() {
     fi
     if [[ $open_rc -ne 0 ]]; then
         debug_log "Homebrew service logs: open state unknown, keep ${#candidates[@]} files"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -680,6 +682,7 @@ clean_homebrew_service_logs() {
     for path in "${candidates[@]}"; do
         if [[ "$padded_open" == *$'\n'"$path"$'\n'* ]]; then
             debug_log "Homebrew service log in use, keep: $path"
+            mole_mark_preview_incomplete
             continue
         fi
         idle+=("$path")

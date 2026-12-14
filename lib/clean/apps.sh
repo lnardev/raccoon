@@ -1174,6 +1174,7 @@ clean_orphaned_app_data() {
                     local claude_vm_size_kb
                     local claude_vm_size_rc=0
                     claude_vm_size_kb=$(get_path_size_kb "$claude_vm_bundle") || claude_vm_size_rc=$?
+                    [[ $claude_vm_size_rc -eq 0 ]] || mole_mark_preview_incomplete
                     if [[ $claude_vm_size_rc -ge 128 ]]; then
                         claude_result_rc=$claude_vm_size_rc
                         break
@@ -1284,6 +1285,7 @@ clean_orphaned_app_data() {
                         local size_kb
                         local size_rc=0
                         size_kb=$(get_path_size_kb "$match") || size_rc=$?
+                        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
                         if [[ $size_rc -ge 128 ]]; then
                             rm -f -- "$installed_bundles" 2> /dev/null || true # SAFE: exact tracked temp file created above
                             return "$size_rc"
@@ -2134,6 +2136,7 @@ clean_orphaned_system_services() {
     if ! service_scan_file=$(create_temp_file 2> /dev/null); then
         stop_section_spinner
         debug_log "Skipping orphaned system services: could not create scan file"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -2469,7 +2472,10 @@ clean_orphaned_system_services() {
                     stop_section_spinner
                     return "$orphan_size_rc"
                 fi
-                [[ $orphan_size_rc -eq 0 && "$orphan_size_kb" =~ ^[0-9]+$ ]] || orphan_size_kb=0
+                [[ $orphan_size_rc -eq 0 && "$orphan_size_kb" =~ ^[0-9]+$ ]] || {
+                    orphan_size_kb=0
+                    mole_mark_preview_incomplete
+                }
                 if declare -f record_dry_run_cleanup_target > /dev/null 2>&1; then
                     record_dry_run_cleanup_target "$orphan_file" "$orphan_size_kb" 1 true || continue
                 elif [[ -n "${EXPORT_LIST_FILE:-}" && -f "$EXPORT_LIST_FILE" ]]; then
@@ -2763,6 +2769,7 @@ clean_orphaned_container_stubs() {
                         return "$stub_size_rc"
                     }
                     [[ "$stub_size_kb" =~ ^[0-9]+$ ]] || stub_size_kb=0
+                    [[ $stub_size_rc -eq 0 ]] || mole_mark_preview_incomplete
                     local stub_record_rc=0
                     record_dry_run_cleanup_target \
                         "$container_dir" "$stub_size_kb" 1 true || stub_record_rc=$?

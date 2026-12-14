@@ -859,6 +859,7 @@ _mole_container_cache_has_open_handle() {
     if ! probe_timeout=$(_mole_timeout_with_deadline "$MOLE_TIMEOUT_QUICK_DETECT_SEC" \
         "${_MOLE_CONTAINER_CACHE_PROBE_DEADLINE:-}"); then
         debug_log "Container cache handle probe budget exhausted, keep: $path"
+        mole_mark_preview_incomplete
         return 2
     fi
     # Bind the exact parent and target objects around lsof. The path can be
@@ -902,6 +903,7 @@ _mole_container_cache_has_open_handle() {
     if ! _mole_path_matches_identity \
         "$path" "$expected_parent" "$expected_parent_id" "$expected_target_id"; then
         debug_log "Container cache identity changed during handle probe, keep: $path"
+        mole_mark_preview_incomplete
         return 2
     fi
     _MOLE_CONTAINER_CACHE_PROBE_PARENT="$expected_parent"
@@ -1003,6 +1005,7 @@ _mole_should_refuse_live_user_cache_path() {
         "${_MOLE_DEFER_CONTAINER_HANDLE_PROBE:-false}" != "true" &&
         "${_MOLE_COMPLETE_LSOF_MODE:-}" == "unknown" ]]; then
         debug_log "Container cache handle not conclusively idle, keep: $path"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -1010,10 +1013,12 @@ _mole_should_refuse_live_user_cache_path() {
     _mole_user_cache_owner_process_state "$owner" || process_state=$?
     if [[ $process_state -eq 0 ]]; then
         debug_log "Live user cache owner running, keep: $path ($owner)"
+        mole_mark_preview_incomplete
         return 0
     fi
     if [[ $process_state -eq 2 ]]; then
         debug_log "Live user cache owner state unknown, keep: $path ($owner)"
+        mole_mark_preview_incomplete
         return 0
     fi
 
@@ -1035,6 +1040,7 @@ _mole_should_refuse_live_user_cache_path() {
         fi
         if [[ $container_open_state -eq 0 || $container_open_state -eq 2 ]]; then
             debug_log "Container cache handle not conclusively idle, keep: $path"
+            mole_mark_preview_incomplete
             return 0
         fi
     # Standard reverse-DNS caches retain the narrower SQLite-family probe.
@@ -1046,6 +1052,7 @@ _mole_should_refuse_live_user_cache_path() {
         fi
         if [[ $open_state -eq 0 || $open_state -eq 2 ]]; then
             debug_log "SQLite user cache handle not conclusively idle, keep: $path"
+            mole_mark_preview_incomplete
             return 0
         fi
     elif [[ -d "$path" ]]; then
@@ -1103,6 +1110,7 @@ _mole_should_refuse_live_user_cache_path() {
                 fi
                 if [[ $open_state -eq 0 || $open_state -eq 2 ]]; then
                     debug_log "SQLite under user cache dir not conclusively idle, keep: $path ($family_base)"
+                    mole_mark_preview_incomplete
                     return 0
                 fi
             done
@@ -1495,6 +1503,7 @@ validate_path_for_deletion() {
         _mole_record_uninstall_refusal "$path" live-cache
         _MOLE_VALIDATION_REASON="live user cache"
         debug_log "Path validation: live user cache kept: $policy_path"
+        mole_mark_preview_incomplete
         return 1
     fi
     if mole_rc_timeout_or_signal "$live_cache_guard_rc"; then
@@ -1514,6 +1523,7 @@ validate_path_for_deletion() {
         if [[ $sqlite_state -eq 0 || $sqlite_state -eq 2 ]]; then
             _MOLE_VALIDATION_REASON="active or unknown SQLite database"
             debug_log "Path validation: in-use SQLite database kept: $policy_path"
+            mole_mark_preview_incomplete
             return 1
         fi
     fi
@@ -1531,6 +1541,7 @@ validate_path_for_deletion() {
         if [[ $download_open_state -eq 0 || $download_open_state -eq 2 ]]; then
             _MOLE_VALIDATION_REASON="active or unknown download"
             debug_log "Path validation: incomplete download not conclusively idle, keep: $policy_path"
+            mole_mark_preview_incomplete
             return 1
         fi
     fi
@@ -3778,6 +3789,7 @@ safe_find_delete() {
     if [[ $scan_rc -ne 0 ]]; then
         rm -f -- "$scan_file" 2> /dev/null || true # SAFE: exact tracked temp file created above
         debug_log "Cleanup scan failed for $base_dir (status $scan_rc)"
+        mole_mark_preview_incomplete
         [[ $scan_rc -lt 128 ]] || _mole_record_clean_cancellation "$scan_rc"
         return "$scan_rc"
     fi
@@ -3814,7 +3826,10 @@ safe_find_delete() {
                 delete_rc=$match_size_rc
                 break
             fi
-            [[ $match_size_rc -eq 0 ]] || match_size_kb=0
+            [[ $match_size_rc -eq 0 ]] || {
+                match_size_kb=0
+                mole_mark_preview_incomplete
+            }
             [[ "$match_size_kb" =~ ^[0-9]+$ ]] || match_size_kb=0
             local preview_rc=0
             mole_record_user_sink_dry_run_target "$match" "$match_size_kb" 1 true || preview_rc=$?
@@ -4090,6 +4105,7 @@ safe_sudo_find_delete() {
     if [[ $scan_rc -ne 0 ]]; then
         rm -f -- "$scan_file" 2> /dev/null || true # SAFE: exact tracked temp file created above
         debug_log "Privileged cleanup scan failed for $base_dir (status $scan_rc)"
+        mole_mark_preview_incomplete
         [[ $scan_rc -lt 128 ]] || _mole_record_clean_cancellation "$scan_rc"
         [[ $restore_errexit -eq 1 ]] && set -e
         return "$scan_rc"
