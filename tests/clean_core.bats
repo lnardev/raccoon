@@ -2840,3 +2840,120 @@ EOF
     [[ "$output" != *"was refused"* ]] || return 1
     [ -z "$(find "$caches" -name '.mole-write-check.*' -print -quit)" ]
 }
+
+@test "mo clean --json without --dry-run refuses, names the command to run and removes nothing" {
+    mkdir -p "$HOME/Library/Caches/com.example.jsonrefusal"
+    printf 'cache' > "$HOME/Library/Caches/com.example.jsonrefusal/data"
+
+    run env HOME="$HOME" MOLE_TEST_MODE=1 MO_NO_OPLOG=1 "$PROJECT_ROOT/mole" clean --json
+
+    [ "$status" -eq 1 ] || {
+        echo "$output"
+        return 1
+    }
+    [[ "$output" == *"--json only works with --dry-run"* ]] || return 1
+    [[ "$output" == *"ra clean --dry-run --json"* ]] || return 1
+    [[ "$output" != *"Clean Your Mac"* ]] || return 1
+    [[ "$output" != *"Test mode complete"* ]] || return 1
+    [ -f "$HOME/Library/Caches/com.example.jsonrefusal/data" ]
+}
+
+@test "mo clean --dry-run --json prints one JSON document on stdout and leaves the human preview unchanged" {
+    bats_require_minimum_version 1.5.0
+    # MOLE_TEST_MODE=1 short-circuits clean before the summary, so the real
+    # pipeline runs here with the host toolchains stubbed.
+    set_mock_host_toolchains
+    # A real npm writes a debug log under the fixture HOME on the first run, which
+    # the second run then lists; two runs only compare equal when npm is stubbed.
+    printf '#!/bin/bash\nexit 0\n' > "$MOCK_TOOLCHAIN_BIN/npm"
+    chmod +x "$MOCK_TOOLCHAIN_BIN/npm"
+    mkdir -p "$HOME/Library/Caches/com.example.jsonfixture"
+    head -c 4096 /dev/zero > "$HOME/Library/Caches/com.example.jsonfixture/blob"
+    local test_path="$MOCK_TOOLCHAIN_BIN:$PATH"
+
+    env HOME="$HOME" MOLE_TEST_MODE=0 MOLE_TEST_NO_AUTH=1 MO_NO_OPLOG=1 PATH="$test_path" \
+        "$PROJECT_ROOT/mole" clean --dry-run > "$HOME/human-plain.raw" 2>&1
+    tail -n +2 "$HOME/.config/raccoon/clean-list.txt" > "$HOME/list-plain.txt"
+
+    local json_status=0
+    env HOME="$HOME" MOLE_TEST_MODE=0 MOLE_TEST_NO_AUTH=1 MO_NO_OPLOG=1 PATH="$test_path" \
+        "$PROJECT_ROOT/mole" clean --dry-run --json > "$HOME/document.json" 2> "$HOME/human-json.raw" ||
+        json_status=$?
+    [ "$json_status" -eq 0 ] || {
+        cat "$HOME/human-json.raw"
+        return 1
+    }
+    tail -n +2 "$HOME/.config/raccoon/clean-list.txt" > "$HOME/list-json.txt"
+
+    python3 -c '
+import json, sys
+raw = sys.stdin.read()
+assert "\x1b" not in raw, "color codes reached stdout"
+d = json.loads(raw)
+assert d["dry_run"] is True, d
+paths = [i["path"] for s in d["sections"] for i in s["items"]]
+assert any(p.endswith("com.example.jsonfixture") for p in paths), paths
+' < "$HOME/document.json"
+    # Free space is measured live, so it differs between two runs.
+    grep -v 'Free space' "$HOME/human-plain.raw" > "$HOME/human-plain.txt"
+    grep -v 'Free space' "$HOME/human-json.raw" > "$HOME/human-json.txt"
+    diff "$HOME/human-plain.txt" "$HOME/human-json.txt" || return 1
+    grep -q 'Dry run complete - no changes made' "$HOME/human-json.txt" || return 1
+    cmp "$HOME/list-plain.txt" "$HOME/list-json.txt" || return 1
+    [ -f "$HOME/Library/Caches/com.example.jsonfixture/blob" ]
+}
+
+# Run main from the sourced script, so a case can replace one cleanup step.
+# $1 is shell code placed after sourcing; it ends by calling main.
+run_clean_json_script() {
+    set_mock_host_toolchains
+    printf '#!/bin/bash\nexit 0\n' > "$MOCK_TOOLCHAIN_BIN/npm"
+    chmod +x "$MOCK_TOOLCHAIN_BIN/npm"
+    run --separate-stderr env HOME="$HOME" PROJECT_ROOT="$PROJECT_ROOT" MOLE_TEST_MODE=0 \
+        MOLE_TEST_NO_AUTH=1 MO_NO_OPLOG=1 PATH="$MOCK_TOOLCHAIN_BIN:$PATH" \
+        /bin/bash --noprofile --norc -c "source \"\$PROJECT_ROOT/bin/clean.sh\"; $1"
+}
+
+@test "mo clean --dry-run --json marks a cancelled preview as partial" {
+    bats_require_minimum_version 1.5.0
+    run_clean_json_script 'clean_user_essentials() { return 124; }; main --dry-run --json'
+
+    [ "$status" -eq 124 ] || {
+        echo "$stderr"
+        return 1
+    }
+    [[ "$stderr" == *"Dry run cancelled"* ]] || return 1
+    printf '%s\n' "$output" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["partial"] is True, d
+'
+}
+
+@test "mo clean --dry-run --json fails when the document cannot be written" {
+    bats_require_minimum_version 1.5.0
+    run_clean_json_script 'main --dry-run --json 1< /dev/null'
+
+    [ "$status" -eq 1 ] || {
+        echo "status=$status"
+        echo "$stderr"
+        return 1
+    }
+    [[ "$stderr" == *"Could not write the JSON document"* ]] || return 1
+    [[ "$stderr" == *"ra clean --dry-run --json"* ]] || return 1
+    [[ "$stderr" != *"Dry run complete"* ]]
+}
+
+@test "mo clean --json refuses --whitelist before the editor opens" {
+    local args
+    for args in "--dry-run --json --whitelist" "--whitelist --json"; do
+        # shellcheck disable=SC2086
+        run env HOME="$HOME" MOLE_TEST_MODE=1 MO_NO_OPLOG=1 "$PROJECT_ROOT/mole" clean $args < /dev/null
+        [ "$status" -eq 1 ] || {
+            echo "$args: $output"
+            return 1
+        }
+        [[ "$output" == *"--json cannot be used with --whitelist"* ]] || return 1
+        [[ "$output" != *"Cancelled, no changes saved"* ]] || return 1
+    done
+}

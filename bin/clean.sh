@@ -21,6 +21,7 @@ _mole_dir="${_mole_src%/*}"
 SCRIPT_DIR="$(cd "$_mole_dir" && pwd)"
 unset _mole_src _mole_dir
 source "$SCRIPT_DIR/../lib/core/common.sh"
+source "$SCRIPT_DIR/../lib/core/history.sh"
 
 source "$SCRIPT_DIR/../lib/core/sudo.sh"
 source "$SCRIPT_DIR/../lib/clean/brew.sh"
@@ -34,6 +35,7 @@ source "$SCRIPT_DIR/../lib/clean/user.sh"
 
 SYSTEM_CLEAN=false
 DRY_RUN=false
+CLEAN_JSON=false
 if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
     DRY_RUN=true
 fi
@@ -559,6 +561,61 @@ render_clean_preview_from_ledger() {
     else
         DRY_RUN_TOTAL_PARTIAL=false
     fi
+}
+
+# Append the section being read to sections_json. Runs in the scope of
+# emit_clean_preview_json, whose locals it reads and resets.
+_close_clean_preview_json_section() {
+    [[ -n "$current_section" ]] || return 0
+    sections_json+="${sections_json:+,}"$'\n'"    {\"name\": $(history_json_string "$current_section"), \"items\": [${items_json}"$'\n'"    ]}"
+    items_json=""
+}
+
+# Print the deduplicated preview ledger as one JSON document. Totals follow the
+# human summary: a row covered by a measured ancestor is listed but never added,
+# and an unknown size is null and marks the total partial. $1 is the run's exit
+# status: a run that stopped early scanned only some sections, so it is partial.
+emit_clean_preview_json() {
+    local identity size_kb count size_known section path covered_by
+    local current_section="" sections_json="" items_json="" size_field covered_field
+    local total_kb=0 total_items=0 partial=false
+    [[ "${1:-0}" -eq 0 ]] || partial=true
+
+    while IFS= read -r -d '' identity &&
+        IFS= read -r -d '' size_kb &&
+        IFS= read -r -d '' count &&
+        IFS= read -r -d '' size_known &&
+        IFS= read -r -d '' section &&
+        IFS= read -r -d '' path &&
+        IFS= read -r -d '' covered_by; do
+        if [[ "$section" != "$current_section" ]]; then
+            _close_clean_preview_json_section
+            current_section="$section"
+        fi
+        [[ "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
+        [[ "$count" =~ ^[0-9]+$ && "$count" -gt 0 ]] || count=1
+
+        if [[ "$size_known" == "true" ]]; then
+            size_field=$((size_kb * 1024))
+        else
+            size_field="null"
+        fi
+        if [[ -n "$covered_by" ]]; then
+            covered_field=$(history_json_string "$covered_by")
+        else
+            covered_field="null"
+        fi
+        items_json+="${items_json:+,}"$'\n'"      {\"path\": $(history_json_string "$path"), \"size_bytes\": ${size_field}, \"items\": ${count}, \"covered_by\": ${covered_field}}"
+
+        [[ -z "$covered_by" ]] || continue
+        total_kb=$((total_kb + size_kb))
+        total_items=$((total_items + count))
+        [[ "$size_known" == "true" ]] || partial=true
+    done < <(emit_deduplicated_dry_run_ledger)
+    _close_clean_preview_json_section
+
+    printf '{\n  "dry_run": true,\n  "total_bytes": %s,\n  "total_items": %s,\n  "partial": %s,\n  "sections": [%s\n  ]\n}\n' \
+        "$((total_kb * 1024))" "$total_items" "$partial" "$sections_json"
 }
 
 read_clean_sudo_choice() {
@@ -1193,7 +1250,7 @@ _safe_clean_impl() {
                 idx=$((idx + 1))
             done < "$bulk_stat_file"
             while [[ $idx -lt ${#existing_paths[@]} ]]; do
-                echo "0 0" > "$temp_dir/result_${idx}"
+                echo "0 0 2" > "$temp_dir/result_${idx}"
                 idx=$((idx + 1))
             done
         else
@@ -1401,8 +1458,10 @@ _safe_clean_impl() {
                         if _mole_user_sink_refuses_on_ownership "$path"; then
                             action_rc=1
                         else
+                            local size_known=true
+                            [[ "${size_unknown:-0}" == "0" ]] || size_known=false
                             record_dry_run_cleanup_target \
-                                "$path" "$size" 1 true || action_rc=$?
+                                "$path" "$size" 1 "$size_known" || action_rc=$?
                         fi
                         if mole_rc_timeout_or_signal "$action_rc"; then
                             cleanup_interrupt_rc=$action_rc
@@ -1464,8 +1523,10 @@ _safe_clean_impl() {
                     # Sizing budget exhausted: keep cleaning with size 0.
                     MOLE_CLEAN_SIZING_TIMEOUTS=$((${MOLE_CLEAN_SIZING_TIMEOUTS:-0} + 1))
                 fi
+                local size_known=true
                 if [[ $size_rc -ne 0 || ! "$size_kb" =~ ^[0-9]+$ ]]; then
                     sizing_unknown=true
+                    size_known=false
                 fi
                 [[ ! "$size_kb" =~ ^[0-9]+$ ]] && size_kb=0
 
@@ -1538,7 +1599,7 @@ _safe_clean_impl() {
                         action_rc=1
                     else
                         record_dry_run_cleanup_target \
-                            "$path" "$size_kb" 1 true || action_rc=$?
+                            "$path" "$size_kb" 1 "$size_known" || action_rc=$?
                     fi
                     if mole_rc_timeout_or_signal "$action_rc"; then
                         cleanup_interrupt_rc=$action_rc
@@ -2095,11 +2156,17 @@ perform_cleanup() {
     flush_idle_section_slot
     echo ""
 
+    local json_write_failed=false
     if [[ "$DRY_RUN" == "true" ]]; then
         # Writing the detailed list took 0.8s for 267 items with nothing on screen.
         if [[ -t 1 ]]; then start_section_spinner "Preparing summary..."; fi
         render_clean_preview_from_ledger
         stop_section_spinner
+        if [[ "$CLEAN_JSON" == "true" ]]; then
+            # A subshell, because Bash keeps the buffer of a failed write and
+            # would print the document later into the human output.
+            (emit_clean_preview_json "$cleanup_cancel_rc") >&3 || json_write_failed=true
+        fi
     fi
 
     local summary_heading=""
@@ -2153,6 +2220,12 @@ perform_cleanup() {
         fi
         summary_details+=("${GRAY}${ICON_WARNING}${NC} $cancel_reason Remaining cleanup was skipped.")
         log_warning_to_file "$cancel_reason Section: ${CURRENT_SECTION:-unknown}."
+    fi
+
+    if [[ "$json_write_failed" == "true" ]]; then
+        summary_heading="Dry run incomplete"
+        summary_status="warning"
+        summary_details+=("${GRAY}${ICON_WARNING}${NC} Could not write the JSON document. Check the redirect or free disk space, then run ra clean --dry-run --json again.")
     fi
 
     # Emit one "Free space" line, with the measured delta in parentheses when
@@ -2336,6 +2409,9 @@ perform_cleanup() {
     fi
     printf '\n'
 
+    if [[ "$json_write_failed" == "true" && $cleanup_cancel_rc -eq 0 ]]; then
+        return 1
+    fi
     return "$cleanup_cancel_rc"
 }
 
@@ -2390,6 +2466,9 @@ main() {
                 DRY_RUN=true
                 export MOLE_DRY_RUN=1
                 ;;
+            "--json")
+                CLEAN_JSON=true
+                ;;
             "--external")
                 shift
                 if [[ $# -eq 0 ]]; then
@@ -2399,6 +2478,11 @@ main() {
                 EXTERNAL_VOLUME_TARGET=$(validate_external_volume_target "$1") || exit 1
                 ;;
             "--whitelist")
+                if [[ "$CLEAN_JSON" == "true" || " $* " == *" --json "* ]]; then
+                    echo "ra clean --json cannot be used with --whitelist, which edits the protected paths." >&2
+                    echo "Run 'ra clean --dry-run --json' or 'ra clean --whitelist' on its own." >&2
+                    exit 1
+                fi
                 source "$SCRIPT_DIR/../lib/manage/whitelist.sh"
                 manage_whitelist "clean"
                 exit 0
@@ -2421,6 +2505,16 @@ main() {
         esac
         shift
     done
+
+    if [[ "$CLEAN_JSON" == "true" ]]; then
+        if [[ "$DRY_RUN" != "true" ]]; then
+            echo "ra clean --json only works with --dry-run, so nothing is removed." >&2
+            echo "Run 'ra clean --dry-run --json' to print the preview as JSON." >&2
+            exit 1
+        fi
+        # Stdout carries the document alone; every human line moves to stderr.
+        exec 3>&1 1>&2
+    fi
 
     CLEAN_STATUS_ON_SUCCESS="done"
     mole_report_program_status working
