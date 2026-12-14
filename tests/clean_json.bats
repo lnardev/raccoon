@@ -159,3 +159,47 @@ assert d["partial"] is True, d
 @test "clean preview JSON marks sizes as unknown when the bulk measurement fails" {
     assert_unsized_rows_are_null 25 '_cleanup_path_sizes_kb() { return 1; }'
 }
+
+@test "clean preview JSON is partial after a scan was skipped" {
+    local reporter
+    for reporter in 'report_system_cleanup_budget_reached' '_container_cache_budget_note true Containers'; do
+        run_json_case "$reporter > /dev/null"
+        [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+        [[ "$output" == *'"partial": true'* ]] || { echo "$reporter: $output"; return 1; }
+    done
+}
+
+# Every line that tells the user a scan was skipped or cut short must go through
+# mole_echo_incomplete. A whitelisted path is the only skip that is not a gap.
+@test "every skipped-scan notice marks the preview incomplete" {
+    run python3 - "$PROJECT_ROOT" << 'PY'
+import pathlib, re, sys
+notice = re.compile(
+    r'\b(echo|printf|mole_echo_incomplete)\b.*('
+    r'(stopped|skipped) \(|timed out|time limit reached|slow/incomplete|partial coverage'
+    r'|scan (incomplete|unavailable|failed|interrupted)|check unavailable|open-file check'
+    r'|could not (bind|prepare|be resolved)|Unable to scan|probe failed'
+    r'|multiple Xcode apps|DEVELOPER_DIR has no|grant Full Disk Access'
+    r'|[Ss]kipped: |No permission|need sudo, run)'
+)
+deliberate = re.compile(r'skipped \(whitelist\)')
+root = pathlib.Path(sys.argv[1])
+files = [root / "bin/clean.sh", root / "lib/core/base.sh"]
+files += sorted(p for p in (root / "lib/clean").glob("*.sh") if p.name not in ("hints.sh", "project.sh"))
+seen, missing = 0, []
+for path in files:
+    previous = ""
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        text, before = line.strip(), previous
+        previous = text
+        if text.startswith(("#", "debug_log")) or not notice.search(text) or deliberate.search(text):
+            continue
+        seen += 1
+        # A notice printed with printf marks on the line before it.
+        if "mole_echo_incomplete" not in text and before != "mole_mark_preview_incomplete":
+            missing.append(f"{path.relative_to(root)}:{number}")
+print(seen, len(missing), *missing, sep="\n")
+sys.exit(1 if missing or seen < 100 else 0)
+PY
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}

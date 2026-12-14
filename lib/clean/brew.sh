@@ -342,7 +342,7 @@ clean_homebrew() {
                     _mole_record_clean_cancellation "$dry_run_cleanup_exit" "Homebrew cleanup preview"
                     return "$dry_run_cleanup_exit"
                 elif mole_rc_timeout "$dry_run_cleanup_exit"; then
-                    echo -e "  ${GRAY}${ICON_WARNING}${NC} Homebrew cleanup preview timed out · run ${GRAY}brew cleanup --dry-run${NC} manually"
+                    mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Homebrew cleanup preview timed out · run ${GRAY}brew cleanup --dry-run${NC} manually"
                     note_activity
                 else
                     echo -e "  ${YELLOW}${ICON_DRY_RUN}${NC} Homebrew · would cleanup"
@@ -358,7 +358,7 @@ clean_homebrew() {
                 if [[ $dry_run_autoremove_exit -eq 0 ]] && brew_autoremove_preview_has_items "$dry_run_autoremove_file"; then
                     show_brew_autoremove_preview "$dry_run_autoremove_file"
                 elif mole_rc_timeout "$dry_run_autoremove_exit"; then
-                    echo -e "  ${GRAY}${ICON_WARNING}${NC} Autoremove preview timed out · run ${GRAY}brew autoremove --dry-run${NC} manually"
+                    mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autoremove preview timed out · run ${GRAY}brew autoremove --dry-run${NC} manually"
                 fi
             fi
         fi
@@ -430,7 +430,7 @@ clean_homebrew() {
             log_operation "${MOLE_CURRENT_COMMAND:-clean}" "REMOVED" "brew cleanup" "owner command"
         fi
     elif mole_rc_timeout "$brew_exit"; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Homebrew cleanup timed out · run ${GRAY}brew cleanup${NC} manually"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Homebrew cleanup timed out · run ${GRAY}brew cleanup${NC} manually"
         note_activity
     fi
     local autoremove_preview_file
@@ -440,7 +440,7 @@ clean_homebrew() {
     run_brew_autoremove_preview "$autoremove_preview_timeout" "$autoremove_preview_file" || autoremove_preview_exit=$?
     if [[ -t 1 ]]; then stop_inline_spinner; fi
     if mole_rc_timeout "$autoremove_preview_exit"; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Autoremove preview timed out · run ${GRAY}brew autoremove --dry-run${NC} manually"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autoremove preview timed out · run ${GRAY}brew autoremove --dry-run${NC} manually"
         # Keep the manual-action guidance visible past the idle-section erase.
         note_activity
     elif [[ $autoremove_preview_exit -ne 0 ]]; then

@@ -579,7 +579,7 @@ emit_clean_preview_json() {
     local identity size_kb count size_known section path covered_by
     local current_section="" sections_json="" items_json="" size_field covered_field
     local total_kb=0 total_items=0 partial=false
-    [[ "${1:-0}" -eq 0 ]] || partial=true
+    [[ "${1:-0}" -eq 0 && "${MOLE_CLEAN_PREVIEW_INCOMPLETE:-false}" != "true" ]] || partial=true
 
     while IFS= read -r -d '' identity &&
         IFS= read -r -d '' size_kb &&
@@ -1770,6 +1770,7 @@ refuse_cleanup_without_write_access() {
 }
 
 start_cleanup() {
+    MOLE_CLEAN_PREVIEW_INCOMPLETE=false
     # Set current command for operation logging
     export MOLE_CURRENT_COMMAND="clean"
     MOLE_CLEAN_CANCEL_STATUS=0
@@ -1830,7 +1831,7 @@ start_cleanup() {
             echo ""
         else
             SYSTEM_CLEAN=false
-            echo -e "${GRAY}${ICON_WARNING} System caches need sudo, run ${NC}sudo -v && ra clean --dry-run${GRAY} for full preview${NC}"
+            mole_echo_incomplete "${GRAY}${ICON_WARNING} System caches need sudo, run ${NC}sudo -v && ra clean --dry-run${GRAY} for full preview${NC}"
             echo ""
         fi
         return
@@ -2444,7 +2445,7 @@ run_cloud_and_office_cleanup() {
     fi
 
     if _mole_clean_section_budget_spent; then
-        echo -e "  ${YELLOW}${ICON_WARNING}${NC} Cloud & Office · ${GRAY}time limit reached, skipped remaining items${NC}"
+        mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} Cloud & Office · ${GRAY}time limit reached, skipped remaining items${NC}"
         note_activity
     fi
 
