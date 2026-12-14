@@ -306,6 +306,7 @@ The health score combines CPU, memory, disk capacity, SMART status, I/O, thermal
 
 - `ra analyze --json ~/Documents` returns a one-time disk report as JSON
 - `ra status --json` returns a one-time status snapshot as JSON
+- `ra clean --dry-run --json` returns the cleanup preview as JSON. `"partial": true` means something was left out: a scan or size did not finish, an app was open, or sudo was not cached. `false` means Raccoon noticed no gap; it does not guarantee that the list is complete
 - `ra status | jq '.health_score'` switches to JSON automatically when output is piped
 - `ra status --watch --interval 2s` streams newline-delimited JSON from a warm collector
 - `ra history --json` returns cleanup activity as JSON. Sessions include `run_id` (an opaque string, empty when no identity was logged) and `attribution`: `run` for identified runs, `command` for legacy command-based grouping, or `ambiguous` when legacy markers cannot distinguish interruption from overlapping runs. Recorded actions remain available; ambiguous counts cannot be assigned reliably to individual runs. An empty `ended_at` means no end marker was recorded

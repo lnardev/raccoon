@@ -246,7 +246,7 @@ clean_xcode_derived_data() {
     if [[ $xcode_state -ne 1 ]]; then
         stop_section_spinner
         if [[ $xcode_state -eq 2 ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} Xcode DerivedData · skipped (process state unknown)"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Xcode DerivedData · skipped (process state unknown)"
             note_activity
         else
             mole_defer_cleanup_family "Xcode"
@@ -319,7 +319,7 @@ clean_xcode_derived_data() {
         fi
         if [[ -n "$dry_run_stopped_reason" ]]; then
             if [[ "$dry_run_stopped_reason" == "process state unknown" ]]; then
-                echo -e "  ${GRAY}${ICON_WARNING}${NC} Xcode DerivedData · stopped (${dry_run_stopped_reason})"
+                mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Xcode DerivedData · stopped (${dry_run_stopped_reason})"
                 note_activity
             else
                 mole_defer_cleanup_family "Xcode"
@@ -388,7 +388,7 @@ clean_xcode_derived_data() {
     fi
     if [[ -n "$stopped_reason" ]]; then
         if [[ "$stopped_reason" == "process state unknown" ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} Xcode DerivedData · stopped (${stopped_reason})"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Xcode DerivedData · stopped (${stopped_reason})"
             note_activity
         else
             mole_defer_cleanup_family "Xcode"
@@ -461,7 +461,7 @@ clean_xcode_tools() {
             }
         else
             if [[ $simulator_state -eq 2 ]]; then
-                echo -e "  ${GRAY}${ICON_WARNING}${NC} Simulator caches · skipped (process state unknown)"
+                mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Simulator caches · skipped (process state unknown)"
                 note_activity
             else
                 mole_defer_cleanup_family "Simulator"
@@ -508,7 +508,7 @@ clean_xcode_tools() {
             _xcode_cleanup_process_state || xcode_state=$?
             if [[ $xcode_state -ne 1 ]]; then
                 if [[ $xcode_state -eq 2 ]]; then
-                    echo -e "  ${GRAY}${ICON_WARNING}${NC} Xcode build products/DerivedData · stopped (process state unknown)"
+                    mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Xcode build products/DerivedData · stopped (process state unknown)"
                     note_activity
                 else
                     mole_defer_cleanup_family "Xcode"
@@ -527,7 +527,7 @@ clean_xcode_tools() {
             clean_xcode_derived_data || return $?
         else
             if [[ $xcode_state -eq 2 ]]; then
-                echo -e "  ${GRAY}${ICON_WARNING}${NC} Xcode cache/build products · skipped (process state unknown)"
+                mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Xcode cache/build products · skipped (process state unknown)"
                 note_activity
             else
                 mole_defer_cleanup_family "Xcode"
@@ -1347,7 +1347,7 @@ clean_jianying_pro_generated_caches() {
     if [[ $process_state -ne 1 ]]; then
         local skip_reason="JianyingPro running"
         [[ $process_state -eq 2 ]] && skip_reason="process state unknown"
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} JianyingPro generated caches · skipped ($skip_reason)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} JianyingPro generated caches · skipped ($skip_reason)"
         note_activity
         return 0
     fi
@@ -1811,7 +1811,7 @@ clean_autodesk_fusion_old_bundles() {
 
     local _MOLE_AUTODESK_FUSION_PRODUCTION_ROOT=""
     if ! _autodesk_fusion_trusted_production_root "$production_dir"; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (production root not trusted)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (production root not trusted)"
         note_activity
         return 0
     fi
@@ -1823,13 +1823,13 @@ clean_autodesk_fusion_old_bundles() {
     _autodesk_fusion_resolve_current_version \
         "$production_root" "$cleanup_deadline" || current_rc=$?
     if mole_rc_timeout "$current_rc"; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (current version probe timed out)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (current version probe timed out)"
         note_activity
         return 0
     elif [[ $current_rc -ge 128 ]]; then
         return "$current_rc"
     elif [[ $current_rc -ne 0 ]]; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (current version unknown)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (current version unknown)"
         note_activity
         return 0
     fi
@@ -1841,13 +1841,13 @@ clean_autodesk_fusion_old_bundles() {
         "$production_root" "$current_dir" "$current_version" \
         "$cleanup_deadline" || plan_rc=$?
     if mole_rc_timeout "$plan_rc"; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (inventory timed out)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (inventory timed out)"
         note_activity
         return 0
     elif [[ $plan_rc -ge 128 ]]; then
         return "$plan_rc"
     elif [[ $plan_rc -ne 0 ]]; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (inventory incomplete)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (inventory incomplete)"
         note_activity
         return 0
     fi
@@ -1857,7 +1857,7 @@ clean_autodesk_fusion_old_bundles() {
     autodesk_cache_process_state || process_state=$?
     if [[ $process_state -ne 1 ]]; then
         if [[ $process_state -eq 2 ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (process state unknown)"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · skipped (process state unknown)"
             note_activity
         else
             mole_defer_cleanup_family "Autodesk Fusion"
@@ -1906,6 +1906,7 @@ clean_autodesk_fusion_old_bundles() {
             return "$size_rc"
         elif [[ $size_rc -ne 0 || ! "$size_kb" =~ ^[0-9]+$ ]]; then
             failed_count=$((failed_count + 1))
+            mole_mark_preview_incomplete
             continue
         fi
 
@@ -1985,7 +1986,7 @@ clean_autodesk_fusion_old_bundles() {
         note_activity
     fi
     if [[ -n "$stopped_reason" ]]; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · stopped (${stopped_reason})"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autodesk Fusion old versions · stopped (${stopped_reason})"
         note_activity
     fi
 }
@@ -2010,7 +2011,7 @@ clean_3d_tools() {
         autodesk_cache_process_state || process_state=$?
         if [[ $process_state -ne 1 ]]; then
             if [[ $process_state -eq 2 ]]; then
-                echo -e "  ${GRAY}${ICON_WARNING}${NC} Autodesk cache · skipped (process state unknown)"
+                mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Autodesk cache · skipped (process state unknown)"
                 note_activity
             else
                 mole_defer_cleanup_family "Autodesk"
@@ -2186,6 +2187,7 @@ clean_neatdm_stale_segments() {
         local size_kb=""
         local size_rc=0
         size_kb=$(get_path_size_kb "$seg_dir" "" readable) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
 

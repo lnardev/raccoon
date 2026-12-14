@@ -113,11 +113,12 @@ report_system_cleanup_incomplete() {
     local status="${2:-1}"
 
     if mole_rc_timeout "$status"; then
-        echo -e "  ${YELLOW}${ICON_WARNING}${NC} ${label} · ${GRAY}timed out, cleanup may be partial${NC}"
+        mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} ${label} · ${GRAY}timed out, cleanup may be partial${NC}"
         if declare -F note_activity > /dev/null 2>&1; then
             note_activity
         fi
     else
+        mole_mark_preview_incomplete
         debug_log "$label cleanup incomplete (status $status)"
     fi
 }
@@ -128,7 +129,7 @@ system_cleanup_budget_reached() {
 }
 
 report_system_cleanup_budget_reached() {
-    echo -e "  ${YELLOW}${ICON_WARNING}${NC} System cleanup · ${GRAY}time limit reached, skipped remaining slow scans${NC}"
+    mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} System cleanup · ${GRAY}time limit reached, skipped remaining slow scans${NC}"
     if declare -F note_activity > /dev/null 2>&1; then
         note_activity
     fi
@@ -494,6 +495,7 @@ clean_deep_system() {
         [[ -d "$installer_app" ]] || continue
         if [[ $installer_status -ne 0 || ! "$current_macos_version" =~ ^[0-9]+$ ]]; then
             debug_log "Keeping macOS installer apps: current system version is unavailable"
+            mole_mark_preview_incomplete
             break
         fi
         local app_name
@@ -522,6 +524,7 @@ clean_deep_system() {
             return "$installer_eligibility_rc"
         elif [[ $installer_eligibility_rc -ne 0 ]]; then
             debug_log "Keeping $app_name: active, current, recent, changed, or update state unknown"
+            mole_mark_preview_incomplete
             continue
         fi
         local installer_mtime="${installer_identity##*:}"
@@ -543,6 +546,7 @@ clean_deep_system() {
             stop_section_spinner
             return "$installer_size_rc"
         elif [[ $installer_size_rc -ne 0 ]]; then
+            mole_mark_preview_incomplete
             continue
         fi
         if [[ -n "$size_kb" && "$size_kb" -gt 0 ]]; then
@@ -1067,7 +1071,7 @@ clean_time_machine_failed_backups() {
     fi
     if mole_rc_timeout "$tm_info_rc"; then
         stop_section_spinner
-        echo -e "  ${YELLOW}!${NC} Time Machine cleanup · skipped (configuration check timed out)"
+        mole_echo_incomplete "  ${YELLOW}!${NC} Time Machine cleanup · skipped (configuration check timed out)"
         note_activity
         return 0
     fi
@@ -1101,10 +1105,10 @@ clean_time_machine_failed_backups() {
             stop_section_spinner
         fi
         if [[ $rc_tm_running -eq 2 ]] || mole_rc_timeout "$rc_tm_running"; then
-            echo -e "  ${YELLOW}!${NC} Time Machine cleanup · skipped (status unknown)"
+            mole_echo_incomplete "  ${YELLOW}!${NC} Time Machine cleanup · skipped (status unknown)"
             note_activity
         else
-            echo -e "  ${YELLOW}!${NC} Time Machine cleanup · skipped (backup in progress)"
+            mole_echo_incomplete "  ${YELLOW}!${NC} Time Machine cleanup · skipped (backup in progress)"
             note_activity
         fi
         return 0
@@ -1135,7 +1139,7 @@ clean_time_machine_failed_backups() {
     local tm_scan_file=""
     if ! tm_scan_file=$(create_temp_file 2> /dev/null); then
         stop_section_spinner
-        echo -e "  ${YELLOW}${ICON_WARNING}${NC} Time Machine backups · ${GRAY}scan unavailable, skipped cleanup${NC}"
+        mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} Time Machine backups · ${GRAY}scan unavailable, skipped cleanup${NC}"
         note_activity
         return 0
     fi
@@ -1178,6 +1182,7 @@ clean_time_machine_failed_backups() {
             fi
             if [[ $backupdb_scan_rc -ne 0 ]]; then
                 debug_log "Skipping incomplete backups in $backupdb_dir: scan status $backupdb_scan_rc"
+                mole_mark_preview_incomplete
                 tm_scan_incomplete=true
                 mole_rc_timeout "$backupdb_scan_rc" && tm_scan_timed_out=true
                 continue
@@ -1226,6 +1231,7 @@ clean_time_machine_failed_backups() {
                     tm_interrupt_rc=$size_rc
                     break
                 elif [[ $size_rc -ne 0 ]]; then
+                    mole_mark_preview_incomplete
                     continue
                 fi
                 [[ "$size_kb" -le 0 ]] && continue
@@ -1247,7 +1253,7 @@ clean_time_machine_failed_backups() {
                     continue
                 fi
                 if ! command -v tmutil > /dev/null 2>&1; then
-                    echo -e "  ${YELLOW}!${NC} Incomplete backup: $backup_name · skipped (tmutil unavailable)"
+                    mole_echo_incomplete "  ${YELLOW}!${NC} Incomplete backup: $backup_name · skipped (tmutil unavailable)"
                     note_activity
                     continue
                 fi
@@ -1335,6 +1341,7 @@ clean_time_machine_failed_backups() {
                 fi
                 if [[ $mounted_scan_rc -ne 0 ]]; then
                     debug_log "Skipping incomplete backups in $mounted_path: scan status $mounted_scan_rc"
+                    mole_mark_preview_incomplete
                     tm_scan_incomplete=true
                     mole_rc_timeout "$mounted_scan_rc" && tm_scan_timed_out=true
                     continue
@@ -1380,6 +1387,7 @@ clean_time_machine_failed_backups() {
                         tm_interrupt_rc=$size_rc
                         break
                     elif [[ $size_rc -ne 0 ]]; then
+                        mole_mark_preview_incomplete
                         continue
                     fi
                     [[ "$size_kb" -le 0 ]] && continue
@@ -1463,7 +1471,7 @@ clean_time_machine_failed_backups() {
         return "$tm_interrupt_rc"
     fi
     if [[ "$tm_scan_timed_out" == "true" || "$tm_scan_incomplete" == "true" ]]; then
-        echo -e "  ${YELLOW}${ICON_WARNING}${NC} Time Machine backups · ${GRAY}scan incomplete, skipped remaining cleanup${NC}"
+        mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} Time Machine backups · ${GRAY}scan incomplete, skipped remaining cleanup${NC}"
         note_activity
     fi
 }
@@ -1517,11 +1525,11 @@ clean_local_snapshots() {
             return "$rc_running"
         elif [[ $rc_running -eq 2 ]]; then
             stop_section_spinner
-            echo -e "  ${YELLOW}!${NC} Time Machine snapshots · skipped (status unknown)"
+            mole_echo_incomplete "  ${YELLOW}!${NC} Time Machine snapshots · skipped (status unknown)"
             note_activity
         elif [[ $rc_running -eq 0 ]]; then
             stop_section_spinner
-            echo -e "  ${YELLOW}!${NC} Time Machine snapshots · skipped (backup in progress)"
+            mole_echo_incomplete "  ${YELLOW}!${NC} Time Machine snapshots · skipped (backup in progress)"
             note_activity
         else
             include_tm=true

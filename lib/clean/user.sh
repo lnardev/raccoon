@@ -53,7 +53,7 @@ clean_trash() {
     # would read zero and Trash would be skipped without a word. Listing is the
     # only reliable probe: stat and -r both succeed under that block.
     if [[ -d "$HOME/.Trash" ]] && ! command ls -A "$HOME/.Trash" > /dev/null 2>&1; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Trash · skipped, grant Full Disk Access to your terminal"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Trash · skipped, grant Full Disk Access to your terminal"
         note_activity
         return 0
     fi
@@ -96,6 +96,7 @@ clean_trash() {
                 local trash_size_known=true
                 [[ $size_rc -eq 0 && "$trash_item_kb" =~ ^[0-9]+$ ]] || trash_item_kb=0
                 mole_rc_timeout "$size_rc" && trash_size_known=false
+                [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
                 if (declare -f holds_compiled_model_cache > /dev/null 2>&1 &&
                     holds_compiled_model_cache "$trash_item" 2> /dev/null); then
                     continue
@@ -444,6 +445,7 @@ clean_user_essentials() {
             # browser runs and sweep it as before once it quits.
             if _user_cache_root_held_by_singleton "$user_cache_target"; then
                 debug_log "User app cache: kept ${user_cache_target##*/}, its app is running"
+                mole_mark_preview_incomplete
                 continue
             fi
             case "$deno_cache_root" in
@@ -475,14 +477,14 @@ clean_user_essentials() {
         safe_clean_guarded _user_cache_delete_guard \
             "${user_cache_targets[@]}" "User app cache" || user_cache_rc=$?
         if [[ $user_cache_rc -eq 75 ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} User app cache · stopped (Deno root changed during cleanup)"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} User app cache · stopped (Deno root changed during cleanup)"
             note_activity
         fi
     elif [[ "$deno_cache_root_valid" != "true" ]]; then
         # Refusing here is right, but staying silent about it is not: the whole
         # category would just be missing from the section. Name the cause the
         # way every other guard in this file does.
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} User app cache · stopped (DENO_DIR unresolved)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} User app cache · stopped (DENO_DIR unresolved)"
         note_activity
     fi
     stop_section_spinner
@@ -570,7 +572,7 @@ _clean_incomplete_downloads() {
                 continue
             fi
             if [[ $open_state -eq 2 ]]; then
-                echo -e "  ${GRAY}${ICON_WARNING}${NC} Skipping incomplete download (open-file check unavailable): $(basename "$f")"
+                mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Skipping incomplete download (open-file check unavailable): $(basename "$f")"
                 note_activity
                 continue
             fi
@@ -582,7 +584,7 @@ _clean_incomplete_downloads() {
                 return 0
             fi
             if [[ $guarded_rc -eq 75 ]]; then
-                echo -e "  ${GRAY}${ICON_WARNING}${NC} Skipping incomplete download after final open-file check: $(basename "$f")"
+                mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Skipping incomplete download after final open-file check: $(basename "$f")"
                 note_activity
             fi
         done
@@ -679,7 +681,7 @@ _clean_mail_downloads() {
                     # signal keeps its cancellation semantics.
                     [[ "$spinner_active" == "true" ]] && stop_section_spinner
                     spinner_active=false
-                    echo -e "  ${GRAY}${ICON_WARNING}${NC} Mail Downloads · skipped (sizing unavailable)"
+                    mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Mail Downloads · skipped (sizing unavailable)"
                     note_activity
                     continue
                 fi
@@ -711,6 +713,7 @@ _clean_mail_downloads() {
                     if [[ $size_rc -ne 0 ]]; then
                         if [[ $size_rc -lt 128 ]]; then
                             debug_log "Mail attachment sizing failed (rc=$size_rc), skipping: $file_path"
+                            mole_mark_preview_incomplete
                             continue
                         fi
                         _mole_record_clean_cancellation "$size_rc"
@@ -801,7 +804,7 @@ _clean_chromium_old_versions() {
         # Verify the Current symlink target exists. If broken, skip to avoid
         # accidentally deleting the active browser version.
         if [[ ! -d "$versions_dir/$current_version" ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} ${label} old versions · skipped (Current symlink broken)"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} ${label} old versions · skipped (Current symlink broken)"
             note_activity
             continue
         fi
@@ -854,7 +857,7 @@ _clean_chromium_old_versions() {
         "$running_probe" || process_state=$?
         if [[ $process_state -ne 1 ]]; then
             if [[ $process_state -eq 2 ]]; then
-                echo -e "  ${GRAY}${ICON_WARNING}${NC} ${label} old versions · skipped (process state unknown)"
+                mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} ${label} old versions · skipped (process state unknown)"
                 note_activity
             else
                 mole_defer_cleanup_family "$label"
@@ -873,6 +876,7 @@ _clean_chromium_old_versions() {
             local size_kb=""
             local size_rc=0
             size_kb=$(get_path_size_kb "$dir" "" readable 2> /dev/null) || size_rc=$?
+            [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
             mole_item_size_continues "$size_rc" || return $?
             local size_known=true
             [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
@@ -927,7 +931,7 @@ _clean_chromium_old_versions() {
     fi
     if [[ -n "$stopped_reason" ]]; then
         if [[ "$stopped_reason" == "process state unknown" ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} ${label} old versions · stopped (${stopped_reason})"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} ${label} old versions · stopped (${stopped_reason})"
             note_activity
         else
             mole_defer_cleanup_family "$label"
@@ -1144,7 +1148,7 @@ clean_edge_updater_old_versions() {
     is_microsoft_edge_running || process_state=$?
     if [[ $process_state -ne 1 ]]; then
         if [[ $process_state -eq 2 ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} Edge updater old versions · skipped (process state unknown)"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Edge updater old versions · skipped (process state unknown)"
             note_activity
         else
             mole_defer_cleanup_family "Edge"
@@ -1160,6 +1164,7 @@ clean_edge_updater_old_versions() {
         local size_kb=""
         local size_rc=0
         size_kb=$(get_path_size_kb "$dir" "" readable 2> /dev/null) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         local size_known=true
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
@@ -1204,7 +1209,7 @@ clean_edge_updater_old_versions() {
     fi
     if [[ -n "$stopped_reason" ]]; then
         if [[ "$stopped_reason" == "process state unknown" ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} Edge updater old versions · stopped (${stopped_reason})"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Edge updater old versions · stopped (${stopped_reason})"
             note_activity
         else
             mole_defer_cleanup_family "Edge"
@@ -1319,6 +1324,7 @@ _container_cache_list_entries() {
         return "$scan_rc"
     fi
     debug_log "Container cache listing incomplete: $dir (status $scan_rc)"
+    mole_mark_preview_incomplete
     return 1
 }
 
@@ -1335,7 +1341,7 @@ _container_cache_scan_finish() {
 # Same wording as the Cloud & Office budget line in bin/clean.sh.
 _container_cache_budget_note() {
     [[ "$1" == true ]] || return 0
-    echo -e "  ${YELLOW}${ICON_WARNING}${NC} $2 · ${GRAY}time limit reached, skipped remaining items${NC}"
+    mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} $2 · ${GRAY}time limit reached, skipped remaining items${NC}"
     note_activity
 }
 
@@ -1596,6 +1602,7 @@ clean_handoff_pasteboard_cache() {
         local item_kb=""
         local size_rc=0
         item_kb=$(get_path_size_kb "$item" "" readable 2> /dev/null) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         local size_known=true
         [[ $size_rc -eq 0 && "$item_kb" =~ ^[0-9]+$ ]] || item_kb=0
@@ -1700,6 +1707,7 @@ process_container_cache() {
             local size_rc=0
             item_size_kb=$(get_path_size_kb "$item" 2> /dev/null) || size_rc=$?
             if [[ $size_rc -ne 0 ]]; then
+                mole_mark_preview_incomplete
                 _mole_record_clean_cancellation "$size_rc"
                 return "$size_rc"
             fi
@@ -1897,6 +1905,7 @@ clean_group_container_caches() {
                     [[ $size_rc -eq 0 ]] || _mole_record_clean_cancellation "$size_rc"
                     if [[ $size_rc -ne 0 ]]; then
                         _container_cache_scan_finish "$scan_file"
+                        mole_mark_preview_incomplete
                         return "$size_rc"
                     fi
                     [[ "$item_size" =~ ^[0-9]+$ ]] || item_size=0
@@ -2114,7 +2123,7 @@ clean_external_volume_target() {
     [[ -L "$volume" ]] && return 1
 
     if ! _mole_snapshot_path_identity "$volume"; then
-        echo -e "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}could not bind mounted volume, no changes${NC}"
+        mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}could not bind mounted volume, no changes${NC}"
         note_activity
         return 1
     fi
@@ -2148,7 +2157,7 @@ clean_external_volume_target() {
     if ! metadata_scan_file=$(mktemp_file "external-volume-metadata") ||
         ! metadata_scan_errors=$(create_temp_file); then
         stop_section_spinner
-        echo -e "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}could not prepare scan, no changes${NC}"
+        mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}could not prepare scan, no changes${NC}"
         note_activity
         return 1
     fi
@@ -2177,11 +2186,11 @@ clean_external_volume_target() {
         : > "$metadata_scan_file" || true
         stop_section_spinner
         if mole_rc_timeout "$metadata_scan_rc"; then
-            echo -e "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}scan timed out, no changes${NC}"
+            mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}scan timed out, no changes${NC}"
         elif [[ $metadata_scan_rc -ge 128 ]]; then
-            echo -e "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}scan interrupted, no changes${NC}"
+            mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}scan interrupted, no changes${NC}"
         else
-            echo -e "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}scan failed, no changes${NC}"
+            mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} External volume cleanup · ${GRAY}scan failed, no changes${NC}"
         fi
         _report_external_metadata_failure "$metadata_scan_errors" "$metadata_scan_rc"
         note_activity
@@ -2219,6 +2228,7 @@ clean_external_volume_target() {
         size_kb=$(get_path_size_kb "$target_path" "" readable 2> /dev/null) || size_rc=$?
         mole_item_size_continues "$size_rc" || return $?
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
 
         if [[ "$DRY_RUN" == "true" ]]; then
             if ! _mole_path_matches_identity \
@@ -2269,6 +2279,7 @@ clean_external_volume_target() {
         # Readable bytes, like every other cleanup total: one unlistable
         # or missing file must not cancel the rest of the volume's cleanup.
         size_kb=$(get_path_size_kb "$metadata_file" "" readable 2> /dev/null) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         local metadata_size_known=true
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
@@ -2406,7 +2417,7 @@ clean_browsers() {
     elif [[ $chrome_state -eq 0 && "$chrome_support_has_targets" == "true" ]]; then
         mole_defer_cleanup_family "Chrome"
     elif [[ "$chrome_support_has_targets" == "true" ]]; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Chrome profile caches · skipped (process state unknown)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Chrome profile caches · skipped (process state unknown)"
         note_activity
     fi
     local _chrome_profile
@@ -2491,7 +2502,7 @@ clean_browsers() {
         else
             local _dia_skip_reason="Dia running"
             [[ $_dia_process_state -gt 1 ]] && _dia_skip_reason="process state unknown"
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} Dia Application Support cache · skipped ($_dia_skip_reason)"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Dia Application Support cache · skipped ($_dia_skip_reason)"
             note_activity
         fi
         for _dia_profile in "$HOME/Library/Application Support/Dia/User Data"/*/; do
@@ -2560,7 +2571,7 @@ clean_browsers() {
     elif [[ $firefox_state -eq 1 ]]; then
         _clean_firefox_caches_guarded || true
     elif [[ "$firefox_cache_targets" == "true" || "$firefox_profile_cache_targets" == "true" ]]; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Firefox caches · skipped (process state unknown)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Firefox caches · skipped (process state unknown)"
         note_activity
     fi
     safe_clean ~/Library/Caches/com.operasoftware.Opera/* "Opera cache"
@@ -2657,7 +2668,7 @@ clean_cloud_storage() {
     elif mole_cleanup_targets_exist \
         "$HOME/Library/Caches/com.getdropbox.dropbox" \
         "$HOME/Library/Caches"/com.dropbox.*; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Dropbox cache · skipped (process state unknown)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Dropbox cache · skipped (process state unknown)"
         note_activity
     fi
     local google_drive_state=0
@@ -2674,7 +2685,7 @@ clean_cloud_storage() {
             ~/Library/Caches/com.google.GoogleDrive \
             "Google Drive cache" || true
     elif mole_cleanup_targets_exist "$HOME/Library/Caches/com.google.GoogleDrive"; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Google Drive cache · skipped (process state unknown)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Google Drive cache · skipped (process state unknown)"
         note_activity
     fi
     safe_clean ~/Library/Caches/com.baidu.netdisk "Baidu Netdisk cache"
@@ -2705,7 +2716,7 @@ clean_cloud_storage() {
             ~/Library/Caches/com.microsoft.OneDrive \
             "OneDrive cache" || true
     elif mole_cleanup_targets_exist "$HOME/Library/Caches/com.microsoft.OneDrive"; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} OneDrive cache · skipped (process state unknown)"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} OneDrive cache · skipped (process state unknown)"
         note_activity
     fi
 }
@@ -2771,6 +2782,7 @@ clean_tart_caches() {
         [[ "$cache_size_kb" -gt 0 ]] || return 0
     else
         mole_item_size_continues "$size_rc" || return $?
+        mole_mark_preview_incomplete
         cache_size_kb=""
     fi
 
@@ -2788,7 +2800,7 @@ clean_tart_caches() {
     mole_pgrep_any -x "tart" || tart_state=$?
     if [[ $tart_state -ne 1 ]]; then
         if [[ $tart_state -eq 2 ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} Tart caches · skipped (process state unknown)"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Tart caches · skipped (process state unknown)"
             note_activity
         else
             mole_defer_cleanup_family "Tart"
@@ -2819,7 +2831,7 @@ clean_tart_caches() {
     if [[ $tart_state -ne 1 ]]; then
         [[ -t 1 ]] && stop_section_spinner
         if [[ $tart_state -eq 2 ]]; then
-            echo -e "  ${GRAY}${ICON_WARNING}${NC} Tart caches · stopped (process state unknown)"
+            mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Tart caches · stopped (process state unknown)"
             note_activity
         else
             mole_defer_cleanup_family "Tart"
@@ -2967,7 +2979,7 @@ app_support_dir_has_regenerable_cache_markers() {
 clean_application_support_logs() {
     if [[ ! -d "$HOME/Library/Application Support" ]] || ! ls "$HOME/Library/Application Support" > /dev/null 2>&1; then
         note_activity
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} Skipped: No permission to access Application Support"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} Skipped: No permission to access Application Support"
         return 0
     fi
     start_section_spinner "Scanning Application Support..."
@@ -3046,6 +3058,7 @@ clean_application_support_logs() {
         [[ ${#non_empty_candidates[@]} -gt 0 ]] || continue
         if app_support_dir_in_use "$app_dir"; then
             debug_log "Application Support: kept $app_name caches, the app is running"
+            mole_mark_preview_incomplete
             continue
         fi
         # Application Support can hold licenses, databases, offline assets and
@@ -3057,6 +3070,7 @@ clean_application_support_logs() {
                 # The app may have started while earlier candidates were sized.
                 if app_support_dir_in_use "$app_dir"; then
                     debug_log "Application Support: kept $app_name caches, the app started"
+                    mole_mark_preview_incomplete
                     break
                 fi
                 # Quick count check - skip if too many items to avoid hanging
@@ -3331,6 +3345,7 @@ clean_cached_device_firmware() {
         local size_kb=""
         local size_rc=0
         size_kb=$(get_path_size_kb "$ipsw" "" readable 2> /dev/null) || size_rc=$?
+        [[ $size_rc -eq 0 ]] || mole_mark_preview_incomplete
         mole_item_size_continues "$size_rc" || return $?
         local size_known=true
         [[ $size_rc -eq 0 && "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0

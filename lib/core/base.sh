@@ -1954,6 +1954,22 @@ end_section() {
     TRACK_SECTION=0
 }
 
+# Something was left out of the clean preview: a scan or size did not finish, an
+# app was open, or sudo was missing. `ra clean --dry-run --json` reports that as
+# "partial". Each path that gives up has to call this, so "partial": false means
+# no known gap, not a proof that the list is complete.
+mole_mark_preview_incomplete() {
+    MOLE_CLEAN_PREVIEW_INCOMPLETE=true
+}
+
+# Print a skipped or cut-short notice and mark the preview. Every such notice
+# goes through here; a whitelist skip keeps a plain echo, because the user asked
+# for it. Locked by tests/clean_json.bats.
+mole_echo_incomplete() {
+    echo -e "$1"
+    mole_mark_preview_incomplete
+}
+
 # Mark activity in current section
 note_activity() {
     if [[ "${TRACK_SECTION:-0}" == "1" ]]; then
@@ -2122,6 +2138,7 @@ is_ansi_supported() {
 # it landed here, which is the reason it is a shared function rather than a
 # convention. `tests/clean_core.bats` pins that they do not come back.
 mole_defer_cleanup_family() {
+    mole_mark_preview_incomplete
     if declare -f defer_cleanup_family > /dev/null 2>&1; then
         defer_cleanup_family "$1"
     else
@@ -2212,7 +2229,7 @@ _dev_report_process_guard_stop() {
     local reason="$3"
 
     if [[ "$reason" == "process state unknown" || "$reason" == "process or cache path state unknown" ]]; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} ${display_name} · stopped (${reason})"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} ${display_name} · stopped (${reason})"
         note_activity
     else
         mole_defer_cleanup_family "$family"
@@ -2278,8 +2295,9 @@ mole_safe_clean_app_cache() {
 mole_report_guard_stop() {
     local display_name="$1"
     shift
+    mole_mark_preview_incomplete
     if [[ "$_MOLE_CLEAN_GUARD_REASON" == "process state unknown" ]]; then
-        echo -e "  ${GRAY}${ICON_WARNING}${NC} ${display_name} · stopped (${_MOLE_CLEAN_GUARD_REASON})"
+        mole_echo_incomplete "  ${GRAY}${ICON_WARNING}${NC} ${display_name} · stopped (${_MOLE_CLEAN_GUARD_REASON})"
         note_activity
     else
         "$@"

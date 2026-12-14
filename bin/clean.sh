@@ -579,7 +579,7 @@ emit_clean_preview_json() {
     local identity size_kb count size_known section path covered_by
     local current_section="" sections_json="" items_json="" size_field covered_field
     local total_kb=0 total_items=0 partial=false
-    [[ "${1:-0}" -eq 0 ]] || partial=true
+    [[ "${1:-0}" -eq 0 && "${MOLE_CLEAN_PREVIEW_INCOMPLETE:-false}" != "true" ]] || partial=true
 
     while IFS= read -r -d '' identity &&
         IFS= read -r -d '' size_kb &&
@@ -1249,8 +1249,10 @@ _safe_clean_impl() {
                 fi
                 idx=$((idx + 1))
             done < "$bulk_stat_file"
+            local unmeasured_flag=2
+            mole_rc_timeout "$bulk_stat_rc" && unmeasured_flag=3
             while [[ $idx -lt ${#existing_paths[@]} ]]; do
-                echo "0 0 2" > "$temp_dir/result_${idx}"
+                echo "0 0 $unmeasured_flag" > "$temp_dir/result_${idx}"
                 idx=$((idx + 1))
             done
         else
@@ -1339,7 +1341,10 @@ _safe_clean_impl() {
             _t_flag=0
             read -r _t_size _t_count _t_flag < "$_t_file" 2> /dev/null || true
             [[ "$_t_flag" == "1" ]] && MOLE_CLEAN_SIZING_TIMEOUTS=$((${MOLE_CLEAN_SIZING_TIMEOUTS:-0} + 1))
-            [[ "$_t_flag" == "2" ]] && sizing_unknown=true
+            if [[ "$_t_flag" == "2" ]]; then
+                sizing_unknown=true
+                mole_mark_preview_incomplete
+            fi
         done
 
         if [[ $cleanup_interrupt_rc -ne 0 ]]; then
@@ -1459,7 +1464,7 @@ _safe_clean_impl() {
                             action_rc=1
                         else
                             local size_known=true
-                            [[ "${size_unknown:-0}" == "0" ]] || size_known=false
+                            [[ "${size_unknown:-0}" != [13] ]] || size_known=false
                             record_dry_run_cleanup_target \
                                 "$path" "$size" 1 "$size_known" || action_rc=$?
                         fi
@@ -1526,7 +1531,11 @@ _safe_clean_impl() {
                 local size_known=true
                 if [[ $size_rc -ne 0 || ! "$size_kb" =~ ^[0-9]+$ ]]; then
                     sizing_unknown=true
-                    size_known=false
+                    if mole_rc_timeout "$size_rc"; then
+                        size_known=false
+                    else
+                        mole_mark_preview_incomplete
+                    fi
                 fi
                 [[ ! "$size_kb" =~ ^[0-9]+$ ]] && size_kb=0
 
@@ -1770,6 +1779,7 @@ refuse_cleanup_without_write_access() {
 }
 
 start_cleanup() {
+    MOLE_CLEAN_PREVIEW_INCOMPLETE=false
     # Set current command for operation logging
     export MOLE_CURRENT_COMMAND="clean"
     MOLE_CLEAN_CANCEL_STATUS=0
@@ -1830,7 +1840,7 @@ start_cleanup() {
             echo ""
         else
             SYSTEM_CLEAN=false
-            echo -e "${GRAY}${ICON_WARNING} System caches need sudo, run ${NC}sudo -v && ra clean --dry-run${GRAY} for full preview${NC}"
+            mole_echo_incomplete "${GRAY}${ICON_WARNING} System caches need sudo, run ${NC}sudo -v && ra clean --dry-run${GRAY} for full preview${NC}"
             echo ""
         fi
         return
@@ -2444,7 +2454,7 @@ run_cloud_and_office_cleanup() {
     fi
 
     if _mole_clean_section_budget_spent; then
-        echo -e "  ${YELLOW}${ICON_WARNING}${NC} Cloud & Office · ${GRAY}time limit reached, skipped remaining items${NC}"
+        mole_echo_incomplete "  ${YELLOW}${ICON_WARNING}${NC} Cloud & Office · ${GRAY}time limit reached, skipped remaining items${NC}"
         note_activity
     fi
 
