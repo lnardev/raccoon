@@ -467,3 +467,51 @@ for block in re.findall(r"```(?:bash|sh)?\n(.*?)```", text, re.S):
 assert not unknown, unknown
 PY
 }
+
+@test "website type scale has at most eight sizes and takes them from tokens" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+root = re.search(r":root\s*\{[^{}]*\}", sheet).group(0)
+body = sheet.replace(root, "")
+sizes = set(re.findall(r"font-size:\s*([^;]+);", body))
+shorthand = re.findall(r"(?<![\w-])font:\s*([^;]+);", body)
+assert len(sizes) <= 8, sorted(sizes)
+for size in sizes:
+    assert size.startswith(("var(--fs-", "clamp(")) or size.endswith("em") and not size.endswith("rem"), size
+for value in shorthand:
+    assert "var(--fs-" in value or value.strip() == "inherit", value
+assert len(re.findall(r"--fs-[a-z]+:", root)) >= 4, "size tokens in :root"
+PY
+}
+
+@test "website spacing sits on the 4px grid" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+off = []
+for prop, value in re.findall(r"(?m)^\s*((?:padding|margin|gap|row-gap|column-gap|top|right|bottom|left)[a-z-]*):\s*([^;]+);", sheet):
+    for number, unit in re.findall(r"(-?[\d.]+)(px|rem)", value):
+        pixels = abs(float(number)) * (16 if unit == "rem" else 1)
+        if pixels and pixels % 4 and pixels != 9999:
+            off.append(f"{prop}: {value}")
+assert not off, off
+PY
+}
+
+@test "website controls have hover, active, focus and disabled states" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+assert re.search(r"(?m)^:focus-visible", sheet), "global focus ring"
+missing = []
+for selector in ("a", ".button", ".copy", ".tabs label", ".terminal label", ".faq summary"):
+    for state in ("hover", "active"):
+        if not re.search(r"(?m)(^|,\s*)" + re.escape(selector) + ":" + state + r"\b", sheet):
+            missing.append(f"{selector}:{state}")
+assert not missing, missing
+assert re.search(r"\.copy:disabled", sheet), "disabled copy button"
+js = (docs / "assets/site.js").read_text()
+assert "button.disabled = true" in js and "button.disabled = false" in js, "copy button is disabled while it reports"
+PY
+}
