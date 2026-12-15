@@ -364,3 +364,35 @@ rule = re.search(r"\.brand \.accent[^{]*\{([^{}]*)\}", sheet)
 assert rule and "color: var(--accent)" in rule.group(1), rule
 PY
 }
+
+# GitHub Pages serves every file under docs/, so the ledgers read by visitors
+# must name Raccoon. Mole's product names, upstream links, code and the
+# catcher column of an incident row (scripts/audit_incidents.py reads it) stay.
+@test "docs published on the site say Raccoon" {
+    check_page << 'PY'
+import re
+allowed = re.compile(r"Mole( Mac\b| CLI \(| for Windows\b| version\b|-[A-Z0-9])")
+hint = re.compile(r"(?<![\w./\-$|])mo (?:clean|uninstall|optimize|analy[sz]e|status|purge|installer|history|update|remove|touchid|slim)\b")
+left = []
+for name in ("incidents", "sync-archive", "weekly-audit", "SECURITY_DESIGN"):
+    fence = False
+    for number, line in enumerate((docs / f"{name}.md").read_text().splitlines(), 1):
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+            continue
+        if fence or "tw93" in line:
+            continue
+        if re.match(r"\| I-\d+ \|", line):
+            line = line[: line.rstrip().rfind("|", 0, len(line.rstrip()) - 1) + 1]
+        prose = re.sub(r"`[^`]*`", "", line)
+        for found in re.finditer(r"\bMole\b", prose):
+            if not allowed.match(prose[found.start():]):
+                left.append(f"{name}.md:{number} Mole")
+        for found in re.finditer(r"`(mo [^`]*)`", line):
+            if hint.match(found.group(1)):
+                left.append(f"{name}.md:{number} {found.group(1)}")
+        if hint.search(prose):
+            left.append(f"{name}.md:{number} mo hint")
+assert not left, left[:8]
+PY
+}

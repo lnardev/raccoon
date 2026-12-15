@@ -1,8 +1,8 @@
-# Mole Security Design
+# Raccoon Security Design
 
-This document describes the safety mechanisms that prevent Mole from
+This document describes the safety mechanisms that prevent Raccoon from
 destroying data it shouldn't. It is written for reviewers, contributors,
-and anyone evaluating Mole for production use.
+and anyone evaluating Raccoon for production use.
 
 The corresponding implementation lives in `lib/core/file_ops.sh`,
 `lib/core/app_protection.sh`, and `lib/core/app_protection_data.sh`. Path
@@ -11,12 +11,12 @@ and `tests/path_validation_fuzz.bats`.
 
 ## Threat model
 
-Mole is a user-invoked CLI that performs three classes of destructive
+Raccoon is a user-invoked CLI that performs three classes of destructive
 operations on the local machine:
 
 1. **Cleanup**: remove caches, logs, and temp data the OS or apps regenerate.
 2. **Uninstall**: remove an app bundle and its data directories.
-3. **Trash routing**: move user-selected files in `mo analyze` to Trash.
+3. **Trash routing**: move user-selected files in `ra analyze` to Trash.
 
 We assume:
 - The invoking user has shell access and runs mole intentionally.
@@ -58,8 +58,8 @@ Every cleanup and app-data removal in mole funnels through `mole_delete` /
 `validate_path_for_deletion` before touching the filesystem. Raw `rm` is
 limited to the annotated bypasses of Layer 2 and to mole's own files:
 `install.sh` removes its staged and temporary files (its `safe_rm` refuses
-anything outside temp roots), and `mo remove` unlinks launchers that passed
-its launcher-signature check with plain `rm -f` and removes the Mole-owned
+anything outside temp roots), and `ra remove` unlinks launchers that passed
+its launcher-signature check with plain `rm -f` and removes the Raccoon-owned
 cache and log directories with `rm -rf` annotated `# SAFE:`. The validator
 applies six independent checks. Any one rejecting kills the operation.
 
@@ -148,7 +148,7 @@ before the code can land.
 
 For current uses, grep `# SAFE:`. Anchored by symbol rather than line number,
 because line refs rot: `_remove_verified_container_stub` in `lib/clean/apps.sh`,
-`cleanup_temp_files` and the Mole-temp-root sweeps in `lib/core/base.sh`, and
+`cleanup_temp_files` and the Raccoon-temp-root sweeps in `lib/core/base.sh`, and
 the orphan-tmp cleanup in `scripts/test.sh`.
 
 `_remove_verified_container_stub` is the one bypass worth understanding before
@@ -193,14 +193,14 @@ drift, mdls timeout regression, SIP path changes, and CI matrix updates.
 
 ## Layer 4: Trash routing default
 
-`mo analyze` and `mo uninstall` (default since #723) route deletions to the
-macOS Trash. `mo analyze` (`moveToTrash` in `cmd/analyze/delete.go`) tries
+`ra analyze` and `ra uninstall` (default since #723) route deletions to the
+macOS Trash. `ra analyze` (`moveToTrash` in `cmd/analyze/delete.go`) tries
 Apple's `/usr/bin/trash` first, then an atomic no-overwrite rename into the
 per-volume Trash, and uses Finder AppleScript only as the last fallback.
 This gives users the standard Apple-native "Put Back" recovery flow.
-`mo clean`'s batched cleanup path, `mo purge`, and `mo installer` delete
-permanently; `mo uninstall --permanent` opts out of Trash, and
-`mo analyze` always uses Trash.
+`ra clean`'s batched cleanup path, `ra purge`, and `ra installer` delete
+permanently; `ra uninstall --permanent` opts out of Trash, and
+`ra analyze` always uses Trash.
 
 The `trash` and `osascript` calls use a 30-second timeout (`trashTimeout`)
 so a hung Finder can't wedge the binary, and the Finder path escapes both

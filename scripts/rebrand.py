@@ -12,7 +12,14 @@ lines and Bats test names (`docs/incidents.md` cites them) keep it.
 
 The data folders `.config/mole`, `.cache/mole` and `Library/Logs/mole` become
 `raccoon` on every line of the scanned files, comments included, except Bats
-test names. `install.sh`, `scripts/` and docs are not scanned.
+test names. `install.sh` and `scripts/` are not scanned.
+
+The four ledgers GitHub Pages publishes under `docs/` (DOC_FILES) get a prose
+pass: `Mole` and `mo <command>` change outside code fences and outside
+backticked text that is not a command. Product names (`Mole Mac`,
+`Mole CLI (...)`, `Mole for Windows`), lines with an upstream URL, tags,
+hashes, identifiers and the "Caught by" cell of an incident row stay, because
+`scripts/audit_incidents.py` reads them.
 
 It also deletes the Mole-only distribution files listed in REMOVED_PATHS. A
 second run changes nothing; `--check` exits 1 while anything is pending.
@@ -61,6 +68,20 @@ PROTECTED_LINE = re.compile(
 PARSER_LINE = re.compile(r"\b(?:awk|grep|sed)\b|=~")
 # A Bats grep for the rc marker: rewriting it would leave `! grep` unable to fail.
 MARKER_GREP = re.compile(r"\bgrep\b.*Mole shell completion")
+
+# Mole's own products keep their names in the published ledgers.
+DOC_BRAND_WORD = re.compile(
+    r"(?:(?<![\w/.\-$]))Mole(?![\w/]|-[A-Z0-9]| Mac\b| version\b| CLI \(| for Windows\b)"
+)
+DOC_FILES = (
+    "docs/incidents.md",
+    "docs/sync-archive.md",
+    "docs/weekly-audit.md",
+    "docs/SECURITY_DESIGN.md",
+)
+INCIDENT_ROW = re.compile(r"^\| I-\d+ \|")
+CODE_SPAN = re.compile(r"(`[^`\n]*`)")
+UPSTREAM_URL = re.compile(r"tw93")
 
 TEXT_SUFFIXES = {".sh", ".bats", ".bash", ".py", ".go", ""}
 ROOT_ENTRIES = ("mole", "lib", "bin", "cmd", "tests")
@@ -142,6 +163,47 @@ def rebrand_text(text: str, is_test: bool = False) -> str:
     )
 
 
+def _rebrand_doc_segment(segment: str, is_code: bool) -> str:
+    """One piece of a Markdown line: a backticked span or the prose around it."""
+    segment = DATA_FOLDER.sub(r"\1raccoon", segment)
+    hints = MENU_ROW.sub("ra", LONG_HINT.sub("ra ", COMMAND_HINT.sub("ra ", segment)))
+    if is_code:
+        # `mo clean` is a command to rename; `mole_delete` or a test name is not.
+        return hints if hints != segment and segment[1:].lstrip().startswith(("mo ", "mole ")) else segment
+    return DOC_BRAND_WORD.sub("Raccoon", hints)
+
+
+def rebrand_doc_line(line: str) -> str:
+    if UPSTREAM_URL.search(line):
+        return line
+    keep = ""
+    if INCIDENT_ROW.match(line):
+        body = line.rstrip("\n")
+        cut = body.rfind("|", 0, len(body.rstrip()) - 1)
+        if cut > 0:
+            line, keep = line[: cut + 1], line[cut + 1 :]
+    pieces = CODE_SPAN.split(line)
+    return "".join(
+        _rebrand_doc_segment(piece, index % 2 == 1) for index, piece in enumerate(pieces)
+    ) + keep
+
+
+def rebrand_doc_text(text: str) -> str:
+    out: list[str] = []
+    in_fence = False
+    for line in text.splitlines(keepends=True):
+        if line.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            out.append(line)
+        else:
+            out.append(line if in_fence else rebrand_doc_line(line))
+    return "".join(out)
+
+
+def doc_files(root: Path) -> list[Path]:
+    return [root / entry for entry in DOC_FILES if (root / entry).is_file()]
+
+
 def candidate_files(root: Path) -> list[Path]:
     files: list[Path] = []
     for entry in ROOT_ENTRIES:
@@ -182,12 +244,17 @@ def main(argv: list[str]) -> int:
         print(f"{verb}: {path.relative_to(args.root)}")
 
     pending: list[Path] = []
-    for path in candidate_files(args.root):
+    docs = set(doc_files(args.root))
+    for path in [*candidate_files(args.root), *sorted(docs)]:
         try:
             original = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        updated = rebrand_text(original, is_test=path.suffix == ".bats")
+        updated = (
+            rebrand_doc_text(original)
+            if path in docs
+            else rebrand_text(original, is_test=path.suffix == ".bats")
+        )
         if updated == original:
             continue
         pending.append(path)

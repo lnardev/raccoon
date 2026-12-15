@@ -12,7 +12,7 @@ One entry per run of `.claude/skills/weekly-audit`, newest first, covering Mole 
 | Item | Disposition | Evidence |
 | --- | --- | --- |
 | macOS and Linux: Back to a directory whose mtime alone moved came back empty with the selection at 0 (`d6bb624b`, `263834ee`, unreleased) | Fixed | Reproduced through a `go test -overlay`; `TestGoBackKeepsRowsWhenOnlySameDirectoryMtimeChanged` |
-| macOS and Linux: `mo analyze <file>` said "directory identity unavailable" where the last release said "not a directory" | Fixed | Built V1.76.0 and HEAD side by side; `TestReadDirectoryVersionNamesAFileAsNotADirectory` |
+| macOS and Linux: `ra analyze <file>` said "directory identity unavailable" where the last release said "not a directory" | Fixed | Built V1.76.0 and HEAD side by side; `TestReadDirectoryVersionNamesAFileAsNotADirectory` |
 | macOS: `safe_sudo_remove` refused a symlink without an operations.log row; two `rm -f` of mktemp files in `bin/touchid.sh` without `# SAFE:` | Fixed | The dangling-symlink case is red on a copy of the previous tree |
 | macOS: `d441d700` resolved each sibling candidate's plist in a subshell; the app selector forked per row for the size column (0.34 s against 0.06 s for 300 rows on bash 3.2) | Fixed | Reply variable and `uninstall_normalize_size_display_into`; 469 uninstall cases |
 | macOS: golangci-lint 2.16.0 flags `read_dir_darwin.go` (G602) while CI pins v2.12.2 | Fixed | Equivalent bounds check, 0 issues on 2.16.0 |
@@ -32,13 +32,13 @@ Checked and fine: the Bubble Tea v2 migration (key names, exits, no v1 API left,
 ### Open
 
 - Linux: `measureFoldedDirectory` (`fd0c19e2`) sizes with `du` and then walks the same tree to count names, by design, since `du` cannot tell a hardlink from a file. A count that times out marks the row partial and keeps the parent listing out of the cache. Cost by reading only; measure `du` against the count walk on a large `node_modules` on a Linux host before changing it.
-- Linux: `mo analyze <path> --json` ignores the flag and opens the TUI; contributor PR #2395 refuses the extra argument and waits for the maintainer's merge.
+- Linux: `ra analyze <path> --json` ignores the flag and opens the TUI; contributor PR #2395 refuses the extra argument and waits for the maintainer's merge.
 - Linux: the audit-log mode and symlink check of #2305 and the inherited noclobber fix are Pending rows in its SYNC.md; Windows is Pending for the five shared changes in main SYNC.md's 2026-12-12 section.
-- The `mo status` sample in all 11 README copies shows the card layout from before V1.76.0; user-facing copy, waiting for the maintainer's yes.
+- The `ra status` sample in all 11 README copies shows the card layout from before V1.76.0; user-facing copy, waiting for the maintainer's yes.
 - The risk breaker is still on (47 incident rows in seven days, 34 of them `review`); the maintainer reads the listed fixes before the release.
 - Eight contributor PRs opened on 2026-12-12 (#2391 to #2398), four of them in `cmd/analyze/cache.go`, are not in this audit.
 - Rule volume: AGENTS.md plus `.claude/rules` 247,532 bytes against the 251,000 trigger (AGENTS.md 29,679); SYNC.md 97,789 bytes.
-- Not driven in a real terminal this run: the analyze TUI under kitty keyboard mode, resize and Ctrl+C during a scan; `mo status` on an Intel Mac and with several Bluetooth batteries.
+- Not driven in a real terminal this run: the analyze TUI under kitty keyboard mode, resize and Ctrl+C during a scan; `ra status` on an Intel Mac and with several Bluetooth batteries.
 
 ## 2026-12-08 Pre-release review of main since V1.76.0
 
@@ -49,9 +49,9 @@ Checked and fine: the Bubble Tea v2 migration (key names, exits, no v1 API left,
 
 | Item | Disposition | Evidence |
 | --- | --- | --- |
-| macOS: `mo status` showed the startup disk about 5% used after the gopsutil v4.26.11 bump (Used is one APFS volume) | Fixed | Reproduced (13.8 GB vs Total-Free 760 GB); real-statfs test |
+| macOS: `ra status` showed the startup disk about 5% used after the gopsutil v4.26.11 bump (Used is one APFS volume) | Fixed | Reproduced (13.8 GB vs Total-Free 760 GB); real-statfs test |
 | macOS: receipt scan dedupe set global, a later scan omitted apps and could cache the short list (2ab0f039) | Fixed | Reproduced by two agents; cache name v2 |
-| macOS: orphaned dev servers were killed, a test could signal host processes, a ps/lsof timeout cancelled mo clean (9e48f698) | Fixed | Maintainer: report only, no signals beyond automation browsers |
+| macOS: orphaned dev servers were killed, a test could signal host processes, a ps/lsof timeout cancelled ra clean (9e48f698) | Fixed | Maintainer: report only, no signals beyond automation browsers |
 | macOS: batched brew info timeout aborted a multi-app uninstall (#2294) | Fixed | Static; test with timed-out chunk |
 | macOS: 35 SC2337 sites; two real bugs (container plist removed on failed listing, brew "already installed" lost past 64 KB) | Fixed | I-202, I-203 |
 | macOS: noclobber class fixed five times one site at a time | Fixed at the source | `set +C` in base.sh and install.sh; I-204 |
@@ -64,10 +64,10 @@ Checked and fine: the Bubble Tea v2 migration (key names, exits, no v1 API left,
 
 - The 2026-11-10 and 2026-11-27 lists still hold.
 - CloudStorage stays out of default purge discovery (maintainer 2026-12-08).
-- `mo clean` signals no process except leaked automation browsers (maintainer 2026-12-08).
+- `ra clean` signals no process except leaked automation browsers (maintainer 2026-12-08).
 - Uninstall preview sizes may be reused within one confirmation screen (maintainer 2026-12-08).
 - The preference plist repair may act on batches linted before its budget ends; each removal rests on per-file evidence (AGENTS.md Long cleanup scans).
-- A path starting with `-` must follow `--` in `mo analyze`, since flags may follow paths.
+- A path starting with `-` must follow `--` in `ra analyze`, since flags may follow paths.
 
 ### Open
 
@@ -86,10 +86,10 @@ Checked and fine: the Bubble Tea v2 migration (key names, exits, no v1 API left,
 
 | Item | Disposition | Evidence |
 | --- | --- | --- |
-| macOS: `mo update` through Homebrew ran a PATH `perl`, so a plenv or asdf shim with no version failed the upgrade before brew started (regression of `6fafdfc8`, unreleased) | Fixed | Reproduced with a stub `perl`; the new `core_timeout` case fails when the system perl is not preferred. |
+| macOS: `ra update` through Homebrew ran a PATH `perl`, so a plenv or asdf shim with no version failed the upgrade before brew started (regression of `6fafdfc8`, unreleased) | Fixed | Reproduced with a stub `perl`; the new `core_timeout` case fails when the system perl is not preferred. |
 | All three: `go clean` honored the user's GOFLAGS, so a saved `-modcache` or `-fuzzcache` emptied a cache the row never checked or listed | Fixed | I-120, Windows I-33. The first fix emptied GOFLAGS; the second reviewer reproduced that an empty value falls through to the `go env -w` one, so the value is pinned. The macOS and Linux cases run the real `go`. |
 | macOS: Notion partition caches (`40951e5b`, unreleased) did not recheck the owner at the sink | Fixed | The partition case asserts the bound guard. |
-| Windows: `mo uninstall --dry-run` listed a Steam game's folder the real run leaves to Steam | Fixed | `Previews no leftover folder for a game that is handed to Steam`. |
+| Windows: `ra uninstall --dry-run` listed a Steam game's folder the real run leaves to Steam | Fixed | `Previews no leftover folder for a game that is handed to Steam`. |
 | Windows: the TypeScript cache row, first live in `834c9336`, waited only for `Code` and `node`; a Chocolatey copy under a custom `ChocolateyInstall` read as Portable | Fixed | ThinkPad: the whole suite under 5.1 (1034 passed) and 7.6.6 (1036 passed), then the five changed files 305 of 305 under both. |
 | Stale lines: Windows CLI-SYNC-17 and 22 "source only", the Windows uninstall rule without the Steam hand-off, two Linux sentences overstating the temp socket guard | Fixed | Tag ancestry and `validateTrashTarget`. |
 | Fixes in the window that a published release met, without an incident row: mbx cache root, Figma cache while running, desktop power refresh (#2114) | Fixed | I-117 to I-119. |
@@ -99,7 +99,7 @@ Refuted, not findings: embedded Cursor Agent versions are held by `_mole_contain
 ### Decided, do not re-report
 
 - The 2026-11-10 list still holds.
-- Zellij's `/tmp/zellij-<uid>` folder stays movable in `mo analyze`: only a direct child's own entries are read, on `main` and `linux` alike.
+- Zellij's `/tmp/zellij-<uid>` folder stays movable in `ra analyze`: only a direct child's own entries are read, on `main` and `linux` alike.
 - A Chocolatey package version with a fourth segment keeps the update notice silent; no such version exists.
 - `b5fd0ed4`, `f3804188`, `295dc1d0`, `153d9b47` and the contributor cache-coverage PRs (#2076, #2077, #2084, #2087, #2088, #2090) get no incident row: no user or release met a defect.
 
@@ -127,23 +127,23 @@ Rule volume after this run: main AGENTS.md 36,446 bytes, with `.claude/rules` 20
 | Linux: dangling whitelist link, `COREPACK_HOME` and `XDG_CACHE_HOME` making data folders rule roots, missing holdbacks, env path seams | Fixed | Red on the previous code. The second reviewer found the `COREPACK_HOME=~/Documents` case the first fix missed. |
 | macOS: seven cleanup-root test seams honored in real runs; validator skipped protection when the rules were not loaded | Fixed | I-64; full `./scripts/test.sh` and `check.sh --no-format` pass. |
 | macOS: uninstall removed Buzz models; `--with-data` preselected UTM and VirtualBuddy disks | Fixed | I-65, I-66; helper-level reproduction before, tests after. |
-| macOS: `mo history` and `mo status --json` cost | Fixed | 5 MB log 4.15s to 0.80s, output byte-identical on 80 files and 300 random logs; status 0.53s to 0.44s. |
+| macOS: `ra history` and `ra status --json` cost | Fixed | 5 MB log 4.15s to 0.80s, output byte-identical on 80 files and 300 random logs; status 0.53s to 0.44s. |
 | All three: `truncateMiddle` one cell over budget on wide characters | Fixed | I-67; found during the Linux port. |
 | Linux: byte step-up, grapheme width, status resize guidance never ported | Fixed | `c80d3da5`. |
 | Windows: dry-run preview without a console, `analyse`, one owner check per preview, MSI scripts removed | Fixed | ThinkPad: nine new cases red on the previous source on both hosts; four changed test files 420 of 420 on both. |
 | Stale release lines (five on main, one on windows), eight issue-numbered fixes without incident rows | Fixed | Six rows added (I-58 to I-63); #1955 is a capability and #1889 a hint text, not defects. Windows #1948 was defensive, not user-met, so it gets no row. |
 | Lessons fixed repeatedly without a rule: display width, future-dated stamps, a helper flipping errexit | Codified | `go-tuis.md`, `shell.md`, `core.md`. |
-| Windows: `mo remove --dry-run` (maintainer: do it) | Fixed | `bec984bb`: a `-DryRun` switch on `Uninstall-Mole`; 17 new cases red on the previous source on both hosts, install-tier files 197 of 199 on both, the ThinkPad's user PATH byte-identical before and after. The second reviewer found the first "changes nothing" snapshots skipped every file. `scripts/e2e_windows.py` not run. |
+| Windows: `ra remove --dry-run` (maintainer: do it) | Fixed | `bec984bb`: a `-DryRun` switch on `Uninstall-Mole`; 17 new cases red on the previous source on both hosts, install-tier files 197 of 199 on both, the ThinkPad's user PATH byte-identical before and after. The second reviewer found the first "changes nothing" snapshots skipped every file. `scripts/e2e_windows.py` not run. |
 | Linux: three environment switches without a recorded reason (maintainer: remove) | Fixed | `954da7d7`. |
-| Linux: `mo history` appended every record to Bash arrays | Fixed | `15e995aa`: 5 MB log 1.8 s to 0.1 s on the devbox, output byte-identical. |
+| Linux: `ra history` appended every record to Bash arrays | Fixed | `15e995aa`: 5 MB log 1.8 s to 0.1 s on the devbox, output byte-identical. |
 | Windows AGENTS.md past the 20% trigger (maintainer: compress) | Fixed | `147eef15`: dedupe found 113 bytes, so 27 per-command Safety Rules bullets moved verbatim into five `.claude/rules` files; 41,451 to 27,480 bytes. The second reviewer found six loading gaps, all closed. |
 
 ### Decided, do not re-report
 
-- Exit code 2 for an unknown command on Windows and the per-platform `mo history --json` keys are intentional differences.
+- Exit code 2 for an unknown command on Windows and the per-platform `ra history --json` keys are intentional differences.
 - `installer`, `slim`, `touchid` and `completion` stay off Windows and Linux; `clean --dry-run` gets no JSON output. No user asked for them.
 - `Test-MoleInteractiveOutput` false (redirected, a non-ConsoleHost host, `TERM=dumb`) is the meaning of "without a console" for the Windows dry-run preview.
-- The Windows `Get-MoleInstallNestedFiles` list keeps the two removed MSI script names, so `mo remove` still deletes them from older installs.
+- The Windows `Get-MoleInstallNestedFiles` list keeps the two removed MSI script names, so `ra remove` still deletes them from older installs.
 - `clean --dry-run` at about 60s and `purge --dry-run` at about 26s on the audit Mac are `du` over 29 GB and the live `lsof` recheck the purge rule requires; not findings.
 
 ### Open
@@ -153,7 +153,7 @@ Rule volume after this run: main AGENTS.md 36,446 bytes, with `.claude/rules` 20
 - Windows: `Remove-FromUserPath` reads the user PATH expanded and writes it back when it removes the install folder, which on Windows PowerShell 5.1 probably turns `%VAR%` entries into literals (by reading, not run). It no longer writes when the folder is not in the PATH.
 - Windows: something in the complete suite leaves `Microsoft\Windows\PowerShell\ModuleAnalysisCache` in the test tree when run from a desktop session; the four changed test files do not.
 - Linux performance by reading only: `report_unknown_caches` repeats `du` over `~/.cache`, owner checks run `pgrep` per name and scan `/proc` per Snap rule, gopsutil runs `lsb_release` each status tick. A real Trash run still forks `date` and two subshells per entry in `log_operation`.
-- The published `mole` skill and `llms.txt` cover macOS and Windows only, and `skills/mole/references/windows.md` still describes the old dry-run workaround and has no `mo remove --dry-run`. Maintainer 2026-11-10: leave them until a user asks.
+- The published `mole` skill and `llms.txt` cover macOS and Windows only, and `skills/mole/references/windows.md` still describes the old dry-run workaround and has no `ra remove --dry-run`. Maintainer 2026-11-10: leave them until a user asks.
 - `MOLE_LSREGISTER_PATH` in `lib/core/base.sh` picks the binary `lsregister` calls run as the user and is read outside test mode; not a deletion root, left as is.
 - Delivery receipts are missing for V1.68.0 to V1.70.0, V1.41.0 to V1.43.0-windows and V0.5.0-linux; V1.71.0 and V0.6.0-linux have theirs above.
 
@@ -243,7 +243,7 @@ Test-isolation correction: two initial Jupyter red runs actually invoked `pip3 c
 
 ### Decided, do not re-report
 
-- Keep path-based final checks and document their remaining non-atomic window; owner internal locking and configuration rereads are not proven by Mole's preflight.
+- Keep path-based final checks and document their remaining non-atomic window; owner internal locking and configuration rereads are not proven by Raccoon's preflight.
 - Keep the existing attestation availability policy and unpinned installer URL. A generic moving-URL signal is not a new integrity regression; the actual checksum/mismatch abort path remains enforced.
 - Superseded by the residual-closure follow-up above: malformed UTF-8 is repaired in rendered JSON, while stored log bytes remain unchanged. The original reproduction was not a deletion incident.
 - Generic audit signals about hotspot sizes, Windows test discovery and packaging are not verified defects: the scanner omits PowerShell from its source inventory, while real Pester/install gates exist. Do not split the deliberately large safety hotspots based on line count.
@@ -273,7 +273,7 @@ The maintainer separately approved GitHub stable releases for both CLIs and the 
 
 Mole CLI (macOS) [V1.63.0 Reach](https://github.com/tw93/Mole/releases/tag/V1.63.0), tag source `a7c4c84e265802a8323a887b8e244bf272a3a633`, passed Check, [Validation](https://github.com/tw93/Mole/actions/runs/40094044066), CodeQL and Nix on that exact commit, including both Darwin architectures. The version-only change passed 102 focused CLI/version/checksum cases and the full source checks; the preceding full Bats/Go/integration/installation run remains applicable. Fresh native acceptance at the tag candidate passed all 10 steps and 23 smoke commands: IINA, four fixture leftovers and its DMG reached the Trash, with no fixture remainders.
 
-All seven public assets were downloaded and their attestations tied to this tag, source commit and release workflow. Payload checksums, archive/raw byte equality, both architectures and minimum macOS 12.0 passed, as did native Analyze/Status JSON probes. An isolated script installation updated from 1.62.0 to 1.63.0, retained the stable channel and an unknown canary file, matched the public native binaries and changed tagged shell sources, then reported current on a second update. The existing Mole installation was preserved. Published bilingual notes contain no bold item lead-ins, and all six standard reactions were read back.
+All seven public assets were downloaded and their attestations tied to this tag, source commit and release workflow. Payload checksums, archive/raw byte equality, both architectures and minimum macOS 12.0 passed, as did native Analyze/Status JSON probes. An isolated script installation updated from 1.62.0 to 1.63.0, retained the stable channel and an unknown canary file, matched the public native binaries and changed tagged shell sources, then reported current on a second update. The existing Raccoon installation was preserved. Published bilingual notes contain no bold item lead-ins, and all six standard reactions were read back.
 
 [Homebrew core PR #320952](https://github.com/Homebrew/homebrew-core/pull/320952) merged on 2026-10-24. The core formula now targets the V1.63.0 archive with the release workflow's verified source checksum; the public formula API still reported 1.62.0 at this check. Index rollout and an installed Homebrew upgrade remain unverified. Mole CLI (Windows) package, upgrade and machine receipts belong to its linked development record. The final live queue contains #1836 and #1834, with no open PRs or new items.
 
@@ -377,11 +377,11 @@ Local verification: `check.sh --format`, `check.sh --no-format`, and the complet
 
 - Audited read-only: main `d7980364`, windows `78e537bb`. Landed through: main `7f09d2a4`, windows `4fa94339`.
 - Next window from: main `7f09d2a4`, windows `4fa94339`.
-- Fixed: executable-name probes now escape ERE metacharacters before every `pgrep`/`pkill` (`7c2713c7`, `tests/uninstall_process_pattern.bats`); broken-preference repair lints through `/usr/bin/plutil` and retains unreadable plists instead of permanently deleting them (`f7916075`); `mo clean --external` keeps a volume Trash and the Finder-metadata row now covers AppleDouble `._*` (`4285c82f`); wrong UTM bundle id corrected (`87a50062`); `MOLE_TEST_TRASH_DIR` requires a test flag (`e51c32ae`); installer reports a conflicting Homebrew Mole instead of uninstalling it and caches release checksums/attestation per tag (`49a138cd`); `mo remove` clears shell completion, names failed paths and exits nonzero, and by-name uninstall asks once, and the batch preview/summary names are terminal-safe (`8bba89b8`, `81aa95f1`); `mo status` reads one diskutil plist per volume and CloudStorage roots are prechecked (`8ee1d254`); READMEs and SECURITY_DESIGN now state the real Trash routing (`db412b36`, `697be923`); CI runs the fd installer suite, serializes the three flaky suites, tightens child-shell perf budgets, and macOS/Windows release gates preflight the tag and required runs (`47636abb`, `f770a926`, `f7d5368f`); Windows protected paths resolve existing 8.3/trailing-dot aliases, scans are bounded, and `mo remove` drops the cache (`901ce2d4`); Windows README/SYNC/TRADEMARK corrected (`8adda1f2`).
-- Post-review fixes (same day, after `ed594a28`): non-interactive `mo uninstall` now refuses a missing terminal instead of confirming, the release preflight allows docs-only commits to lack CodeQL/Nix and every required workflow accepts `workflow_dispatch`, the release-tag ruleset has a repository-admin bypass for recovery, Windows keeps whitelisted junction roots protected and logs cache removal, the completion regex needs a command boundary, multi-level rc symlink chains survive `mo remove`, rc/fish/cache removals write operations.log rows, and the `get_file_size` budget is 400ms local / 600ms CI. Windows `update.ps1` no longer says only source installs can update and then suggest a ZIP. Tests: `tests/uninstall_review.bats`, `tests/uninstall.bats`, `tests/core_performance.bats`, Windows Pester junction/cache cases; CI green on `5f7d50b5` and `d3976cc2` (a later `TestDrive` teardown artifact in the first Windows run was fixed in `d3976cc2`).
-- Third-pass fixes after the next review: non-interactive refusal now exits 1 with a next step, only `MOLE_TEST_MODE` may pipe the confirmation, and the docs-only release exemption requires green CodeQL/Nix on the nearest code-changing ancestor; `mo completion` preserves rc symlink chains; launcher removals write operations.log; `get_file_size` is compared with its stat reference so one added fork is caught; Windows `Test-SafePath` reuses the resolved path and adds a junction-to-protected test plus an incomplete-scan caller test. Landed through main `aac88e4a`, windows `7960f39c`.
-- Fourth-pass fixes: `mo completion` and `mo remove` share one completion-line pattern and one rc link resolver in `lib/core/base.sh`, so the "already installed" check no longer takes `gizmo completion` for Mole and an unresolvable rc link names the file (`fb0d658d`, `tests/completion.bats`); the docs-only release preflight walks past `[skip ci]` contributors commits to the real code ancestor (`7f09d2a4`, stub-`gh` checked for inherited green, ancestor Nix failure, failed run listing and code targets); Windows `Test-SafePath` judges the typed spelling against the protected rules too and checks an unlinked path once (`4fa94339`). Windows 11 VM, PowerShell 5.1 and pwsh 7: 496 Pester cases pass outside `UI.Tests.ps1` with the 2 known non-admin symlink failures, the new linked-segment case fails on `7960f39c`, the 8.3 and trailing-dot cases also pass on `78e537bb` (so `GetFullPath` already covered them; AGENTS.md corrected), and 1500 `Test-SafePath` calls take 1.54s/1.01s against 2.06s/1.27s before this pass and 0.51s/0.76s on `78e537bb`.
-- Deferred: `docs/img/big-mole.png` is a collage of real cleanup results whose summary wording predates the current `Cleanup complete` output, so refreshing it needs new real screenshots rather than a generated image; Homebrew `info --cask` prefetch stays because the #1558 timeout/cancellation contract requires the batch probe; `install.ps1 -Uninstall` now removes `~\.cache\mole` like `mo remove` (windows `bcf0b7a4`); rulesets protect branch deletion/force-push and `V*` tag update/deletion, and required status checks stay off because the maintainer and the contributors bot push to `main` directly and the bot's `[skip ci]` commits would never satisfy them, while the release preflight already requires the checks on the tagged commit; `Test-SafePath` stays about 2x slower than `78e537bb` because every existing path now gets one final-path handle probe, which the link and alias protection needs.
+- Fixed: executable-name probes now escape ERE metacharacters before every `pgrep`/`pkill` (`7c2713c7`, `tests/uninstall_process_pattern.bats`); broken-preference repair lints through `/usr/bin/plutil` and retains unreadable plists instead of permanently deleting them (`f7916075`); `ra clean --external` keeps a volume Trash and the Finder-metadata row now covers AppleDouble `._*` (`4285c82f`); wrong UTM bundle id corrected (`87a50062`); `MOLE_TEST_TRASH_DIR` requires a test flag (`e51c32ae`); installer reports a conflicting Homebrew Raccoon instead of uninstalling it and caches release checksums/attestation per tag (`49a138cd`); `ra remove` clears shell completion, names failed paths and exits nonzero, and by-name uninstall asks once, and the batch preview/summary names are terminal-safe (`8bba89b8`, `81aa95f1`); `ra status` reads one diskutil plist per volume and CloudStorage roots are prechecked (`8ee1d254`); READMEs and SECURITY_DESIGN now state the real Trash routing (`db412b36`, `697be923`); CI runs the fd installer suite, serializes the three flaky suites, tightens child-shell perf budgets, and macOS/Windows release gates preflight the tag and required runs (`47636abb`, `f770a926`, `f7d5368f`); Windows protected paths resolve existing 8.3/trailing-dot aliases, scans are bounded, and `ra remove` drops the cache (`901ce2d4`); Windows README/SYNC/TRADEMARK corrected (`8adda1f2`).
+- Post-review fixes (same day, after `ed594a28`): non-interactive `ra uninstall` now refuses a missing terminal instead of confirming, the release preflight allows docs-only commits to lack CodeQL/Nix and every required workflow accepts `workflow_dispatch`, the release-tag ruleset has a repository-admin bypass for recovery, Windows keeps whitelisted junction roots protected and logs cache removal, the completion regex needs a command boundary, multi-level rc symlink chains survive `ra remove`, rc/fish/cache removals write operations.log rows, and the `get_file_size` budget is 400ms local / 600ms CI. Windows `update.ps1` no longer says only source installs can update and then suggest a ZIP. Tests: `tests/uninstall_review.bats`, `tests/uninstall.bats`, `tests/core_performance.bats`, Windows Pester junction/cache cases; CI green on `5f7d50b5` and `d3976cc2` (a later `TestDrive` teardown artifact in the first Windows run was fixed in `d3976cc2`).
+- Third-pass fixes after the next review: non-interactive refusal now exits 1 with a next step, only `MOLE_TEST_MODE` may pipe the confirmation, and the docs-only release exemption requires green CodeQL/Nix on the nearest code-changing ancestor; `ra completion` preserves rc symlink chains; launcher removals write operations.log; `get_file_size` is compared with its stat reference so one added fork is caught; Windows `Test-SafePath` reuses the resolved path and adds a junction-to-protected test plus an incomplete-scan caller test. Landed through main `aac88e4a`, windows `7960f39c`.
+- Fourth-pass fixes: `ra completion` and `ra remove` share one completion-line pattern and one rc link resolver in `lib/core/base.sh`, so the "already installed" check no longer takes `gizmo completion` for Raccoon and an unresolvable rc link names the file (`fb0d658d`, `tests/completion.bats`); the docs-only release preflight walks past `[skip ci]` contributors commits to the real code ancestor (`7f09d2a4`, stub-`gh` checked for inherited green, ancestor Nix failure, failed run listing and code targets); Windows `Test-SafePath` judges the typed spelling against the protected rules too and checks an unlinked path once (`4fa94339`). Windows 11 VM, PowerShell 5.1 and pwsh 7: 496 Pester cases pass outside `UI.Tests.ps1` with the 2 known non-admin symlink failures, the new linked-segment case fails on `7960f39c`, the 8.3 and trailing-dot cases also pass on `78e537bb` (so `GetFullPath` already covered them; AGENTS.md corrected), and 1500 `Test-SafePath` calls take 1.54s/1.01s against 2.06s/1.27s before this pass and 0.51s/0.76s on `78e537bb`.
+- Deferred: `docs/img/big-mole.png` is a collage of real cleanup results whose summary wording predates the current `Cleanup complete` output, so refreshing it needs new real screenshots rather than a generated image; Homebrew `info --cask` prefetch stays because the #1558 timeout/cancellation contract requires the batch probe; `install.ps1 -Uninstall` now removes `~\.cache\mole` like `ra remove` (windows `bcf0b7a4`); rulesets protect branch deletion/force-push and `V*` tag update/deletion, and required status checks stay off because the maintainer and the contributors bot push to `main` directly and the bot's `[skip ci]` commits would never satisfy them, while the release preflight already requires the checks on the tagged commit; `Test-SafePath` stays about 2x slower than `78e537bb` because every existing path now gets one final-path handle probe, which the link and alias protection needs.
 - Rule volume after this batch: AGENTS.md 31,054 bytes, AGENTS.md plus `.claude/rules` 103,829 bytes (+4,106 over the 2026-10-17 split baseline, below the 20% trigger).
 
 ## 2026-10-17 (rule split, not a weekly run)
@@ -400,13 +400,13 @@ Local verification: `check.sh --format`, `check.sh --no-format`, and the complet
 
 | Branch | Finding | Commit | Lock |
 | --- | --- | --- | --- |
-| main | `mo clean` ran `nix-collect-garbage --delete-older-than`, deleting profile and home-manager generations, with no timeout or owner-planned preview | `c0ea3d48` | `clean_dev_nix collects only unreachable store paths under a timeout` |
+| main | `ra clean` ran `nix-collect-garbage --delete-older-than`, deleting profile and home-manager generations, with no timeout or owner-planned preview | `c0ea3d48` | `clean_dev_nix collects only unreachable store paths under a timeout` |
 | main | Uninstall offered the whole `~/Library/Application Support/Steam` game library as one data row | `6c777967` | `uninstall never offers the Steam library root or anything inside it` |
-| windows | `mo remove` recursed through a junction in the config folder into its target | `53b94f11` | `Unlinks a junction in the config folder and keeps its target's files` (CI only, see Open) |
+| windows | `ra remove` recursed through a junction in the config folder into its target | `53b94f11` | `Unlinks a junction in the config folder and keeps its target's files` (CI only, see Open) |
 | main | npm cache clean had no owner-command timeout | `22bb8a43` | `clean_dev_npm runs npm cache clean under the owner-command timeout` |
 | main | macOS and xrOS DeviceSupport never pruned | `17c74457` | `clean covers every DeviceSupport platform the Xcode uninstall sweep knows` |
 | main | Whitelisted Xcode cache entries counted as skipped protected | `ba08ab8f` | `... keeps whitelisted entries out of the skipped count` in `tests/dev_extended.bats` |
-| main | `mo uninstall <name>` lowercased per app, `--list` ran `brew info` per cask, report and bundle scans forked per file | `3cc7aa86`, `107d4a83`, `07d78dea` | existing uninstall suites; 9.44 s to 0.059 s and 7.15 s to 2.68 s measured |
+| main | `ra uninstall <name>` lowercased per app, `--list` ran `brew info` per cask, report and bundle scans forked per file | `3cc7aa86`, `107d4a83`, `07d78dea` | existing uninstall suites; 9.44 s to 0.059 s and 7.15 s to 2.68 s measured |
 | windows | Validated trees walked twice to size | `7b92e1d9` | Windows CI |
 | both | Thirteen undocumented tuning env vars on main, `MOLE_ANALYZE_LIVE_SORT` on windows | `654fcef4`, `165d79fd`, `ba791f85` | `removed tuning environment variables are not read again` |
 | both | Dead helpers (4 on main, 32 on windows) and two Pester tests that could not fail | `885cb6e0`, `180b62f6`, `754fcb43`, `5904e4d5` | existing suites |
@@ -423,7 +423,7 @@ Local verification: `check.sh --format`, `check.sh --no-format`, and the complet
 
 - windows: `Clear-TempFiles` had three callers but nothing ever registered a temp file, so it only emptied empty lists; removed with its exit event and the two finally blocks in `c6ce917e` (PR #1753).
 - windows: the junction test in `53b94f11` is now proven. Restoring the pre-fix `install.ps1` only failed the file at discovery, because the test extracts the new `Remove-MoleConfigEntry`; disabling just its reparse-point branch failed `Unlinks a junction in the config folder and keeps its target's files` on both `powershell` and `pwsh` (draft PR #1754, closed).
-- main: GNU coreutils or findutils first in `PATH` aborted `mo clean` (#1752) and silently misread mtimes elsewhere; every `stat` now goes through `$STAT_BSD`, BSD `date -r/-j` through `$_DATE_CMD`, purge's dataless probe and walks through `/usr/bin/find`, and Service Worker discovery uses `-mindepth/-maxdepth` (`c0705ac0`, `66bd98a3`). A source gate refuses new bare forms.
+- main: GNU coreutils or findutils first in `PATH` aborted `ra clean` (#1752) and silently misread mtimes elsewhere; every `stat` now goes through `$STAT_BSD`, BSD `date -r/-j` through `$_DATE_CMD`, purge's dataless probe and walks through `/usr/bin/find`, and Service Worker discovery uses `-mindepth/-maxdepth` (`c0705ac0`, `66bd98a3`). A source gate refuses new bare forms.
 - main: `firmware guard detects a real open file and permits it after close` failed about half the time under the parallel suite because real lsof outlived the 2 s probe budget; the case now runs with 30 s (`420cb224`).
 - main: a full run with Homebrew `coreutils findutils gnu-sed grep gawk` first in `PATH` (every command dry-run against the BSD baseline, then `scripts/test.sh` and `go test ./...`) found two continued-line `stat` calls, GNU find error quoting and a File Provider mount failure, byte-wise GNU `tr` case folding, `\-` regex escapes and GNU `du` lacking `-I`; all routed to the system binaries and both suites pass under that `PATH` (`d7e9f6fc`). The same run exposed that an unreadable AI agent versions folder cancelled every later developer cleanup (`5422a73d`).
 

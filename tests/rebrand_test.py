@@ -278,6 +278,77 @@ class RebrandFilesTest(unittest.TestCase):
                 self.assertEqual(before.count(token), after.count(token))
 
 
+class RebrandDocsTest(unittest.TestCase):
+    """The published ledgers speak Raccoon and keep what other code reads."""
+
+    def setUp(self) -> None:
+        self.rebrand = load_rebrand()
+
+    def doc(self, text: str) -> str:
+        result: str = self.rebrand.rebrand_doc_text(text)
+        return result
+
+    def test_catcher_cell_keeps_test_names_byte_for_byte(self) -> None:
+        row = (
+            "| I-1 | 2026-12-01 | `mo clean` hid Mole files | unknown | abc1234 | unit |"
+            " `mo uninstall keeps the Mole data` |\n"
+        )
+        self.assertEqual(
+            self.doc(row),
+            "| I-1 | 2026-12-01 | `ra clean` hid Raccoon files | unknown | abc1234 | unit |"
+            " `mo uninstall keeps the Mole data` |\n",
+        )
+
+    def test_code_fences_keep_their_content(self) -> None:
+        text = "Mole runs:\n```bash\nmo clean # Mole\n```\nMole ends\n"
+        self.assertEqual(
+            self.doc(text), "Raccoon runs:\n```bash\nmo clean # Mole\n```\nRaccoon ends\n"
+        )
+
+    def test_product_names_urls_tags_and_hashes_stay(self) -> None:
+        for text in (
+            "Mole Mac shows it.\n",
+            "Mole CLI (Windows) and Mole CLI (Linux) differ.\n",
+            "Mole for Windows is separate.\n",
+            "See [Mole](https://github.com/tw93/Mole) at V1.76.0, commit 0123abc.\n",
+        ):
+            self.assertEqual(self.doc(text), text)
+
+    def test_hyphenated_prose_changes_and_capitalized_names_stay(self) -> None:
+        self.assertEqual(
+            self.doc("the Mole-owned files and Mole-installed scripts\n"),
+            "the Raccoon-owned files and Raccoon-installed scripts\n",
+        )
+        self.assertEqual(self.doc("run Mole-Diagnose now\n"), "run Mole-Diagnose now\n")
+
+    def test_inline_commands_change_and_identifiers_stay(self) -> None:
+        self.assertEqual(
+            self.doc("Run `mo analyze --json`; `mole_delete` and `MOLE_TEST_NO_AUTH` stay.\n"),
+            "Run `ra analyze --json`; `mole_delete` and `MOLE_TEST_NO_AUTH` stay.\n",
+        )
+
+    def test_doc_pass_is_idempotent_and_keeps_new_rows_working(self) -> None:
+        once = self.doc("# Mole Security Design\nMole never runs `mo remove` by itself.\n")
+        self.assertEqual(
+            once, "# Raccoon Security Design\nRaccoon never runs `ra remove` by itself.\n"
+        )
+        self.assertEqual(self.doc(once), once)
+
+    def test_published_docs_are_rewritten_and_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            target = root / "docs" / "SECURITY_DESIGN.md"
+            target.write_text("# Mole Security Design\n")
+            other = root / "docs" / "notes.md"
+            other.write_text("# Mole notes\n")
+            self.assertEqual(self.rebrand.main(["--check", "--root", tmp]), 1)
+            self.assertEqual(self.rebrand.main(["--root", tmp]), 0)
+            self.assertEqual(target.read_text(), "# Raccoon Security Design\n")
+            self.assertEqual(other.read_text(), "# Mole notes\n")
+            self.assertEqual(self.rebrand.main(["--check", "--root", tmp]), 0)
+
+
 class RemovedPathsTest(unittest.TestCase):
     """Mole-only distribution a merge brings back is deleted again."""
 
