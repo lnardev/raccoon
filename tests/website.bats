@@ -396,3 +396,74 @@ for name in ("incidents", "sync-archive", "weekly-audit", "SECURITY_DESIGN"):
 assert not left, left[:8]
 PY
 }
+
+# The README is the first page of the project and is what the npm package
+# ships, so its links must resolve and its commands must exist.
+@test "README links, images and in-page anchors resolve" {
+    check_page << 'PY'
+import re
+text = (root / "README.md").read_text()
+slugs = set()
+for heading in re.findall(r"^#{1,6}\s+(.+)$", text, re.M):
+    slug = re.sub(r"[^\w\- ]", "", re.sub(r"<[^>]+>|`", "", heading).strip().lower()).replace(" ", "-")
+    slugs.add(slug)
+targets = re.findall(r"\]\(([^)\s]+)\)|(?:href|src)=\"([^\"]+)\"", text)
+broken = []
+for markdown, attr in targets:
+    target = markdown or attr
+    if target.startswith(("http://", "https://", "mailto:")):
+        continue
+    if target.startswith("#"):
+        if target[1:] not in slugs:
+            broken.append(target)
+    elif not (root / target.split("#")[0]).exists():
+        broken.append(target)
+assert not broken, broken
+assert "file://" not in text and "/Users/" not in text.replace("/Users/you", ""), "no local paths"
+PY
+}
+
+@test "README opens with the hero and fork notice, then installs, previews and lists every command" {
+    check_page << 'PY'
+import os, re, subprocess
+text = (root / "README.md").read_text()
+order = [text.index(marker) for marker in (
+    "<h1>Raccoon</h1>",
+    "> Raccoon is a modified fork of [Mole]",
+    "## Install",
+    "## Look before you sweep",
+    "## Commands",
+    "## Safety",
+)]
+assert order == sorted(order), order
+assert "> [!IMPORTANT]" in text, "safety alert"
+help_text = subprocess.run(
+    [str(root / "mole"), "--help"], capture_output=True, text=True,
+    env={**os.environ, "NO_COLOR": "1", "MOLE_TEST_NO_AUTH": "1"},
+).stdout
+commands = set(re.findall(r"^  ra ([a-z]+)\s", help_text, re.M))
+assert {"clean", "uninstall", "optimize", "analyze", "status", "purge", "installer", "slim", "history", "touchid", "completion", "update", "remove"} <= commands, commands
+table = text[text.index("## Commands"):text.index("<details>", text.index("## Commands"))]
+listed = set(re.findall(r"^\| `ra ([a-z]+)`", table, re.M))
+assert commands <= listed, sorted(commands - listed)
+PY
+}
+
+@test "README code blocks only call commands that ra --help lists" {
+    check_page << 'PY'
+import os, re, subprocess
+text = (root / "README.md").read_text()
+help_text = subprocess.run(
+    [str(root / "mole"), "--help"], capture_output=True, text=True,
+    env={**os.environ, "NO_COLOR": "1", "MOLE_TEST_NO_AUTH": "1"},
+).stdout
+known = set(re.findall(r"^  ra ([a-z]+)\s", help_text, re.M)) | {"analyse"}
+unknown = []
+for block in re.findall(r"```(?:bash|sh)?\n(.*?)```", text, re.S):
+    for line in block.splitlines():
+        words = line.split("#")[0].split()
+        if len(words) > 1 and words[0] == "ra" and not words[1].startswith("-") and words[1] not in known:
+            unknown.append(line.strip())
+assert not unknown, unknown
+PY
+}
