@@ -1039,6 +1039,7 @@ run_mole_command() {
     fi
     for arg in "$@"; do
         case "$arg" in
+            --) break ;;
             --json | -json | --json=* | -json=* | --ndjson | --watch | -watch | --watch=* | -watch=* | --help | -h | --version | -V | --list | --list=*) exec "$@" ;;
         esac
     done
@@ -1314,7 +1315,7 @@ is_npm_install() {
 # The npm package runs no install script, so the first command does the one-time
 # copy raccoon-install.sh does, and stops where it would stop.
 raccoon_import_mole_settings() {
-    [[ -e "$HOME/.config/mole" || -L "$HOME/.config/mole" ]] || return 0
+    [[ -e "$HOME/.config/mole" || -L "$HOME/.config/mole" ]] || return 0 # rebrand: keep
     [[ ! -e "$HOME/.config/raccoon/.mole_settings_copied" ]] || return 0
     (
         # shellcheck source=/dev/null

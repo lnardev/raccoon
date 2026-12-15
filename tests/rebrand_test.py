@@ -195,6 +195,25 @@ class RebrandLineTest(unittest.TestCase):
         self.assertEqual(self.line(once), once)
         self.assertNotIn("Raccoonon", once)
 
+    def test_keep_marker_returns_the_line_unchanged(self) -> None:
+        kept = (
+            '[[ -e "$HOME/.config/mole" ]] || return 0  # rebrand: keep',
+            'echo "Mole: run mo clean"  # rebrand: keep',
+            "mole_delete x  # rebrand: keep",
+        )
+        for text in kept:
+            self.assertEqual(self.line(text), text)
+        # Without the marker the same text is rewritten.
+        self.assertEqual(
+            self.line('[[ -e "$HOME/.config/mole" ]] || return 0'),
+            '[[ -e "$HOME/.config/raccoon" ]] || return 0',
+        )
+        self.assertEqual(self.line('echo "Mole: run mo clean"'), 'echo "Raccoon: run ra clean"')
+
+    def test_keep_marker_in_a_test_name_or_comment_changes_nothing(self) -> None:
+        for text in ("# Mole config  # rebrand: keep", '@test "Mole keeps its folder" {'):
+            self.assertEqual(self.line(text), text)
+
 
 class RebrandFilesTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -225,6 +244,19 @@ class RebrandFilesTest(unittest.TestCase):
             for name in ("scripts.bats", "install_checksum.bats"):
                 (root / "tests" / name).write_text('echo "Mole"\n')
             self.assertEqual(self.rebrand.main(["--check", "--root", str(root)]), 0)
+
+    def test_the_forks_own_tests_are_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            for name in ("raccoon_install.bats", "raccoon_npm.bats", "website.bats"):
+                (root / "tests" / name).write_text(
+                    'mkdir -p "$HOME/.config/mole"\necho "modified fork of Mole"\n'
+                )
+            self.assertEqual(self.rebrand.main(["--check", "--root", str(root)]), 0)
+
+    def test_the_fork_tree_has_nothing_pending(self) -> None:
+        self.assertEqual(self.rebrand.main(["--check", "--root", str(PROJECT_ROOT)]), 0)
 
     def test_readmes_are_left_to_hand_editing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

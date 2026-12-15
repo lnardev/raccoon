@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 func (m *model) scheduleOverviewScans() tea.Cmd {
@@ -103,11 +103,13 @@ func (m *model) scanCmd(path string) tea.Cmd {
 		}
 		if cached, err := loadCacheFromDisk(path); err == nil {
 			result := scanResult{
-				State:      cached.State,
-				Entries:    cached.Entries,
-				LargeFiles: cached.LargeFiles,
-				TotalSize:  cached.TotalSize,
-				TotalFiles: cached.TotalFiles,
+				directory:              directoryVersion{directoryIdentity: cached.DirectoryID, ModTime: cached.ModTime},
+				State:                  cached.State,
+				Entries:                cached.Entries,
+				LargeFiles:             cached.LargeFiles,
+				TotalSize:              cached.TotalSize,
+				TotalFiles:             cached.TotalFiles,
+				hasOverviewIgnoredDirs: cached.HasOverviewIgnoredDirs,
 			}
 			if cached.NeedsRefresh {
 				return scanResultMsg{id: id, path: path, result: result, err: nil, stale: true}
@@ -117,6 +119,7 @@ func (m *model) scanCmd(path string) tea.Cmd {
 
 		if stale, err := loadStaleCacheFromDisk(path); err == nil {
 			result := scanResult{
+				directory:  directoryVersion{directoryIdentity: stale.DirectoryID, ModTime: stale.ModTime},
 				State:      stale.State,
 				Entries:    stale.Entries,
 				LargeFiles: stale.LargeFiles,
@@ -325,7 +328,7 @@ func (m *model) finishLiveScan(result scanResult) {
 	result.Entries = cached.Entries
 	result.LargeFiles = cached.LargeFiles
 	publication := m.newBackgroundCacheWrite(context.Background(), m.path)
-	if m.scanState == scanComplete && m.totalSize > 0 && !overviewUsesFilteredMeasurement(m.path) && !isOldDownloadsOverviewPath(m.path) {
+	if result.canPopulateOverviewSize(m.path) {
 		if m.overviewSizeCache == nil {
 			m.overviewSizeCache = make(map[string]int64)
 		}
@@ -414,8 +417,19 @@ func (m model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmd = tea.Batch(m.scanCmd(m.path), m.startTick())
 		}
 		return m, cmd
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		return m.updateKey(msg)
+	case tea.PasteMsg:
+		if m.deleting || m.deleteConfirm {
+			return m, nil
+		}
+		switch {
+		case m.largeFiltering:
+			m.appendLargeFilterText(msg.Content)
+		case m.entryFiltering:
+			m.appendEntryFilterText(msg.Content)
+		}
+		return m, nil
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
@@ -546,7 +560,7 @@ func (m model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.applyLargeFilter()
 		m.selectEntryPath(selectedPath)
 		m.cache[m.path] = historyEntryFromScanResult(m.path, result, m.cache[m.path], msg.stale)
-		if !msg.stale && m.scanState == scanComplete && m.totalSize > 0 && !overviewUsesFilteredMeasurement(m.path) && !isOldDownloadsOverviewPath(m.path) {
+		if !msg.stale && result.canPopulateOverviewSize(m.path) {
 			if m.overviewSizeCache == nil {
 				m.overviewSizeCache = make(map[string]int64)
 			}
@@ -724,11 +738,17 @@ func (m model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 }
 
-func (m model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m model) updateKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	key := msg.String()
+	// Enhanced keyboards can attach printable text to a modified key.
+	// A shortcut still needs to match the actual modifiers.
+	if msg.Mod&(tea.ModCtrl|tea.ModAlt|tea.ModMeta|tea.ModHyper|tea.ModSuper) != 0 {
+		key = msg.Keystroke()
+	}
 	// The busy view hides rows and confirmations. Keep its inputs from
 	// changing selection or dispatching another deletion without a visible prompt.
 	if m.deleting {
-		switch msg.String() {
+		switch key {
 		case "q", "Q", "ctrl+c":
 			return m, tea.Quit
 		case "r", "R":
@@ -740,7 +760,7 @@ func (m model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	// Delete confirm flow.
 	if m.deleteConfirm {
-		switch msg.String() {
+		switch key {
 		case "enter":
 			m.deleteConfirm = false
 			m.deleting = true
@@ -810,7 +830,7 @@ func (m model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.updateEntryFilterInput(msg)
 	}
 
-	switch msg.String() {
+	switch key {
 	case "q", "Q", "ctrl+c":
 		return m, tea.Quit
 	case "esc":
@@ -861,7 +881,7 @@ func (m model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	case "pgup", "pgdown":
 		direction := 1
-		if msg.Type == tea.KeyPgUp {
+		if key == "pgup" {
 			direction = -1
 		}
 		rows := max(m.listViewport(m.showLargeFiles)/2, 1)
@@ -1107,7 +1127,7 @@ func (m model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.status = fmt.Sprintf("Previewing %s...", selected.Name)
 			}
 		}
-	case " ":
+	case "space":
 		if m.scanning {
 			m.status = "Selection is available after the scan finishes"
 			return m, nil
@@ -1248,10 +1268,11 @@ func (m model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 // and action keys are intentionally swallowed so they edit the query instead of
 // moving the cursor or deleting files. Changing the query clears any
 // multi-selection so an action can never touch a row hidden by the filter.
-func (m model) updateLargeFilterInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.Type {
-	case tea.KeyCtrlC:
+func (m model) updateLargeFilterInput(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if msg.Keystroke() == "ctrl+c" {
 		return m, tea.Quit
+	}
+	switch msg.Code {
 	case tea.KeyEsc:
 		m.resetLargeFilter()
 		m.clampLargeSelection()
@@ -1273,28 +1294,31 @@ func (m model) updateLargeFilterInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeySpace:
-		m.largeFilter += " "
-		m.largeMultiSelected = make(map[string]bool)
-		m.applyLargeFilter()
-		return m, nil
-	case tea.KeyRunes:
-		m.largeFilter += string(msg.Runes)
-		m.largeMultiSelected = make(map[string]bool)
-		m.applyLargeFilter()
-		return m, nil
+		m.appendLargeFilterText(" ")
 	default:
-		return m, nil
+		m.appendLargeFilterText(msg.Text)
 	}
+	return m, nil
+}
+
+func (m *model) appendLargeFilterText(text string) {
+	if text == "" {
+		return
+	}
+	m.largeFilter += text
+	m.largeMultiSelected = make(map[string]bool)
+	m.applyLargeFilter()
 }
 
 // updateEntryFilterInput is the directory-view counterpart to
 // updateLargeFilterInput: it edits the drill-down filter query live, applies on
 // Enter, clears on Esc, and clears multi-selection on any query change so an
 // action can never touch a row hidden by the filter.
-func (m model) updateEntryFilterInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.Type {
-	case tea.KeyCtrlC:
+func (m model) updateEntryFilterInput(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if msg.Keystroke() == "ctrl+c" {
 		return m, tea.Quit
+	}
+	switch msg.Code {
 	case tea.KeyEsc:
 		m.resetEntryFilter()
 		m.clampEntrySelection()
@@ -1316,18 +1340,20 @@ func (m model) updateEntryFilterInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeySpace:
-		m.entryFilter += " "
-		m.multiSelected = make(map[string]bool)
-		m.applyEntryFilter()
-		return m, nil
-	case tea.KeyRunes:
-		m.entryFilter += string(msg.Runes)
-		m.multiSelected = make(map[string]bool)
-		m.applyEntryFilter()
-		return m, nil
+		m.appendEntryFilterText(" ")
 	default:
-		return m, nil
+		m.appendEntryFilterText(msg.Text)
 	}
+	return m, nil
+}
+
+func (m *model) appendEntryFilterText(text string) {
+	if text == "" {
+		return
+	}
+	m.entryFilter += text
+	m.multiSelected = make(map[string]bool)
+	m.applyEntryFilter()
 }
 
 func (m model) goBack() (tea.Model, tea.Cmd) {
@@ -1344,6 +1370,19 @@ func (m model) goBack() (tea.Model, tea.Cmd) {
 	}
 
 	last := m.history[len(m.history)-1]
+	if !last.IsOverview && last.directory.Inode != 0 {
+		// A replaced directory supplies no rows; the same directory with a newer
+		// mtime keeps its rows and selection on screen while a fresh scan runs.
+		current, err := readDirectoryVersion(last.Path)
+		switch {
+		case err != nil || !last.directory.sameDirectory(current):
+			delete(m.cache, last.Path)
+			last = historyEntry{Path: last.Path, NeedsRefresh: true, State: scanUnavailable}
+		case !last.directory.matches(current):
+			delete(m.cache, last.Path)
+			last.NeedsRefresh = true
+		}
+	}
 	m.history = m.history[:len(m.history)-1]
 	m.path = last.Path
 	m.selected = last.Selected
@@ -1498,6 +1537,12 @@ func (m model) enterSelectedDir() (tea.Model, tea.Cmd) {
 
 		m.resetLargeFilter()
 		m.deleteNotice = ""
+		if cached, ok := m.cache[m.path]; ok && cached.directory.changed(m.path) {
+			delete(m.cache, m.path)
+			m.entriesAll, m.entries = nil, nil
+			m.largeFilesAll, m.largeFiles = nil, nil
+			m.totalSize, m.totalFiles = 0, 0
+		}
 		if cached, ok := m.cache[m.path]; ok {
 			m.entriesAll = slices.Clone(cached.Entries)
 			m.entries = m.entriesAll

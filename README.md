@@ -288,10 +288,9 @@ Core 1  ███████████████░░░░  78.3%       F
 Core 2  ████████████░░░░░░░  62.1%       Avail   13.3 GB
 
 ▤ Disk                                   ⚡ Power
-Used    █████████████░░░░░░  67.2%       Level   ██████████████████  100%
-Free    156.3 GB                         Status  Charged
-Read    ▮▯▯▯▯  2.1 MB/s                  Health  Normal · 423 cycles
-Write   ▮▮▮▯▯  18.3 MB/s                 Temp    58°C · 1200 RPM
+INTR    ██████░░░  620G used, 306G free  Level   ██████████████████  100%
+Total   926G · APFS · 96G purgeable      Health  █████████████████░   96%
+I/O     ▮▯▯▯▯ R 2.1 · ▮▮▮▯▯ W 18.3 MB/s  AC 96W · Healthy · 423 cycles · 31°C
 
 ⇅ Network                                ▶ Processes
 Down    ▁▁█▂▁▁▁▁▁▁▁▁▇▆▅▂  0.54 MB/s      Zombies 3 · Chrome (4242) ×3
@@ -305,6 +304,7 @@ The health score combines CPU, memory, disk capacity, SMART status, I/O, thermal
 <summary><strong>JSON, NDJSON, and process alerts</strong></summary>
 
 - `ra analyze --json ~/Documents` returns a one-time disk report as JSON
+- `ra analyze --json ~/A ~/B` prints one JSON object per line, one per path, each with `duration_ms`. A path that fails prints `{"path", "error"}`, the scan continues with the next path and the exit status is 1 at the end. Flags may follow the paths, and `--` ends flags
 - `ra status --json` returns a one-time status snapshot as JSON
 - `ra clean --dry-run --json` returns the cleanup preview as JSON. `"partial": true` means something was left out: a scan or size did not finish, an app was open, or sudo was not cached. `false` means Raccoon noticed no gap; it does not guarantee that the list is complete
 - `ra status | jq '.health_score'` switches to JSON automatically when output is piped

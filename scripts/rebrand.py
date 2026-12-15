@@ -66,8 +66,11 @@ TEXT_SUFFIXES = {".sh", ".bats", ".bash", ".py", ".go", ""}
 ROOT_ENTRIES = ("mole", "lib", "bin", "cmd", "tests")
 # These assert on install.sh and scripts/, which keep upstream text.
 UNBRANDED_TESTS = {"install_checksum.bats", "scripts.bats"}
-# The fork's own test names Mole's folders on purpose.
-UNBRANDED_TESTS |= {"raccoon_install.bats"}
+# The fork's own tests name Mole's folders and the fork notice on purpose.
+UNBRANDED_TESTS |= {"raccoon_install.bats", "raccoon_npm.bats", "website.bats"}
+# A fork-owned line that must keep its Mole text, such as the check for Mole's
+# own settings folder. It wins over every other rule, the data folders included.
+KEEP_MARKER = "# rebrand: keep"
 # Mole's own distribution: published skill, plugins, Nix, images and
 # maintainer files. An upstream merge brings them back.
 REMOVED_PATHS = (
@@ -119,6 +122,8 @@ def remove(path: Path) -> None:
 
 def rebrand_line(line: str, is_test: bool = False) -> str:
     """Return the line with visible brand text rewritten, or unchanged."""
+    if KEEP_MARKER in line:
+        return line
     # Test names are cited by docs/incidents.md.
     if not line.startswith("@test "):
         line = DATA_FOLDER.sub(r"\1raccoon", line)

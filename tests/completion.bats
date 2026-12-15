@@ -446,3 +446,46 @@ MOLE_RC_LINES=('# Mole shell completion' 'if output="$(mole completion zsh 2>/de
 	[ "$status" -eq 0 ] || { echo "$output"; return 1; }
 	[ -z "$output" ]
 }
+
+@test "bash analyze completion suggests literal paths after the terminator" {
+    run env HOME="$HOME" PROJECT_ROOT="$PROJECT_ROOT" \
+        /bin/bash --noprofile --norc << 'INNER'
+set -e
+cd "$HOME"
+mkdir './--json folder'
+eval "$("$PROJECT_ROOT/bin/completion.sh" bash)"
+
+COMP_WORDS=(ra analyze --j)
+COMP_CWORD=2
+_raccoon_completions
+[[ ${#COMPREPLY[@]} -eq 1 && "${COMPREPLY[0]}" == "--json" ]] || exit 1
+
+COMP_WORDS=(ra analyse --json -- --j)
+COMP_CWORD=4
+_raccoon_completions
+printf 'completion=<%s>\n' "${COMPREPLY[@]}"
+[[ ${#COMPREPLY[@]} -eq 1 && "${COMPREPLY[0]}" == '--json\ folder' ]] || exit 1
+
+COMP_WORDS=(ra history -- --j)
+COMP_CWORD=3
+_raccoon_completions
+[[ ${#COMPREPLY[@]} -eq 0 ]]
+INNER
+    [ "$status" -eq 0 ]
+}
+
+@test "zsh analyze completion suggests literal paths after the terminator" {
+    run python3 "$PROJECT_ROOT/tests/zsh_completion_pty.py"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "completion accepts its shell operand after the terminator and rejects a flag-shaped operand" {
+    run "$PROJECT_ROOT/mole" completion -- bash
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"_raccoon_completions"* ]] || return 1
+
+    run "$PROJECT_ROOT/mole" completion bash -- --dry-run
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"Usage: ra completion"* ]] || return 1
+    [[ "$output" != *"_raccoon_completions"* ]]
+}
