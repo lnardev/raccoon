@@ -26,12 +26,11 @@
       <span>Racc<span class="accent">oo</span>n</span>
     </a>
     <nav aria-label="Main">
-      <a href="#install">Install</a>
       <a href="#features">What it does</a>
       <a href="#safety">Safety</a>
       <a href="#scripting">JSON</a>
-      <a href="#faq">FAQ</a>
       <a href="https://github.com/lnardev/raccoon">GitHub</a>
+      <a class="button primary compact" href="#install">Install</a>
     </nav>
   </header>
 
@@ -63,7 +62,7 @@
       </div>
 
       <figure class="terminal">
-        <figcaption><span>Illustrative output</span></figcaption>
+        <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Illustrative output</span></figcaption>
         <input type="radio" name="demo" id="demo-clean" checked>
         <label for="demo-clean">clean</label>
         <input type="radio" name="demo" id="demo-uninstall">
@@ -111,9 +110,9 @@
       </figure>
     </section>
 
-    <section id="features" aria-labelledby="features-title">
+    <section class="band" id="features" aria-labelledby="features-title">
       <p class="kicker">What it does</p>
-      <h2 id="features-title">Six commands, one job: keep your Mac tidy.</h2>
+      <h2 id="features-title">One job: keep your Mac tidy.</h2>
       <dl class="commands">
         <div>
           <dt><code>ra clean</code></dt>
@@ -140,6 +139,7 @@
           <dd>Clears build artifacts from your projects, such as <code>node_modules</code>, <code>target</code> and <code>.venv</code>. They rebuild when you need them.</dd>
         </div>
       </dl>
+      <p class="also">Also: <code>ra history</code> lists past cleanup activity, <code>ra installer</code> finds and removes installer files, <code>ra slim</code> removes Intel code from universal apps and <code>ra touchid</code> configures Touch ID for sudo.</p>
     </section>
 
     <section aria-labelledby="steps-title">
@@ -192,7 +192,7 @@
       <p><code>ra history</code> lists past cleanup activity. <a href="https://github.com/lnardev/raccoon/blob/main/docs/SECURITY_DESIGN.md">Read the safety design and its limits</a>.</p>
     </section>
 
-    <section class="scripting" id="scripting" aria-labelledby="scripting-title">
+    <section class="scripting band" id="scripting" aria-labelledby="scripting-title">
       <div>
         <p class="kicker">Automation</p>
         <h2 id="scripting-title">Your scripts can read it too.</h2>
@@ -216,29 +216,6 @@
   }]
 }</samp></pre>
       </figure>
-    </section>
-
-    <section id="faq" aria-labelledby="faq-title">
-      <p class="kicker">FAQ</p>
-      <h2 id="faq-title">Common questions.</h2>
-      <div class="faq">
-        <details>
-          <summary>Does it need <code>sudo</code>?</summary>
-          <p>No. It installs into your home folder and links <code>ra</code> and <code>raccoon</code> into <code>~/.local/bin</code>. Run Raccoon without <code>sudo</code> too: it asks for administrator access only when an action needs it.</p>
-        </details>
-        <details>
-          <summary>I installed it, but <code>ra</code> is not found.</summary>
-          <p>Add <code>~/.local/bin</code> to your <code>PATH</code>. If it is missing, the installer prints the exact line to add to <code>~/.zshrc</code>.</p>
-        </details>
-        <details>
-          <summary>Can I undo a cleanup?</summary>
-          <p><code>ra uninstall</code>, <code>ra analyze</code> and <code>ra slim</code> move items to the Trash after you confirm. <code>ra clean</code>, <code>ra purge</code> and <code>ra installer</code> delete permanently, so preview them with <code>--dry-run</code>. To keep a cache for good, protect it once with <code>ra clean --whitelist</code>.</p>
-        </details>
-        <details>
-          <summary>How do I update or remove it?</summary>
-          <p><code>ra update</code> installs the latest published release. <code>ra remove</code> deletes the two links, <code>~/.local/share/raccoon</code> and the shell completion Raccoon added. A Mole you also have, its settings and the logs stay.</p>
-        </details>
-      </div>
     </section>
 
     <section class="closing" aria-labelledby="closing-title">

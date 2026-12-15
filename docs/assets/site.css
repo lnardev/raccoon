@@ -14,6 +14,7 @@
   --chip: rgba(23, 20, 26, 0.07);
   --on-accent: #ffffff;
   --good: #1f7a4d;
+  --surface: #f3ebf0;
   --glow: rgba(200, 29, 99, 0.09);
   --shadow: rgba(200, 29, 99, 0.22);
   --pink: #ff7eb6;
@@ -96,6 +97,13 @@ img {
   height: auto;
 }
 
+/* Alternating surfaces: a full-width band behind a centred section */
+.band {
+  background: var(--surface);
+  box-shadow: 0 0 0 100vmax var(--surface);
+  clip-path: inset(0 -100vmax);
+}
+
 /* Header */
 .bar {
   display: flex;
@@ -123,6 +131,7 @@ img {
 nav {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 28px;
 }
 
@@ -136,6 +145,20 @@ nav a {
 nav a:hover {
   color: var(--ink);
   text-decoration: underline;
+}
+
+nav a[aria-current] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+
+nav .button {
+  padding: 4px 16px;
+  font-size: var(--fs-sm);
+  text-decoration: none;
 }
 
 /* Type */
@@ -423,9 +446,32 @@ pre {
 }
 
 .terminal figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   color: var(--term-dim);
   font-size: var(--fs-xs);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--pink);
+}
+
+.dots i:nth-child(2) {
+  background: var(--violet);
+}
+
+.dots i:nth-child(3) {
+  background: var(--mint);
 }
 
 .terminal input {
@@ -502,23 +548,25 @@ samp u {
   text-decoration: none;
 }
 
-/* Features: a plain reference list */
+/* Features: one card per command */
 .commands {
-  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .commands > div {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 8px 32px;
-  margin-inline: -16px;
-  padding: 20px 16px;
-  border-top: 1px solid var(--line);
-  transition: background-color 160ms ease-out;
+  min-width: 0;
+  padding: 24px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  transition: border-color 160ms ease-out;
 }
 
 .commands > div:hover {
-  background: var(--chip);
+  border-color: var(--accent);
 }
 
 .commands dt code {
@@ -527,9 +575,16 @@ samp u {
   font-weight: 700;
 }
 
+.commands dt {
+  margin-bottom: 8px;
+}
+
 .commands dd {
-  max-width: 64ch;
   color: var(--ink);
+}
+
+.also {
+  margin-top: 24px;
 }
 
 /* Steps */
@@ -638,60 +693,6 @@ samp u {
   color: var(--violet);
 }
 
-/* FAQ */
-.faq {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 0 48px;
-  border-top: 1px solid var(--line);
-}
-
-.faq details {
-  border-bottom: 1px solid var(--line);
-}
-
-.faq summary {
-  position: relative;
-  padding: 16px 32px 16px 0;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-}
-
-.faq summary:hover {
-  color: var(--accent);
-}
-
-.faq summary:active {
-  color: var(--accent-hover);
-}
-
-.faq summary::-webkit-details-marker {
-  display: none;
-}
-
-.faq summary::after {
-  content: "+";
-  position: absolute;
-  right: 4px;
-  color: var(--accent);
-  font-size: var(--fs-lg);
-  line-height: 1.2;
-}
-
-.faq details[open] summary::after {
-  content: "\2212";
-}
-
-.faq summary code {
-  font-weight: 400;
-}
-
-.faq details p {
-  padding-bottom: 20px;
-}
-
 /* Closing */
 .closing {
   background: radial-gradient(520px 240px at 50% 72%, var(--glow), transparent 70%);
@@ -746,8 +747,7 @@ footer p {
 @media (max-width: 900px) {
   .hero,
   .scripting,
-  .fate,
-  .faq {
+  .fate {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -767,18 +767,27 @@ footer p {
     padding-block: 24px 56px;
   }
 
+  nav .button {
+    display: none;
+  }
+
   .steps {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .commands > div {
+  .commands {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
   }
 
   .panel {
     min-height: 0;
     font-size: var(--fs-xs);
+  }
+}
+
+@media (min-width: 561px) and (max-width: 900px) {
+  .commands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

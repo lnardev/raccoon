@@ -18,3 +18,20 @@ for (const button of document.querySelectorAll(".copy")) {
     }, 2000);
   });
 }
+
+// Mark the header link of the section in view. Without the observer nothing is marked.
+if (typeof IntersectionObserver === "function") {
+  const sections = new Map();
+  for (const link of document.querySelectorAll('nav a:not(.button)[href^="#"]')) {
+    const section = document.getElementById(link.getAttribute("href").slice(1));
+    if (section) sections.set(section, link);
+  }
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting || !sections.has(entry.target)) continue;
+      for (const link of sections.values()) link.removeAttribute("aria-current");
+      sections.get(entry.target).setAttribute("aria-current", "true");
+    }
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  for (const section of sections.keys()) observer.observe(section);
+}

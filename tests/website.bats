@@ -256,17 +256,6 @@ assert struct.unpack(">II", data[16:24]) == (1200, 630), struct.unpack(">II", da
 PY
 }
 
-@test "website FAQ answers in native details elements and states only README facts" {
-    check_page << 'PY'
-ids = {a.get("id") for _, a in tags}
-assert "faq" in ids
-assert sum(1 for t, _ in tags if t == "details") >= 4
-assert sum(1 for t, _ in tags if t == "summary") >= 4
-for needed in ("ra update", "ra remove", "Trash", "~/.local/bin"):
-    assert needed in text, needed
-PY
-}
-
 @test "website icons match the black and pink theme: dark ground, pink raccoon, opaque touch icon" {
     check_page << 'PY'
 import struct, zlib
@@ -505,7 +494,7 @@ import re
 sheet = (docs / "assets/site.css").read_text()
 assert re.search(r"(?m)^:focus-visible", sheet), "global focus ring"
 missing = []
-for selector in ("a", ".button", ".copy", ".tabs label", ".terminal label", ".faq summary"):
+for selector in ("a", ".button", ".copy", ".tabs label", ".terminal label"):
     for state in ("hover", "active"):
         if not re.search(r"(?m)(^|,\s*)" + re.escape(selector) + ":" + state + r"\b", sheet):
             missing.append(f"{selector}:{state}")
@@ -513,5 +502,106 @@ assert not missing, missing
 assert re.search(r"\.copy:disabled", sheet), "disabled copy button"
 js = (docs / "assets/site.js").read_text()
 assert "button.disabled = true" in js and "button.disabled = false" in js, "copy button is disabled while it reports"
+PY
+}
+
+@test "website features cover the commands the README documents" {
+    check_page << 'PY'
+import re
+section = re.search(r'<section[^>]*id="features".*?</section>', page, re.S).group(0)
+named = set(re.findall(r"<code>ra ([a-z]+)</code>", section))
+wanted = {"clean", "uninstall", "analyze", "status", "optimize", "purge", "history", "installer", "slim", "touchid"}
+assert wanted <= named, sorted(wanted - named)
+heading = re.search(r"<h2[^>]*>(.*?)</h2>", section).group(1)
+assert "Six" not in heading, heading
+PY
+}
+
+@test "website alternates section surfaces and keeps text readable on both" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+def rgb(hexa):
+    return [int(hexa[i:i + 2], 16) for i in (0, 2, 4)]
+def luminance(hexa):
+    lin = [c / 255 / 12.92 if c / 255 <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in rgb(hexa)]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+def contrast(a, b):
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+q = dict(re.findall(r"--([a-z-]+):\s*#([0-9a-f]{6})", sheet))
+assert "surface" in q and q["surface"] != q["paper"], "a second surface"
+for name in ("ink", "muted", "accent"):
+    assert contrast(q[name], q["surface"]) >= 4.5, (name, contrast(q[name], q["surface"]))
+bands = re.findall(r'<section[^>]*class="[^"]*\bband\b[^"]*"[^>]*>', page)
+assert len(bands) >= 2, bands
+rule = re.search(r"\.band\s*\{([^{}]*)\}", sheet).group(1)
+assert "var(--surface)" in rule, rule
+PY
+}
+
+@test "website header offers an install button and marks the section in view" {
+    check_page << 'PY'
+import re
+header = page[page.index("<header"):page.index("</header>")]
+assert re.search(r'<a class="button primary[^"]*" href="#install">', header), "install button in the header"
+js = (docs / "assets/site.js").read_text()
+assert 'typeof IntersectionObserver === "function"' in js, "guarded observer"
+assert "aria-current" in js
+assert re.search(r"nav a\[aria-current\]", (docs / "assets/site.css").read_text()), "style for the current link"
+PY
+    command -v node > /dev/null 2>&1 || skip "node is not installed"
+    run node - "$PROJECT_ROOT/docs/assets/site.js" << 'JS'
+const fs = require("fs");
+const script = process.argv[2];
+const attrs = new Map();
+const link = (hash) => ({
+    getAttribute: () => hash,
+    setAttribute: (name, value) => attrs.set(hash, [name, value]),
+    removeAttribute: (name) => { if (attrs.has(hash)) attrs.delete(hash); },
+});
+const links = [link("#install"), link("#features"), link("#scripting")];
+const sections = { install: { id: "install" }, features: { id: "features" }, scripting: { id: "scripting" } };
+const document = {
+    querySelectorAll: (selector) => (selector.startsWith("nav a") ? links : []),
+    getElementById: (id) => sections[id] || null,
+};
+let callback;
+class Observer {
+    constructor(handler) { callback = handler; }
+    observe() {}
+}
+new Function("document", "navigator", "setTimeout", "IntersectionObserver", fs.readFileSync(script, "utf8"))(document, {}, () => {}, Observer);
+callback([{ isIntersecting: true, target: sections.features }]);
+const first = [...attrs.keys()];
+callback([{ isIntersecting: true, target: sections.scripting }]);
+console.log(JSON.stringify({ first, second: [...attrs.keys()], value: attrs.get("#scripting") }));
+JS
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$output" = '{"first":["#features"],"second":["#scripting"],"value":["aria-current","true"]}' ] || { echo "$output"; return 1; }
+}
+
+@test "website terminal has window chrome and the page stays within narrow screens and reduced motion" {
+    check_page << 'PY'
+import re
+caption = re.search(r"<figcaption>(.*?)</figcaption>", page, re.S).group(1)
+assert '<span class="dots" aria-hidden="true">' in caption, caption
+sheet = (docs / "assets/site.css").read_text()
+panel = re.search(r"\n\.panel\s*\{([^{}]*)\}", sheet).group(1)
+assert re.search(r"min-height:\s*4\d\dpx", panel), "all panels share one height"
+cards = re.search(r"\n\.commands\s*\{([^{}]*)\}", sheet).group(1)
+assert "grid-template-columns" in cards and "overflow-wrap" in re.search(r"\n\.commands > div\s*\{([^{}]*)\}", sheet).group(1)
+narrow = sheet[sheet.index("@media (max-width: 900px)"):sheet.index("@media (prefers-reduced-motion: no-preference)")]
+assert re.search(r"\.commands[^{]*\{[^{}]*grid-template-columns:\s*minmax\(0, 1fr\)", narrow), "cards stack on narrow screens"
+assert re.search(r"nav \.button\s*\{[^{}]*display:\s*none", narrow), "the sticky-header install button is hidden where the header is not sticky"
+start = sheet.index("@media (prefers-reduced-motion: no-preference)")
+depth, end = 0, start
+for end in range(sheet.index("{", start), len(sheet)):
+    depth += {"{": 1, "}": -1}.get(sheet[end], 0)
+    if depth == 0:
+        break
+outside = sheet[:start] + sheet[end + 1:]
+outside = re.sub(r"@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", outside)
+assert not re.search(r"(?<![\w-])transform:", outside), "movement only when motion is allowed"
 PY
 }
