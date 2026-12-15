@@ -304,6 +304,7 @@ The health score combines CPU, memory, disk capacity, SMART status, I/O, thermal
 <summary><strong>JSON, NDJSON, and process alerts</strong></summary>
 
 - `ra analyze --json ~/Documents` returns a one-time disk report as JSON
+- `ra analyze --json ~/A ~/B` prints one JSON object per line, one per path, each with `duration_ms`. A path that fails prints `{"path", "error"}`, the scan continues with the next path and the exit status is 1 at the end. Flags may follow the paths, and `--` ends flags
 - `ra status --json` returns a one-time status snapshot as JSON
 - `ra clean --dry-run --json` returns the cleanup preview as JSON. `"partial": true` means something was left out: a scan or size did not finish, an app was open, or sudo was not cached. `false` means Raccoon noticed no gap; it does not guarantee that the list is complete
 - `ra status | jq '.health_score'` switches to JSON automatically when output is piped
