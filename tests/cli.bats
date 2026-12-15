@@ -203,6 +203,29 @@ show_brand_banner
 	[[ "$plain" != *"|  \\/  | ___ |"* ]]
 }
 
+@test "brand banner draws a raccoon face, not the upstream mascot, and keeps the wordmark aligned" {
+	# shellcheck disable=SC2016  # the inner shell expands these
+	run env HOME="$HOME" NO_COLOR=1 bash -c '
+set -euo pipefail
+source "$1/lib/core/common.sh"
+source "$1/lib/manage/update.sh"
+MOLE_TAGLINE="Tagline check."
+show_brand_banner
+' _ "$PROJECT_ROOT"
+	[ "$status" -eq 0 ]
+	[[ "$output" != *"▀█▄ ▄█▀"* ]] || return 1
+	[[ "$output" == *"(█●█   █●█)"* ]] || return 1
+	run python3 -c '
+import sys
+lines = sys.argv[1].split("\n")
+assert lines[0][14:18] == "____", lines[0]
+for row in (1, 2, 3, 4):
+    assert lines[row][13] == "|", lines[row]
+assert lines[5].index("Tagline check.") == 13, lines[5]
+' "$output"
+	[ "$status" -eq 0 ]
+}
+
 @test "ra banner has no color escapes when NO_COLOR is set" {
 	# shellcheck disable=SC2016  # the inner shell expands these
 	run env HOME="$HOME" NO_COLOR=1 bash -c '
