@@ -4559,3 +4559,96 @@ EOF
         fi
     done
 }
+
+@test "match_apps_by_name finds a Homebrew app by the cask token --list prints" {
+    run /bin/bash --noprofile --norc << 'SCRIPT'
+set -euo pipefail
+selected_apps=()
+apps_data=(
+	"1000|/Applications/Visual Studio Code.app|Code|com.microsoft.VSCode|500 MB|1000000|512000"
+	"1001|/Volumes/Spare/Applications/Visual Studio Code.app|Code|com.microsoft.VSCode|500 MB|1000001|512000"
+	"1002|/Applications/Gemini.app|Gemini|com.google.Gemini|300 MB|1000002|307200"
+)
+source "$PROJECT_ROOT/tests/test_match_apps_helper.sh"
+brew_cask_token_app_names() { [[ "$1" == visual-studio-code ]] && echo "Visual Studio Code.app"; return 0; }
+get_brew_cask_name() { [[ "$1" == "/Applications/Visual Studio Code.app" ]] && echo visual-studio-code; }
+match_apps_by_name "visual-studio-code"
+echo "count=${#selected_apps[@]}"
+echo "match=${selected_apps[0]-}"
+SCRIPT
+
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"count=1"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"match=1000|/Applications/Visual Studio Code.app|"* ]] || { echo "$output"; return 1; }
+}
+
+@test "match_apps_by_name prefers a name match over a cask token" {
+    run /bin/bash --noprofile --norc << 'SCRIPT'
+set -euo pipefail
+selected_apps=()
+apps_data=(
+	"1000|/Applications/Foo.app|Foo|com.example.Foo|1 MB|1000000|1024"
+	"1001|/Applications/Bar.app|Bar|com.example.Bar|1 MB|1000001|1024"
+)
+source "$PROJECT_ROOT/tests/test_match_apps_helper.sh"
+brew_cask_token_app_names() { echo "CASK_PROBED:$1" >&2; echo "Bar.app"; }
+get_brew_cask_name() { echo foo; }
+match_apps_by_name "foo"
+echo "count=${#selected_apps[@]}"
+echo "match=${selected_apps[0]-}"
+SCRIPT
+
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"count=1"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"match=1000|/Applications/Foo.app|"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"CASK_PROBED"* ]] || { echo "$output"; return 1; }
+}
+
+@test "match_apps_by_name skips a cask token several apps share and reports an unknown token" {
+    run /bin/bash --noprofile --norc << 'SCRIPT'
+set -euo pipefail
+selected_apps=()
+apps_data=(
+	"1000|/Applications/Tool.app|Tool|com.example.Tool|1 MB|1000000|1024"
+	"1001|$HOME/Applications/Tool.app|Tool|com.example.Tool|1 MB|1000001|1024"
+)
+mole_terminal_safe_text() { printf '%s' "$1"; }
+source "$PROJECT_ROOT/tests/test_match_apps_helper.sh"
+brew_cask_token_app_names() { [[ "$1" == shared-token ]] && echo "Tool.app"; return 0; }
+get_brew_cask_name() { echo shared-token; }
+match_apps_by_name "shared-token"
+echo "count=${#selected_apps[@]}"
+match_apps_by_name "no-such-token"
+echo "count2=${#selected_apps[@]}"
+SCRIPT
+
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"'shared-token' matches 2 applications"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"count=0"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"No application found matching 'no-such-token'"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"count2=0"* ]] || { echo "$output"; return 1; }
+}
+
+@test "uninstall passes option-shaped names after the terminator to the matcher" {
+    run env HOME="$HOME" PROJECT_ROOT="$PROJECT_ROOT" MOLE_TEST_NO_AUTH=1 \
+        /bin/bash --noprofile --norc << 'INNER'
+set -euo pipefail
+source "$PROJECT_ROOT/bin/uninstall.sh"
+log_operation_session_start() { :; }
+uninstall_list_apps() { echo "Unexpected inventory mode"; exit 88; }
+scan_applications() { mktemp; }
+load_applications() { rm -f "$1"; }
+match_apps_by_name() {
+    printf 'dry_run=%s delete_mode=%s data=%s debug=%s\n' \
+        "$MOLE_DRY_RUN" "$MOLE_DELETE_MODE" "$MOLE_UNINSTALL_WITH_DATA" "${MO_DEBUG:-0}"
+    printf 'name=<%s>\n' "$@"
+    exit 0
+}
+unset MO_DEBUG
+MOLE_DELETE_MODE=trash main --dry-run -- --list --help --permanent --with-data --debug "Two words" --
+INNER
+
+    [ "$status" -eq 0 ] || return 1
+    [[ "$output" == *"dry_run=1 delete_mode=trash data=own debug=0"* ]] || return 1
+    [[ "$output" == *$'name=<--list>\nname=<--help>\nname=<--permanent>\nname=<--with-data>\nname=<--debug>\nname=<Two words>\nname=<-->'* ]]
+}

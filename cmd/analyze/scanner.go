@@ -295,6 +295,10 @@ func scanPathConcurrentWithLimiter(ctx context.Context, root string, filesScanne
 	if err := ctx.Err(); err != nil {
 		return scanResult{}, err
 	}
+	directory, err := readDirectoryVersion(root)
+	if err != nil {
+		return scanResult{}, err
+	}
 	children, err := readScanDir(root)
 	if err != nil {
 		return scanResult{}, err
@@ -309,6 +313,7 @@ func scanPathConcurrentWithLimiter(ctx context.Context, root string, filesScanne
 	var total int64
 	var localFilesScanned int64
 	var localBytesScanned int64
+	var hasOverviewIgnoredDirs bool
 	var subtreeFilesScanned atomic.Int64
 	var hasSharedFiles atomic.Bool
 	var incomplete atomic.Bool
@@ -427,6 +432,7 @@ scanChildren:
 		}
 
 		if child.IsDir() {
+			hasOverviewIgnoredDirs = hasOverviewIgnoredDirs || overviewDuIgnoreNames[child.Name()]
 			if defaultSkipDirs[child.Name()] {
 				continue
 			}
@@ -662,13 +668,15 @@ scanChildren:
 		state = scanPartial
 	}
 	return scanResult{
-		State:            state,
-		Entries:          entries,
-		LargeFiles:       largeFiles,
-		TotalSize:        total,
-		TotalFiles:       localFilesScanned + subtreeFilesScanned.Load(),
-		hasSharedFiles:   hasSharedFiles.Load(),
-		transientFailure: transient.Load(),
+		directory:              directory,
+		State:                  state,
+		Entries:                entries,
+		LargeFiles:             largeFiles,
+		TotalSize:              total,
+		TotalFiles:             localFilesScanned + subtreeFilesScanned.Load(),
+		hasOverviewIgnoredDirs: hasOverviewIgnoredDirs,
+		hasSharedFiles:         hasSharedFiles.Load(),
+		transientFailure:       transient.Load(),
 	}, nil
 }
 
@@ -690,6 +698,7 @@ func loadCachedSubdirResult(ctx context.Context, path string, largeFileChan chan
 	}
 
 	result := scanResult{
+		directory:  directoryVersion{directoryIdentity: cached.DirectoryID, ModTime: cached.ModTime},
 		State:      cached.State,
 		Entries:    cached.Entries,
 		LargeFiles: cached.LargeFiles,
