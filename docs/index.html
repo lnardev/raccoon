@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raccoon · Clean your Mac from the terminal</title>
+  <meta name="description" content="Raccoon is an open-source terminal tool for macOS: deep clean, uninstall apps, analyze disk space and monitor your Mac, with a preview before anything is removed.">
+  <meta name="theme-color" content="#fbf7f9">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Raccoon · Clean your Mac from the terminal">
+  <meta property="og:description" content="Open-source terminal tool for macOS: deep clean, uninstall apps, analyze disk space and monitor your Mac, with a preview before anything is removed.">
+  <meta property="og:url" content="https://lnardev.github.io/raccoon/">
+  <meta property="og:image" content="https://lnardev.github.io/raccoon/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <a class="brand" href="#top">
+      <img src="assets/logo-dark.png" alt="" width="1400" height="572">
+      <span>Racc<span class="accent">oo</span>n</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#install">Install</a>
+      <a href="#features">What it does</a>
+      <a href="#safety">Safety</a>
+      <a href="#scripting">JSON</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/lnardev/raccoon">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <p class="kicker">Open source · macOS 12 or newer · Intel and Apple Silicon</p>
+        <h1>Free up disk space on your Mac, <span class="accent">from the terminal.</span></h1>
+        <p class="lead">Raccoon finds the caches, logs, leftovers of deleted apps and old build folders that pile up on your Mac. It shows you the list first, then removes only what you approve.</p>
+
+        <div class="install" id="install">
+          <h2>Install</h2>
+          <div class="tabs">
+            <input type="radio" name="install-with" id="install-curl" checked>
+            <label for="install-curl">curl</label>
+            <input type="radio" name="install-with" id="install-npm">
+            <label for="install-npm">npm</label>
+            <div class="command curl">
+              <div class="command-head"><span>One line, no <code>sudo</code></span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
+              <pre><code>curl -fsSL https://raw.githubusercontent.com/lnardev/raccoon/main/raccoon-install.sh | bash</code></pre>
+            </div>
+            <div class="command npm">
+              <div class="command-head"><span>Needs Node</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
+              <pre><code>npm install -g raccoon-sweep</code></pre>
+            </div>
+          </div>
+          <p class="note">Then run <code>ra</code> to open the menu. Requires macOS 12 or newer.</p>
+        </div>
+      </div>
+
+      <figure class="terminal">
+        <figcaption><span>Illustrative output</span></figcaption>
+        <input type="radio" name="demo" id="demo-clean" checked>
+        <label for="demo-clean">clean</label>
+        <input type="radio" name="demo" id="demo-uninstall">
+        <label for="demo-uninstall">uninstall</label>
+        <input type="radio" name="demo" id="demo-analyze">
+        <label for="demo-analyze">analyze</label>
+        <input type="radio" name="demo" id="demo-status">
+        <label for="demo-status">status</label>
+        <pre class="panel clean"><samp><b>$ ra clean --dry-run</b>
+
+<em>➤ Developer tools</em>
+  <u>✓</u> npm cache                      2.1 GB
+  <u>✓</u> Xcode DerivedData              6.4 GB
+<em>➤ Browsers</em>
+  <u>✓</u> Chrome caches                  830 MB
+<em>➤ User essentials</em>
+  <u>✓</u> App logs                       312 MB
+
+<b>Potential space: 9.6 GB</b>   nothing was removed</samp></pre>
+        <pre class="panel uninstall"><samp><b>$ ra uninstall</b>
+
+<em>Select apps to remove</em>
+  <u>●</u> Example Editor                 1.2 GB
+  ○ Sample Player                  420 MB
+
+<em>Also removed with it</em>
+  ~/Library/Application Support/Example Editor
+  ~/Library/Preferences/com.example.editor.plist
+  ~/Library/LaunchAgents/com.example.editor.plist</samp></pre>
+        <pre class="panel analyze"><samp><b>$ ra analyze</b>
+
+<em>Where the space went</em>
+  <u>████████████████░░░░</u>  Library      82 GB
+  <u>█████████░░░░░░░░░░░</u>  Projects     46 GB
+  <u>█████░░░░░░░░░░░░░░░</u>  Downloads    27 GB
+  <u>██░░░░░░░░░░░░░░░░░░</u>  Movies       11 GB</samp></pre>
+        <pre class="panel status"><samp><b>$ ra status</b>
+
+<em>Health</em>   <u>92</u>  good
+
+  CPU     <u>████░░░░░░</u>  38%
+  Memory  <u>██████░░░░</u>  61%
+  Disk    <u>███████░░░</u>  72%
+  Network <u>▂▃▅▂▆▃▂▅</u>  4.2 MB/s</samp></pre>
+      </figure>
+    </section>
+
+    <section id="features" aria-labelledby="features-title">
+      <p class="kicker">What it does</p>
+      <h2 id="features-title">Six commands, one job: keep your Mac tidy.</h2>
+      <dl class="commands">
+        <div>
+          <dt><code>ra clean</code></dt>
+          <dd>Removes caches, logs, leftovers and orphaned app data to free disk space. Covers browsers, developer tools and the Trash.</dd>
+        </div>
+        <div>
+          <dt><code>ra uninstall</code></dt>
+          <dd>Removes apps together with their LaunchAgents, preferences and leftovers.</dd>
+        </div>
+        <div>
+          <dt><code>ra analyze</code></dt>
+          <dd>Explores disk usage in an interactive view and finds large files.</dd>
+        </div>
+        <div>
+          <dt><code>ra status</code></dt>
+          <dd>Shows CPU, memory, disk, network and process figures as they change.</dd>
+        </div>
+        <div>
+          <dt><code>ra optimize</code></dt>
+          <dd>Flushes DNS, refreshes Quick Look and icons, and tidies system databases.</dd>
+        </div>
+        <div>
+          <dt><code>ra purge</code></dt>
+          <dd>Clears build artifacts from your projects, such as <code>node_modules</code>, <code>target</code> and <code>.venv</code>. They rebuild when you need them.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="steps-title">
+      <p class="kicker">Getting started</p>
+      <h2 id="steps-title">Look before you sweep.</h2>
+      <ol class="steps">
+        <li>
+          <h3>Preview</h3>
+          <p>See every path and its size. Nothing is touched.</p>
+          <div class="command">
+            <div class="command-head"><span>Preview</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
+            <pre><code>ra clean --dry-run</code></pre>
+          </div>
+        </li>
+        <li>
+          <h3>Protect</h3>
+          <p>Tick the caches you want to keep, once.</p>
+          <div class="command">
+            <div class="command-head"><span>Whitelist</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
+            <pre><code>ra clean --whitelist</code></pre>
+          </div>
+        </li>
+        <li>
+          <h3>Clean</h3>
+          <p>Run it when the list looks right.</p>
+          <div class="command">
+            <div class="command-head"><span>Clean</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
+            <pre><code>ra clean</code></pre>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="safety" aria-labelledby="safety-title">
+      <p class="kicker">Safety</p>
+      <h2 id="safety-title">Careful with your files.</h2>
+      <p class="intro">Raccoon checks paths, protects system locations and asks before actions that need it. When it cannot prove an item is safe, it skips it.</p>
+      <div class="fate">
+        <article>
+          <h3>Goes to the Trash</h3>
+          <p>After you confirm, you can still get it back.</p>
+          <p class="tags"><code>uninstall</code> <code>analyze</code> <code>slim</code></p>
+        </article>
+        <article>
+          <h3>Deleted permanently</h3>
+          <p>Preview these with <code>--dry-run</code> before you run them.</p>
+          <p class="tags"><code>clean</code> <code>purge</code> <code>installer</code></p>
+        </article>
+      </div>
+      <p><code>ra history</code> lists past cleanup activity. <a href="https://github.com/lnardev/raccoon/blob/main/docs/SECURITY_DESIGN.md">Read the safety design and its limits</a>.</p>
+    </section>
+
+    <section class="scripting" id="scripting" aria-labelledby="scripting-title">
+      <div>
+        <p class="kicker">Automation</p>
+        <h2 id="scripting-title">Your scripts can read it too.</h2>
+        <p><code>ra clean --dry-run --json</code> prints the preview as JSON. When something was left out, because a scan did not finish, an app was open or sudo was not cached, it says <code>"partial": true</code>.</p>
+      </div>
+      <figure class="code">
+        <figcaption>Example output</figcaption>
+        <pre><samp>{
+  <em>"dry_run"</em>: <u>true</u>,
+  <em>"total_bytes"</em>: <u>52428800</u>,
+  <em>"total_items"</em>: <u>12</u>,
+  <em>"partial"</em>: <u>true</u>,
+  <em>"sections"</em>: [{
+    <em>"name"</em>: <b>"Developer tools"</b>,
+    <em>"items"</em>: [{
+      <em>"path"</em>: <b>"/Users/you/.npm/_cacache"</b>,
+      <em>"size_bytes"</em>: <u>52428800</u>,
+      <em>"items"</em>: <u>12</u>,
+      <em>"covered_by"</em>: <u>null</u>
+    }]
+  }]
+}</samp></pre>
+      </figure>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <p class="kicker">FAQ</p>
+      <h2 id="faq-title">Common questions.</h2>
+      <div class="faq">
+        <details>
+          <summary>Does it need <code>sudo</code>?</summary>
+          <p>No. It installs into your home folder and links <code>ra</code> and <code>raccoon</code> into <code>~/.local/bin</code>. Run Raccoon without <code>sudo</code> too: it asks for administrator access only when an action needs it.</p>
+        </details>
+        <details>
+          <summary>I installed it, but <code>ra</code> is not found.</summary>
+          <p>Add <code>~/.local/bin</code> to your <code>PATH</code>. If it is missing, the installer prints the exact line to add to <code>~/.zshrc</code>.</p>
+        </details>
+        <details>
+          <summary>Can I undo a cleanup?</summary>
+          <p><code>ra uninstall</code>, <code>ra analyze</code> and <code>ra slim</code> move items to the Trash after you confirm. <code>ra clean</code>, <code>ra purge</code> and <code>ra installer</code> delete permanently, so preview them with <code>--dry-run</code>. To keep a cache for good, protect it once with <code>ra clean --whitelist</code>.</p>
+        </details>
+        <details>
+          <summary>How do I update or remove it?</summary>
+          <p><code>ra update</code> installs the latest published release. <code>ra remove</code> deletes the two links, <code>~/.local/share/raccoon</code> and the shell completion Raccoon added. A Mole you also have, its settings and the logs stay.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <h2 id="closing-title">Let the raccoon take out the trash.</h2>
+      <p class="actions">
+        <a class="button primary" href="#install">Install Raccoon</a>
+        <a class="button" href="https://github.com/lnardev/raccoon">View source</a>
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Raccoon is a modified fork of <a href="https://github.com/tw93/Mole">Mole</a> by tw93 and is not affiliated with it · <a href="https://github.com/lnardev/raccoon/blob/main/LICENSE">GPL-3.0 license</a> · <a href="https://github.com/lnardev/raccoon">Source code</a></p>
+  </footer>
+</body>
+</html>
