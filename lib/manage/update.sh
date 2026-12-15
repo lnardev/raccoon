@@ -1314,7 +1314,7 @@ is_npm_install() {
 # The npm package runs no install script, so the first command does the one-time
 # copy raccoon-install.sh does, and stops where it would stop.
 raccoon_import_mole_settings() {
-    [[ -e "$HOME/.config/mole" || -L "$HOME/.config/mole" ]] || return 0
+    [[ -e "$HOME/.config/mole" || -L "$HOME/.config/mole" ]] || return 0 # rebrand: keep
     [[ ! -e "$HOME/.config/raccoon/.mole_settings_copied" ]] || return 0
     (
         # shellcheck source=/dev/null
