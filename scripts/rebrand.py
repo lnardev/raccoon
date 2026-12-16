@@ -15,7 +15,7 @@ The data folders `.config/mole`, `.cache/mole` and `Library/Logs/mole` become
 test names. `install.sh` and `scripts/` are not scanned.
 
 The four ledgers GitHub Pages publishes under `docs/` (DOC_FILES) get a prose
-pass: `Mole` and `mo <command>` change outside code fences and outside
+pass: `Mole`, `mole` and `mo <command>` change outside code fences and outside
 backticked text that is not a command. Product names (`Mole Mac`,
 `Mole CLI (...)`, `Mole for Windows`), lines with an upstream URL, tags,
 hashes, identifiers and the "Caught by" cell of an incident row stay, because
@@ -73,6 +73,8 @@ MARKER_GREP = re.compile(r"\bgrep\b.*Mole shell completion")
 DOC_BRAND_WORD = re.compile(
     r"(?:(?<![\w/.\-$]))Mole(?![\w/]|-[A-Z0-9]| Mac\b| version\b| CLI \(| for Windows\b)"
 )
+# The bare lowercase name in prose; `mole V1.x` stays, it is a Mole release.
+DOC_LOWER_WORD = re.compile(r"(?<![\w/.~$\-])mole(?![\w/\-]|\.\w| V\d)")
 DOC_FILES = (
     "docs/incidents.md",
     "docs/sync-archive.md",
@@ -170,7 +172,7 @@ def _rebrand_doc_segment(segment: str, is_code: bool) -> str:
     if is_code:
         # `mo clean` is a command to rename; `mole_delete` or a test name is not.
         return hints if hints != segment and segment[1:].lstrip().startswith(("mo ", "mole ")) else segment
-    return DOC_BRAND_WORD.sub("Raccoon", hints)
+    return DOC_LOWER_WORD.sub("Raccoon", DOC_BRAND_WORD.sub("Raccoon", hints))
 
 
 def rebrand_doc_line(line: str) -> str:
