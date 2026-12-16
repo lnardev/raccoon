@@ -1,5 +1,11 @@
 <div align="center">
+  
   <h1>Raccoon</h1>
+  <p align="center">
+  <a href="https://lnardev.github.io/raccoon/">
+    <img src="./docs/img/website.png" alt="The Raccoon website: the headline, the install command and a sample ra clean --dry-run report" width="800" />
+  </a>
+</p>
   <p><b>Free up disk space on your Mac, from the terminal.</b></p>
   <p>Raccoon finds the caches, logs, leftovers of deleted apps and old build folders that pile up on your Mac.<br>It shows you the list first and removes only what you approve.</p>
   <p>
@@ -18,11 +24,7 @@
 
 > Raccoon is a modified fork of [Mole](https://github.com/tw93/Mole) by [tw93](https://github.com/tw93), changed since December 2026. It is not affiliated with or endorsed by Mole.
 
-<p align="center">
-  <a href="https://lnardev.github.io/raccoon/">
-    <img src="./docs/img/website.png" alt="The Raccoon website: the headline, the install command and a sample ra clean --dry-run report" width="800" />
-  </a>
-</p>
+
 
 ## Install
 
