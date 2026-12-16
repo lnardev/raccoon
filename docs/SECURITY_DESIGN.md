@@ -19,7 +19,7 @@ operations on the local machine:
 3. **Trash routing**: move user-selected files in `ra analyze` to Trash.
 
 We assume:
-- The invoking user has shell access and runs mole intentionally.
+- The invoking user has shell access and runs Raccoon intentionally.
 - The user is **not** trying to attack their own machine.
 - The user **does** make mistakes (typo a path, click wrong menu, run
   cleanup with stale config).
@@ -29,7 +29,7 @@ We assume:
 We are **not** defending against:
 - A user who runs `sudo mole` with malicious flags they typed in deliberately.
 - A compromised macOS host where SIP is disabled and `/System` is writable.
-- Supply-chain compromise of the mole binary itself (covered separately
+- Supply-chain compromise of the Raccoon binary itself (covered separately
   by signed releases + SHA256SUMS attestations in `release.yml`).
 
 The lines we will not cross, regardless of input:
@@ -53,10 +53,10 @@ The lines we will not cross, regardless of input:
 
 ## Layer 1: `validate_path_for_deletion`
 
-Every cleanup and app-data removal in mole funnels through `mole_delete` /
+Every cleanup and app-data removal in Raccoon funnels through `mole_delete` /
 `safe_remove` / `safe_sudo_remove`, which all call
 `validate_path_for_deletion` before touching the filesystem. Raw `rm` is
-limited to the annotated bypasses of Layer 2 and to mole's own files:
+limited to the annotated bypasses of Layer 2 and to Raccoon's own files:
 `install.sh` removes its staged and temporary files (its `safe_rm` refuses
 anything outside temp roots), and `ra remove` unlinks launchers that passed
 its launcher-signature check with plain `rm -f` and removes the Raccoon-owned
@@ -240,12 +240,12 @@ a corresponding test that fails before your code lands.
   permissions to protect the protection lists from tampering. If a
   user can edit `lib/core/app_protection_data.sh` they can already
   edit `mole` itself; the threat model says we don't defend that.
-- **No anti-rollback.** A user who restores an old mole binary or
+- **No anti-rollback.** A user who restores an old Raccoon binary or
   installs a forked build with weaker lists gets weaker protection.
   We address this through release signing, not runtime checks.
 - **No protection for arbitrary user paths.** `~/Documents/important`
   has no special status. The user is responsible for selecting safe
-  cleanup targets; mole only guarantees system integrity.
+  cleanup targets; Raccoon only guarantees system integrity.
 - **No telemetry.** We never report what was scanned, deleted, or
   attempted. Mistakes are diagnosed locally via the operation log
   `~/Library/Logs/raccoon/operations.log` (`MO_NO_OPLOG=1` disables it) and

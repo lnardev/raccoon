@@ -321,6 +321,17 @@ class RebrandDocsTest(unittest.TestCase):
         )
         self.assertEqual(self.doc("run Mole-Diagnose now\n"), "run Mole-Diagnose now\n")
 
+    def test_lowercase_name_changes_in_prose_only(self) -> None:
+        self.assertEqual(
+            self.doc("in mole funnels, and mole's own files.\n"),
+            "in Raccoon funnels, and Raccoon's own files.\n",
+        )
+        for text in (
+            "Reviewed 2026-10-08 (mole V1.59.0).\n",
+            "removed in mole-mac, see ./mole and lib/mole.sh, run `mole` now\n",
+        ):
+            self.assertEqual(self.doc(text), text)
+
     def test_inline_commands_change_and_identifiers_stay(self) -> None:
         self.assertEqual(
             self.doc("Run `mo analyze --json`; `mole_delete` and `MOLE_TEST_NO_AUTH` stay.\n"),

@@ -26,11 +26,14 @@ if (typeof IntersectionObserver === "function") {
     const section = document.getElementById(link.getAttribute("href").slice(1));
     if (section) sections.set(section, link);
   }
+  // The hero has no link, so scrolling back to the top clears the mark.
+  const hero = document.querySelector(".hero");
+  if (hero) sections.set(hero, null);
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting || !sections.has(entry.target)) continue;
-      for (const link of sections.values()) link.removeAttribute("aria-current");
-      sections.get(entry.target).setAttribute("aria-current", "true");
+      for (const link of sections.values()) link?.removeAttribute("aria-current");
+      sections.get(entry.target)?.setAttribute("aria-current", "true");
     }
   }, { rootMargin: "-40% 0px -55% 0px" });
   for (const section of sections.keys()) observer.observe(section);
