@@ -19,6 +19,12 @@
 
 > Raccoon is a modified fork of [Mole](https://github.com/tw93/Mole) by [tw93](https://github.com/tw93), changed since December 2026. It is not affiliated with or endorsed by Mole.
 
+<p align="center">
+  <a href="https://lnardev.github.io/raccoon/">
+    <img src="./docs/img/website.png" alt="The Raccoon website: the headline, the install command and a sample ra clean --dry-run report" width="800" />
+  </a>
+</p>
+
 ## Install
 
 Raccoon requires macOS 12 or newer and supports both Intel and Apple Silicon Macs.
