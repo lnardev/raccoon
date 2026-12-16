@@ -1,5 +1,4 @@
 <div align="center">
-  <img src="./docs/img/raccoon-banner-mono.svg" alt="Raccoon. Clean Your Mac." width="800" />
   <h1>Raccoon</h1>
   <p><b>Free up disk space on your Mac, from the terminal.</b></p>
   <p>Raccoon finds the caches, logs, leftovers of deleted apps and old build folders that pile up on your Mac.<br>It shows you the list first and removes only what you approve.</p>
