@@ -94,3 +94,6 @@ session.json
 run_tests.ps1
 mole_guidelines.md
 
+
+# Python bytecode
+__pycache__/
