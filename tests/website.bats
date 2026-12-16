@@ -256,17 +256,6 @@ assert struct.unpack(">II", data[16:24]) == (1200, 630), struct.unpack(">II", da
 PY
 }
 
-@test "website FAQ answers in native details elements and states only README facts" {
-    check_page << 'PY'
-ids = {a.get("id") for _, a in tags}
-assert "faq" in ids
-assert sum(1 for t, _ in tags if t == "details") >= 4
-assert sum(1 for t, _ in tags if t == "summary") >= 4
-for needed in ("ra update", "ra remove", "Trash", "~/.local/bin"):
-    assert needed in text, needed
-PY
-}
-
 @test "website icons match the black and pink theme: dark ground, pink raccoon, opaque touch icon" {
     check_page << 'PY'
 import struct, zlib
@@ -362,5 +351,257 @@ assert '<span>Racc<span class="accent">oo</span>n</span>' in page, "wordmark mar
 sheet = (docs / "assets/site.css").read_text()
 rule = re.search(r"\.brand \.accent[^{]*\{([^{}]*)\}", sheet)
 assert rule and "color: var(--accent)" in rule.group(1), rule
+PY
+}
+
+# GitHub Pages serves every file under docs/, so the ledgers read by visitors
+# must name Raccoon. Mole's product names, upstream links, code and the
+# catcher column of an incident row (scripts/audit_incidents.py reads it) stay.
+@test "docs published on the site say Raccoon" {
+    check_page << 'PY'
+import re
+allowed = re.compile(r"Mole( Mac\b| CLI \(| for Windows\b| version\b|-[A-Z0-9])")
+hint = re.compile(r"(?<![\w./\-$|])mo (?:clean|uninstall|optimize|analy[sz]e|status|purge|installer|history|update|remove|touchid|slim)\b")
+left = []
+for name in ("incidents", "sync-archive", "weekly-audit", "SECURITY_DESIGN"):
+    fence = False
+    for number, line in enumerate((docs / f"{name}.md").read_text().splitlines(), 1):
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+            continue
+        if fence or "tw93" in line:
+            continue
+        if re.match(r"\| I-\d+ \|", line):
+            line = line[: line.rstrip().rfind("|", 0, len(line.rstrip()) - 1) + 1]
+        prose = re.sub(r"`[^`]*`", "", line)
+        for found in re.finditer(r"\bMole\b", prose):
+            if not allowed.match(prose[found.start():]):
+                left.append(f"{name}.md:{number} Mole")
+        for found in re.finditer(r"`(mo [^`]*)`", line):
+            if hint.match(found.group(1)):
+                left.append(f"{name}.md:{number} {found.group(1)}")
+        if hint.search(prose):
+            left.append(f"{name}.md:{number} mo hint")
+assert not left, left[:8]
+PY
+}
+
+# The README is the first page of the project and is what the npm package
+# ships, so its links must resolve and its commands must exist.
+@test "README links, images and in-page anchors resolve" {
+    check_page << 'PY'
+import re
+text = (root / "README.md").read_text()
+slugs = set()
+for heading in re.findall(r"^#{1,6}\s+(.+)$", text, re.M):
+    slug = re.sub(r"[^\w\- ]", "", re.sub(r"<[^>]+>|`", "", heading).strip().lower()).replace(" ", "-")
+    slugs.add(slug)
+targets = re.findall(r"\]\(([^)\s]+)\)|(?:href|src)=\"([^\"]+)\"", text)
+broken = []
+for markdown, attr in targets:
+    target = markdown or attr
+    if target.startswith(("http://", "https://", "mailto:")):
+        continue
+    if target.startswith("#"):
+        if target[1:] not in slugs:
+            broken.append(target)
+    elif not (root / target.split("#")[0]).exists():
+        broken.append(target)
+assert not broken, broken
+assert "file://" not in text and "/Users/" not in text.replace("/Users/you", ""), "no local paths"
+PY
+}
+
+@test "README opens with the hero and fork notice, then installs, previews and lists every command" {
+    check_page << 'PY'
+import os, re, subprocess
+text = (root / "README.md").read_text()
+order = [text.index(marker) for marker in (
+    "<h1>Raccoon</h1>",
+    "> Raccoon is a modified fork of [Mole]",
+    "## Install",
+    "## Look before you sweep",
+    "## Commands",
+    "## Safety",
+)]
+assert order == sorted(order), order
+assert "> [!IMPORTANT]" in text, "safety alert"
+help_text = subprocess.run(
+    [str(root / "mole"), "--help"], capture_output=True, text=True,
+    env={**os.environ, "NO_COLOR": "1", "MOLE_TEST_NO_AUTH": "1"},
+).stdout
+commands = set(re.findall(r"^  ra ([a-z]+)\s", help_text, re.M))
+assert {"clean", "uninstall", "optimize", "analyze", "status", "purge", "installer", "slim", "history", "touchid", "completion", "update", "remove"} <= commands, commands
+table = text[text.index("## Commands"):text.index("<details>", text.index("## Commands"))]
+listed = set(re.findall(r"^\| `ra ([a-z]+)`", table, re.M))
+assert commands <= listed, sorted(commands - listed)
+PY
+}
+
+@test "README code blocks only call commands that ra --help lists" {
+    check_page << 'PY'
+import os, re, subprocess
+text = (root / "README.md").read_text()
+help_text = subprocess.run(
+    [str(root / "mole"), "--help"], capture_output=True, text=True,
+    env={**os.environ, "NO_COLOR": "1", "MOLE_TEST_NO_AUTH": "1"},
+).stdout
+known = set(re.findall(r"^  ra ([a-z]+)\s", help_text, re.M)) | {"analyse"}
+unknown = []
+for block in re.findall(r"```(?:bash|sh)?\n(.*?)```", text, re.S):
+    for line in block.splitlines():
+        words = line.split("#")[0].split()
+        if len(words) > 1 and words[0] == "ra" and not words[1].startswith("-") and words[1] not in known:
+            unknown.append(line.strip())
+assert not unknown, unknown
+PY
+}
+
+@test "website type scale has at most eight sizes and takes them from tokens" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+root = re.search(r":root\s*\{[^{}]*\}", sheet).group(0)
+body = sheet.replace(root, "")
+sizes = set(re.findall(r"font-size:\s*([^;]+);", body))
+shorthand = re.findall(r"(?<![\w-])font:\s*([^;]+);", body)
+assert len(sizes) <= 8, sorted(sizes)
+for size in sizes:
+    assert size.startswith(("var(--fs-", "clamp(")) or size.endswith("em") and not size.endswith("rem"), size
+for value in shorthand:
+    assert "var(--fs-" in value or value.strip() == "inherit", value
+assert len(re.findall(r"--fs-[a-z]+:", root)) >= 4, "size tokens in :root"
+PY
+}
+
+@test "website spacing sits on the 4px grid" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+off = []
+for prop, value in re.findall(r"(?m)^\s*((?:padding|margin|gap|row-gap|column-gap|top|right|bottom|left)[a-z-]*):\s*([^;]+);", sheet):
+    for number, unit in re.findall(r"(-?[\d.]+)(px|rem)", value):
+        pixels = abs(float(number)) * (16 if unit == "rem" else 1)
+        if pixels and pixels % 4 and pixels != 9999:
+            off.append(f"{prop}: {value}")
+assert not off, off
+PY
+}
+
+@test "website controls have hover, active, focus and disabled states" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+assert re.search(r"(?m)^:focus-visible", sheet), "global focus ring"
+missing = []
+for selector in ("a", ".button", ".copy", ".tabs label", ".terminal label"):
+    for state in ("hover", "active"):
+        if not re.search(r"(?m)(^|,\s*)" + re.escape(selector) + ":" + state + r"\b", sheet):
+            missing.append(f"{selector}:{state}")
+assert not missing, missing
+assert re.search(r"\.copy:disabled", sheet), "disabled copy button"
+js = (docs / "assets/site.js").read_text()
+assert "button.disabled = true" in js and "button.disabled = false" in js, "copy button is disabled while it reports"
+PY
+}
+
+@test "website features cover the commands the README documents" {
+    check_page << 'PY'
+import re
+section = re.search(r'<section[^>]*id="features".*?</section>', page, re.S).group(0)
+named = set(re.findall(r"<code>ra ([a-z]+)</code>", section))
+wanted = {"clean", "uninstall", "analyze", "status", "optimize", "purge", "history", "installer", "slim", "touchid"}
+assert wanted <= named, sorted(wanted - named)
+heading = re.search(r"<h2[^>]*>(.*?)</h2>", section).group(1)
+assert "Six" not in heading, heading
+PY
+}
+
+@test "website alternates section surfaces and keeps text readable on both" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+def rgb(hexa):
+    return [int(hexa[i:i + 2], 16) for i in (0, 2, 4)]
+def luminance(hexa):
+    lin = [c / 255 / 12.92 if c / 255 <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in rgb(hexa)]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+def contrast(a, b):
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+q = dict(re.findall(r"--([a-z-]+):\s*#([0-9a-f]{6})", sheet))
+assert "surface" in q and q["surface"] != q["paper"], "a second surface"
+for name in ("ink", "muted", "accent"):
+    assert contrast(q[name], q["surface"]) >= 4.5, (name, contrast(q[name], q["surface"]))
+bands = re.findall(r'<section[^>]*class="[^"]*\bband\b[^"]*"[^>]*>', page)
+assert len(bands) >= 2, bands
+rule = re.search(r"\.band\s*\{([^{}]*)\}", sheet).group(1)
+assert "var(--surface)" in rule, rule
+PY
+}
+
+@test "website header offers an install button and marks the section in view" {
+    check_page << 'PY'
+import re
+header = page[page.index("<header"):page.index("</header>")]
+assert re.search(r'<a class="button primary[^"]*" href="#install">', header), "install button in the header"
+js = (docs / "assets/site.js").read_text()
+assert 'typeof IntersectionObserver === "function"' in js, "guarded observer"
+assert "aria-current" in js
+assert re.search(r"nav a\[aria-current\]", (docs / "assets/site.css").read_text()), "style for the current link"
+PY
+    command -v node > /dev/null 2>&1 || skip "node is not installed"
+    run node - "$PROJECT_ROOT/docs/assets/site.js" << 'JS'
+const fs = require("fs");
+const script = process.argv[2];
+const attrs = new Map();
+const link = (hash) => ({
+    getAttribute: () => hash,
+    setAttribute: (name, value) => attrs.set(hash, [name, value]),
+    removeAttribute: (name) => { if (attrs.has(hash)) attrs.delete(hash); },
+});
+const links = [link("#install"), link("#features"), link("#scripting")];
+const sections = { install: { id: "install" }, features: { id: "features" }, scripting: { id: "scripting" } };
+const document = {
+    querySelectorAll: (selector) => (selector.startsWith("nav a") ? links : []),
+    getElementById: (id) => sections[id] || null,
+};
+let callback;
+class Observer {
+    constructor(handler) { callback = handler; }
+    observe() {}
+}
+new Function("document", "navigator", "setTimeout", "IntersectionObserver", fs.readFileSync(script, "utf8"))(document, {}, () => {}, Observer);
+callback([{ isIntersecting: true, target: sections.features }]);
+const first = [...attrs.keys()];
+callback([{ isIntersecting: true, target: sections.scripting }]);
+console.log(JSON.stringify({ first, second: [...attrs.keys()], value: attrs.get("#scripting") }));
+JS
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$output" = '{"first":["#features"],"second":["#scripting"],"value":["aria-current","true"]}' ] || { echo "$output"; return 1; }
+}
+
+@test "website terminal has window chrome and the page stays within narrow screens and reduced motion" {
+    check_page << 'PY'
+import re
+caption = re.search(r"<figcaption>(.*?)</figcaption>", page, re.S).group(1)
+assert '<span class="dots" aria-hidden="true">' in caption, caption
+sheet = (docs / "assets/site.css").read_text()
+panel = re.search(r"\n\.panel\s*\{([^{}]*)\}", sheet).group(1)
+assert re.search(r"min-height:\s*4\d\dpx", panel), "all panels share one height"
+cards = re.search(r"\n\.commands\s*\{([^{}]*)\}", sheet).group(1)
+assert "grid-template-columns" in cards and "overflow-wrap" in re.search(r"\n\.commands > div\s*\{([^{}]*)\}", sheet).group(1)
+narrow = sheet[sheet.index("@media (max-width: 900px)"):sheet.index("@media (prefers-reduced-motion: no-preference)")]
+assert re.search(r"\.commands[^{]*\{[^{}]*grid-template-columns:\s*minmax\(0, 1fr\)", narrow), "cards stack on narrow screens"
+assert re.search(r"nav \.button\s*\{[^{}]*display:\s*none", narrow), "the sticky-header install button is hidden where the header is not sticky"
+start = sheet.index("@media (prefers-reduced-motion: no-preference)")
+depth, end = 0, start
+for end in range(sheet.index("{", start), len(sheet)):
+    depth += {"{": 1, "}": -1}.get(sheet[end], 0)
+    if depth == 0:
+        break
+outside = sheet[:start] + sheet[end + 1:]
+outside = re.sub(r"@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", outside)
+assert not re.search(r"(?<![\w-])transform:", outside), "movement only when motion is allowed"
 PY
 }

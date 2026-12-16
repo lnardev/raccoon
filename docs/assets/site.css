@@ -14,11 +14,16 @@
   --chip: rgba(23, 20, 26, 0.07);
   --on-accent: #ffffff;
   --good: #1f7a4d;
+  --surface: #f3ebf0;
   --glow: rgba(200, 29, 99, 0.09);
   --shadow: rgba(200, 29, 99, 0.22);
   --pink: #ff7eb6;
   --mint: #8fe3b0;
   --violet: #c4a5ff;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.1875rem;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -38,7 +43,7 @@ body {
   overflow-x: clip;
   background: radial-gradient(900px 520px at 82% -120px, var(--glow), transparent 70%) no-repeat, var(--paper);
   color: var(--ink);
-  font: 400 1.0625rem/1.6 var(--sans);
+  font: 400 var(--fs-md)/1.6 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -54,6 +59,10 @@ a {
 
 a:hover {
   color: var(--accent-hover);
+}
+
+a:active {
+  color: var(--ink);
 }
 
 :focus-visible,
@@ -88,6 +97,13 @@ img {
   height: auto;
 }
 
+/* Alternating surfaces: a full-width band behind a centred section */
+.band {
+  background: var(--surface);
+  box-shadow: 0 0 0 100vmax var(--surface);
+  clip-path: inset(0 -100vmax);
+}
+
 /* Header */
 .bar {
   display: flex;
@@ -103,7 +119,7 @@ img {
   align-items: center;
   gap: 12px;
   color: var(--ink);
-  font-size: 1.125rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   text-decoration: none;
 }
@@ -115,12 +131,13 @@ img {
 nav {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 28px;
 }
 
 nav a {
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: var(--fs-sm);
   text-decoration: none;
   transition: color 160ms ease-out;
 }
@@ -128,6 +145,20 @@ nav a {
 nav a:hover {
   color: var(--ink);
   text-decoration: underline;
+}
+
+nav a[aria-current] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+
+nav .button {
+  padding: 4px 16px;
+  font-size: var(--fs-sm);
+  text-decoration: none;
 }
 
 /* Type */
@@ -165,7 +196,7 @@ h2 {
 }
 
 h3 {
-  font-size: 1.125rem;
+  font-size: var(--fs-lg);
   line-height: 1.3;
   margin-bottom: 4px;
 }
@@ -183,7 +214,7 @@ samp {
 
 p code,
 dd code {
-  padding: 1px 6px;
+  padding: 0 8px;
   background: var(--chip);
   border-radius: 4px;
   color: var(--ink);
@@ -197,7 +228,7 @@ pre {
 .kicker {
   margin-bottom: 16px;
   color: var(--accent);
-  font-size: 0.8125rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -205,7 +236,7 @@ pre {
 
 .intro {
   margin-bottom: 32px;
-  font-size: 1.125rem;
+  font-size: var(--fs-lg);
 }
 
 /* Hero */
@@ -219,7 +250,7 @@ pre {
 .lead {
   margin-top: 24px;
   color: var(--ink);
-  font-size: 1.1875rem;
+  font-size: var(--fs-lg);
 }
 
 .install {
@@ -229,20 +260,20 @@ pre {
 .install h2 {
   max-width: none;
   margin-bottom: 12px;
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   letter-spacing: -0.01em;
 }
 
 .note {
   margin-top: 12px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-sm);
 }
 
 /* Command blocks: dark, so the thing to copy is the thing you see first */
 .command {
   min-width: 0;
   margin-top: 8px;
-  padding: 10px 16px 6px;
+  padding: 12px 16px 8px;
   background: var(--term);
   border: 1px solid var(--term-border);
   border-radius: 10px;
@@ -255,15 +286,15 @@ pre {
   justify-content: space-between;
   gap: 16px;
   color: var(--term-dim);
-  font-size: 0.8125rem;
+  font-size: var(--fs-xs);
 }
 
 .command pre {
-  padding-block: 6px 8px;
+  padding-block: 8px;
 }
 
 .command code {
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -274,7 +305,7 @@ pre {
 }
 
 .command-head code {
-  font-size: 0.8125rem;
+  font-size: var(--fs-xs);
 }
 
 .command-head code::before {
@@ -291,7 +322,7 @@ pre {
 }
 
 .copy {
-  padding: 2px 12px;
+  padding: 4px 12px;
   background: transparent;
   border-color: rgba(214, 208, 196, 0.3);
   color: var(--term-text);
@@ -300,6 +331,15 @@ pre {
 
 .copy:hover {
   background: rgba(214, 208, 196, 0.14);
+}
+
+.copy:active {
+  background: rgba(214, 208, 196, 0.28);
+}
+
+.copy:disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 
 .copy[hidden] {
@@ -320,9 +360,20 @@ pre {
   color: var(--ink);
 }
 
+.button:active {
+  background: var(--line);
+  color: var(--ink);
+}
+
 .button.primary {
   background: var(--accent);
   border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.button.primary:active {
+  background: var(--ink);
+  border-color: var(--ink);
   color: var(--on-accent);
 }
 
@@ -346,17 +397,21 @@ pre {
 }
 
 .tabs label {
-  padding: 2px 14px;
+  padding: 4px 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--muted);
-  font: 0.875rem var(--mono);
+  font: var(--fs-sm) var(--mono);
   cursor: pointer;
   transition: background-color 160ms ease-out;
 }
 
 .tabs label:hover {
   background: var(--chip);
+}
+
+.tabs label:active {
+  background: var(--line);
 }
 
 .tabs input:checked + label {
@@ -391,9 +446,32 @@ pre {
 }
 
 .terminal figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   color: var(--term-dim);
-  font-size: 0.8125rem;
+  font-size: var(--fs-xs);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--pink);
+}
+
+.dots i:nth-child(2) {
+  background: var(--violet);
+}
+
+.dots i:nth-child(3) {
+  background: var(--mint);
 }
 
 .terminal input {
@@ -403,17 +481,21 @@ pre {
 }
 
 .terminal label {
-  padding: 2px 14px;
+  padding: 4px 16px;
   border: 1px solid rgba(214, 208, 196, 0.3);
   border-radius: 8px;
   color: var(--term-text);
-  font: 0.875rem var(--mono);
+  font: var(--fs-sm) var(--mono);
   cursor: pointer;
   transition: background-color 160ms ease-out;
 }
 
 .terminal label:hover {
   background: rgba(214, 208, 196, 0.14);
+}
+
+.terminal label:active {
+  background: rgba(214, 208, 196, 0.28);
 }
 
 .terminal input:checked + label {
@@ -432,7 +514,7 @@ pre {
   width: 100%;
   min-height: 480px;
   padding: 12px 4px 4px;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 #demo-clean:checked ~ .clean,
@@ -466,34 +548,43 @@ samp u {
   text-decoration: none;
 }
 
-/* Features: a plain reference list */
+/* Features: one card per command */
 .commands {
-  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .commands > div {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 8px 32px;
-  margin-inline: -16px;
-  padding: 20px 16px;
-  border-top: 1px solid var(--line);
-  transition: background-color 160ms ease-out;
+  min-width: 0;
+  padding: 24px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  transition: border-color 160ms ease-out;
 }
 
 .commands > div:hover {
-  background: var(--chip);
+  border-color: var(--accent);
 }
 
 .commands dt code {
   color: var(--accent);
-  font-size: 1.0625rem;
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 
+.commands dt {
+  margin-bottom: 8px;
+}
+
 .commands dd {
-  max-width: 64ch;
   color: var(--ink);
+}
+
+.also {
+  margin-top: 24px;
 }
 
 /* Steps */
@@ -561,7 +652,7 @@ samp u {
 }
 
 .tags code {
-  padding: 1px 8px;
+  padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
   color: var(--ink);
@@ -586,11 +677,11 @@ samp u {
 .code figcaption {
   margin-bottom: 8px;
   color: var(--term-dim);
-  font-size: 0.8125rem;
+  font-size: var(--fs-xs);
 }
 
 .code samp {
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 .code samp b {
@@ -600,52 +691,6 @@ samp u {
 
 .code samp u {
   color: var(--violet);
-}
-
-/* FAQ */
-.faq {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 0 48px;
-  border-top: 1px solid var(--line);
-}
-
-.faq details {
-  border-bottom: 1px solid var(--line);
-}
-
-.faq summary {
-  position: relative;
-  padding: 16px 32px 16px 0;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-}
-
-.faq summary::-webkit-details-marker {
-  display: none;
-}
-
-.faq summary::after {
-  content: "+";
-  position: absolute;
-  right: 4px;
-  color: var(--accent);
-  font-size: 1.375rem;
-  line-height: 1.2;
-}
-
-.faq details[open] summary::after {
-  content: "\2212";
-}
-
-.faq summary code {
-  font-weight: 400;
-}
-
-.faq details p {
-  padding-bottom: 20px;
 }
 
 /* Closing */
@@ -673,7 +718,7 @@ footer {
   padding-block: 32px 56px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 footer p {
@@ -702,8 +747,7 @@ footer p {
 @media (max-width: 900px) {
   .hero,
   .scripting,
-  .fate,
-  .faq {
+  .fate {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -723,18 +767,27 @@ footer p {
     padding-block: 24px 56px;
   }
 
+  nav .button {
+    display: none;
+  }
+
   .steps {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .commands > div {
+  .commands {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
   }
 
   .panel {
     min-height: 0;
-    font-size: 0.8125rem;
+    font-size: var(--fs-xs);
+  }
+}
+
+@media (min-width: 561px) and (max-width: 900px) {
+  .commands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

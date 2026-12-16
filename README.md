@@ -1,26 +1,27 @@
 <div align="center">
   <img src="./docs/img/raccoon-banner-mono.svg" alt="Raccoon. Clean Your Mac." width="800" />
   <h1>Raccoon</h1>
-  <p><b>Deep clean, uninstall, optimize, analyze disk and monitor your Mac from the terminal.</b></p>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL_v3-blue.svg?style=flat-square" alt="License"></a>
+  <p><b>Free up disk space on your Mac, from the terminal.</b></p>
+  <p>Raccoon finds the caches, logs, leftovers of deleted apps and old build folders that pile up on your Mac.<br>It shows you the list first and removes only what you approve.</p>
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL_v3-c81d63.svg?style=flat-square" alt="License: GPL v3"></a>
+    <a href="https://github.com/lnardev/raccoon/releases/latest"><img src="https://img.shields.io/github/v/release/lnardev/raccoon?style=flat-square&color=17141a&label=release" alt="Latest release"></a>
+    <img src="https://img.shields.io/badge/macOS-12%2B-17141a.svg?style=flat-square" alt="macOS 12 or newer">
+  </p>
+  <p>
+    <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
+    <a href="#look-before-you-sweep">Look before you sweep</a> &nbsp;·&nbsp;
+    <a href="#commands">Commands</a> &nbsp;·&nbsp;
+    <a href="#safety">Safety</a> &nbsp;·&nbsp;
+    <a href="https://lnardev.github.io/raccoon/">Website</a>
+  </p>
 </div>
 
 > Raccoon is a modified fork of [Mole](https://github.com/tw93/Mole) by [tw93](https://github.com/tw93), changed since December 2026. It is not affiliated with or endorsed by Mole.
 
-## Features
-
-- **All-in-one CLI toolkit**: Combines CleanMyMac, AppCleaner, DaisyDisk, and iStat Menus style workflows in one terminal command
-- **Deep clean**: Removes caches, logs, leftovers, and orphaned app data to reclaim disk space
-- **Smart uninstaller**: Removes apps together with LaunchAgents, preferences, and leftovers
-- **Disk analyzer**: Visualizes disk usage with an interactive TUI, finds large files, and navigates directories
-- **System maintenance**: Flushes DNS, refreshes QuickLook/icons, and optimizes system databases
-- **Live monitoring**: Shows real-time CPU, memory, disk I/O, network traffic, and process stats
-
-## Quick Start
+## Install
 
 Raccoon requires macOS 12 or newer and supports both Intel and Apple Silicon Macs.
-
-**Install**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/lnardev/raccoon/main/raccoon-install.sh | bash
@@ -36,7 +37,7 @@ npm install -g raccoon-sweep
 
 The package carries the helpers and runs no install script. The first command copies Mole's whitelist and purge paths, and `ra remove` asks you to run `npm uninstall -g raccoon-sweep`.
 
-**Update**
+### Update
 
 ```bash
 ra update
@@ -44,7 +45,7 @@ ra update
 
 Install and update take the latest published release of this fork, not unreleased changes on `main`. Updating keeps the previous version under `~/.local/share/raccoon/versions`.
 
-**Remove**
+### Remove
 
 `ra remove` deletes the two links, `~/.local/share/raccoon`, and the shell completion Raccoon added. A Mole you also have, its settings and the logs stay.
 
@@ -70,7 +71,51 @@ make build
 
 </details>
 
-**Run**
+## Look before you sweep
+
+Preview first, protect what you want to keep, then clean.
+
+1. Preview every path and its size. Nothing is touched.
+
+   ```bash
+   ra clean --dry-run
+   ```
+
+2. Tick the caches you want to keep, once.
+
+   ```bash
+   ra clean --whitelist
+   ```
+
+3. Run the cleanup when the list looks right.
+
+   ```bash
+   ra clean
+   ```
+
+## Commands
+
+| Command | What it does | Preview first |
+| --- | --- | --- |
+| `ra` | Opens the interactive menu | |
+| `ra clean` | Removes caches, logs, leftovers of deleted apps and orphaned app data | `--dry-run` |
+| `ra uninstall` | Removes apps together with their LaunchAgents, preferences and leftovers | `--dry-run` |
+| `ra optimize` | Flushes DNS, refreshes Quick Look and icons, and tidies system databases | `--dry-run` |
+| `ra analyze` | Explores disk usage in an interactive view and finds large files | |
+| `ra status` | Shows CPU, memory, disk, network and process figures live | |
+| `ra purge` | Clears build artifacts in your projects, such as `node_modules`, `target` and `.venv` | `--dry-run` |
+| `ra installer` | Finds and removes installer files | `--dry-run` |
+| `ra slim` | Removes Intel code from universal apps | `--dry-run` |
+| `ra history` | Lists past cleanup activity | |
+| `ra touchid` | Configures Touch ID for sudo | |
+| `ra completion` | Sets up shell tab completion | |
+| `ra update` | Updates Raccoon | |
+| `ra remove` | Removes Raccoon from your Mac | |
+
+<details>
+<summary><strong>All commands and options</strong></summary>
+
+### Run
 
 ```bash
 ra                           # Interactive menu
@@ -91,7 +136,7 @@ ra --help                    # Show help
 ra --version                 # Show installed version
 ```
 
-**Preview safely**
+### Preview safely
 
 ```bash
 ra clean --dry-run
@@ -111,9 +156,13 @@ ra analyze /Volumes          # Analyze external drives only
 ra analyze /private/tmp      # Review user-owned temporary directories
 ```
 
+</details>
+
 ## Safety
 
-Raccoon can remove files, so it validates paths, protects shared and system-owned locations, and asks for confirmation when an action needs it. When Raccoon cannot prove an item is safe to change, it skips or refuses it.
+> [!IMPORTANT]
+> Raccoon can remove files, so it validates paths, protects shared and system-owned locations, and asks for confirmation when an action needs it.
+> When Raccoon cannot prove an item is safe to change, it skips or refuses it.
 
 - `clean`, `uninstall`, `purge`, `installer`, `slim`, and `remove` can delete files, so review them with `--dry-run` first and add `--debug` when needed
 - Run Raccoon without `sudo`; it requests administrator access only when needed
