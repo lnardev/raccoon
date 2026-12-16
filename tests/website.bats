@@ -380,6 +380,8 @@ for name in ("incidents", "sync-archive", "weekly-audit", "SECURITY_DESIGN"):
         for found in re.finditer(r"`(mo [^`]*)`", line):
             if hint.match(found.group(1)):
                 left.append(f"{name}.md:{number} {found.group(1)}")
+        if re.search(r"(?<![\w./~$-])mole(?![\w/-]|\.\w| V\d)", prose):
+            left.append(f"{name}.md:{number} mole")
         if hint.search(prose):
             left.append(f"{name}.md:{number} mo hint")
 assert not left, left[:8]
@@ -561,10 +563,12 @@ const link = (hash) => ({
     removeAttribute: (name) => { if (attrs.has(hash)) attrs.delete(hash); },
 });
 const links = [link("#install"), link("#features"), link("#scripting")];
+const hero = { id: "hero" };
 const sections = { install: { id: "install" }, features: { id: "features" }, scripting: { id: "scripting" } };
 const document = {
     querySelectorAll: (selector) => (selector.startsWith("nav a") ? links : []),
     getElementById: (id) => sections[id] || null,
+    querySelector: (selector) => (selector === ".hero" ? hero : null),
 };
 let callback;
 class Observer {
@@ -575,10 +579,13 @@ new Function("document", "navigator", "setTimeout", "IntersectionObserver", fs.r
 callback([{ isIntersecting: true, target: sections.features }]);
 const first = [...attrs.keys()];
 callback([{ isIntersecting: true, target: sections.scripting }]);
-console.log(JSON.stringify({ first, second: [...attrs.keys()], value: attrs.get("#scripting") }));
+const second = [...attrs.keys()];
+const value = attrs.get("#scripting");
+callback([{ isIntersecting: true, target: hero }]);
+console.log(JSON.stringify({ first, second, value, top: [...attrs.keys()] }));
 JS
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [ "$output" = '{"first":["#features"],"second":["#scripting"],"value":["aria-current","true"]}' ] || { echo "$output"; return 1; }
+    [ "$output" = '{"first":["#features"],"second":["#scripting"],"value":["aria-current","true"],"top":[]}' ] || { echo "$output"; return 1; }
 }
 
 @test "website terminal has window chrome and the page stays within narrow screens and reduced motion" {
