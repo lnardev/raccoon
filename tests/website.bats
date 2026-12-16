@@ -605,3 +605,16 @@ outside = re.sub(r"@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", outside)
 assert not re.search(r"(?<![\w-])transform:", outside), "movement only when motion is allowed"
 PY
 }
+
+@test "website headings use the system rounded face, body and code keep theirs" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+assert re.search(r"--round:\s*ui-rounded,[^;]*var\(--sans\);", sheet), "rounded face with a system fallback"
+for selector in ("h1", "h2", "h3"):
+    body = "".join(re.findall(r"\n(?:[^{}\n]*,\n)*%s\s*\{([^{}]*)\}" % selector, sheet))
+    assert "font-family: var(--round);" in body, selector
+assert sheet.count("var(--round)") == 3, "headings only"
+assert "@font-face" not in sheet
+PY
+}

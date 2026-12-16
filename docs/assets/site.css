@@ -25,6 +25,7 @@
   --fs-md: 1.0625rem;
   --fs-lg: 1.1875rem;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --round: ui-rounded, "SF Pro Rounded", var(--sans);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
@@ -173,6 +174,7 @@ main > section.hero {
 }
 
 h1 {
+  font-family: var(--round);
   font-size: clamp(2.5rem, 5.4vw, 4rem);
   font-weight: 800;
   line-height: 1.05;
@@ -186,6 +188,7 @@ h1 .accent,
 }
 
 h2 {
+  font-family: var(--round);
   max-width: 22ch;
   font-size: clamp(1.75rem, 3.6vw, 2.5rem);
   font-weight: 800;
@@ -196,6 +199,7 @@ h2 {
 }
 
 h3 {
+  font-family: var(--round);
   font-size: var(--fs-lg);
   line-height: 1.3;
   margin-bottom: 4px;
