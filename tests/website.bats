@@ -605,3 +605,29 @@ outside = re.sub(r"@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", outside)
 assert not re.search(r"(?<![\w-])transform:", outside), "movement only when motion is allowed"
 PY
 }
+
+@test "website headings use the system rounded face, body and code keep theirs" {
+    check_page << 'PY'
+import re
+sheet = (docs / "assets/site.css").read_text()
+assert re.search(r"--round:\s*ui-rounded,[^;]*var\(--sans\);", sheet), "rounded face with a system fallback"
+for selector in ("h1", "h2", "h3"):
+    body = "".join(re.findall(r"\n(?:[^{}\n]*,\n)*%s\s*\{([^{}]*)\}" % selector, sheet))
+    assert "font-family: var(--round);" in body, selector
+assert sheet.count("var(--round)") == 3, "headings only"
+assert "@font-face" not in sheet
+PY
+}
+
+@test "README shows a screenshot of the website that stays small" {
+    check_page << 'PY'
+import re, struct
+readme = (docs.parent / "README.md").read_text()
+shot = docs / "img/website.png"
+assert re.search(r'<a href="https://lnardev\.github\.io/raccoon/">\s*<img src="\./docs/img/website\.png" alt="[^"]{20,}"', readme), "linked screenshot with alt text"
+assert readme.index("docs/img/website.png") < readme.index("\n## Install"), "screenshot sits above Install"
+data = shot.read_bytes()
+assert data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">I", data[16:20])[0] == 1200
+assert len(data) <= 400_000, len(data)
+PY
+}
